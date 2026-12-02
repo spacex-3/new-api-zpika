@@ -120,6 +120,9 @@ it('edits a disabled rule, inserts fields, previews and saves only to the sideca
     screen.getByRole('button', { name: /\{\{customer_name\}\}/ })
   )
   expect(screen.getByLabelText('Sample preview')).toHaveTextContent('Alice')
+  expect(
+    screen.getByRole('button', { name: /\{\{today_total_rmb\}\}/ })
+  ).toHaveClass('max-w-full', 'whitespace-normal', 'break-all')
   await user.click(
     screen.getByRole('button', { name: /\{\{today_total_rmb\}\}/ })
   )

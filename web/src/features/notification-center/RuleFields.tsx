@@ -261,7 +261,8 @@ export function RuleFields(props: { index: number; data: CenterState }) {
               type='button'
               size='sm'
               variant='outline'
-              key={labels[field] ?? field}
+              className='h-auto max-w-full text-left break-all whitespace-normal'
+              key={field}
               onClick={() =>
                 form.setValue(
                   `${prefix}.${insertInto}`,
