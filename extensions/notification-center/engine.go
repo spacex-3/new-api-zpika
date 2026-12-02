@@ -82,6 +82,9 @@ func (e *Engine) poll(ctx context.Context, now time.Time) error {
 func (e *Engine) process(ctx context.Context, now time.Time) error {
 	e.store.mu.Lock()
 	defer e.store.mu.Unlock()
+	if len(e.store.state.Pending) == 0 {
+		return nil
+	}
 	next := cloneState(e.store.state)
 	changed := false
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
@@ -275,9 +278,8 @@ func (e *Engine) rechargeTotals(ctx context.Context, event *Event, now time.Time
 
 func (e *Engine) deliver(ctx context.Context, now time.Time) error {
 	e.store.mu.Lock()
-	next := cloneState(e.store.state)
 	index := -1
-	for i, d := range next.Deliveries {
+	for i, d := range e.store.state.Deliveries {
 		if d.Status == "pending" && d.NextAt <= now.Unix() {
 			index = i
 			break
@@ -287,6 +289,7 @@ func (e *Engine) deliver(ctx context.Context, now time.Time) error {
 		e.store.mu.Unlock()
 		return nil
 	}
+	next := cloneState(e.store.state)
 	d := next.Deliveries[index]
 	enabled := d.RuleID == "test"
 	for _, r := range next.Rules {
