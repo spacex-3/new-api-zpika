@@ -18,6 +18,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/glebarez/sqlite"
@@ -66,6 +67,85 @@ func TestEncryptedBarkURLRequiresAES256Key(t *testing.T) {
 	t.Setenv(barkEncryptionKeyEnv, "too-short")
 	_, err := encryptedBarkURL("https://bark.example/device-key", "title", "body")
 	require.ErrorContains(t, err, "exactly 32 bytes")
+}
+
+func TestBarkChannelBurstTemplatesPreserveOtherRecipients(t *testing.T) {
+	const key = "0123456789abcdef0123456789abcdef"
+	t.Setenv(barkEncryptionKeyEnv, key)
+	require.NoError(t, i18n.Init())
+	previousDB, previousRedis, previousWorker := model.DB, common.RedisEnabled, system_setting.WorkerUrl
+	previousLimit := constant.NotifyLimitCount
+	constant.NotifyLimitCount = 100
+	fetch := system_setting.GetFetchSetting()
+	previousFetch := *fetch
+	common.OptionMapRWMutex.Lock()
+	previousOptions := common.OptionMap
+	common.OptionMap = make(map[string]string)
+	common.OptionMapRWMutex.Unlock()
+	t.Cleanup(func() {
+		model.DB, common.RedisEnabled, system_setting.WorkerUrl = previousDB, previousRedis, previousWorker
+		constant.NotifyLimitCount = previousLimit
+		*fetch = previousFetch
+		common.OptionMapRWMutex.Lock()
+		common.OptionMap = previousOptions
+		common.OptionMapRWMutex.Unlock()
+	})
+	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := database.DB()
+	require.NoError(t, err)
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { assert.NoError(t, sqlDB.Close()) })
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Option{}))
+	model.DB, common.RedisEnabled, system_setting.WorkerUrl = database, false, ""
+	fetch.EnableSSRFProtection = false
+
+	var mutex sync.Mutex
+	received := map[string][]string{}
+	block, err := aes.NewCipher([]byte(key))
+	require.NoError(t, err)
+	gcm, err := cipher.NewGCM(block)
+	require.NoError(t, err)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var title, body string
+		if r.URL.Path == "/bark" {
+			ciphertext, decodeErr := base64.StdEncoding.DecodeString(r.URL.Query().Get("ciphertext"))
+			assert.NoError(t, decodeErr)
+			iv := []byte(r.URL.Query().Get("iv"))
+			if len(iv) != gcm.NonceSize() {
+				t.Error("Bark notification was not encrypted")
+				return
+			}
+			plaintext, decryptErr := gcm.Open(nil, iv, ciphertext, nil)
+			assert.NoError(t, decryptErr)
+			var payload map[string]string
+			assert.NoError(t, common.Unmarshal(plaintext, &payload))
+			title, body = payload["title"], payload["body"]
+		} else {
+			var payload WebhookPayload
+			assert.NoError(t, common.DecodeJson(r.Body, &payload))
+			title = payload.Title
+		}
+		mutex.Lock()
+		received[r.URL.Path] = append(received[r.URL.Path], title+body)
+		mutex.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+	for _, method := range []string{dto.NotifyTypeBark, dto.NotifyTypeWebhook} {
+		encoded, err := common.Marshal(dto.UserSetting{NotifyType: method, BarkUrl: server.URL + "/bark", WebhookUrl: server.URL + "/webhook", Language: "en"})
+		require.NoError(t, err)
+		require.NoError(t, database.Create(&model.User{Username: method, AffCode: method, Role: common.RoleRootUser, Status: common.UserStatusEnabled, Setting: string(encoded)}).Error)
+	}
+	require.NoError(t, model.UpdateOption(setting.BarkNotificationsOptionKey, `{"channel_error":{"enabled":true,"title":"#{{ID}} {{Name}}","body":" {{ErrorCode}} HTTP {{StatusCode}} ({{Count}})"}}`))
+	values := map[string]any{"ID": 912345, "Id": 912345, "Name": "edge", "ErrorCode": "upstream_error", "StatusCode": 502, "Count": 10}
+	notifyChannelErrorBurst(912345, values)
+	assert.Equal(t, []string{"#912345 edge upstream_error HTTP 502 (10)"}, received["/bark"])
+	assert.Equal(t, []string{"Frequent channel errors"}, received["/webhook"])
+	require.NoError(t, model.UpdateOption(setting.BarkNotificationsOptionKey, `{"channel_error":{"enabled":false}}`))
+	notifyChannelErrorBurst(912346, values)
+	assert.Len(t, received["/bark"], 1)
+	assert.Len(t, received["/webhook"], 2)
 }
 
 // A low-balance reminder goes out once, on the charge that takes a wallet or

@@ -141,6 +141,7 @@ export type SystemTaskFilters = {
 }
 
 export type SiteSettings = {
+  BarkNotifications: string
   Notice: string
   SystemName: string
   Logo: string

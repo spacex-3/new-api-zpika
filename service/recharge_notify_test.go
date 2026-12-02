@@ -1,16 +1,24 @@
 package service
 
 import (
+	"fmt"
+	"os"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting"
 
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/schema"
 )
 
 func TestLoadAndRenderRechargeNotice(t *testing.T) {
@@ -61,4 +69,105 @@ func TestLoadAndRenderRechargeNotice(t *testing.T) {
 	assert.Contains(t, content, "alice@example.com")
 	assert.Contains(t, content, "¥1.00")
 	assert.Contains(t, content, "¥38.60")
+}
+
+func TestBarkRechargeDatabaseMatrix(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			var driver gorm.Dialector
+			switch dialect {
+			case "sqlite":
+				driver = sqlite.Open(":memory:")
+			case "mysql":
+				dsn := os.Getenv("TEST_MYSQL_DSN")
+				if dsn == "" {
+					t.Skip("TEST_MYSQL_DSN is not configured")
+				}
+				driver = mysql.Open(dsn)
+			case "postgres":
+				dsn := os.Getenv("TEST_POSTGRES_DSN")
+				if dsn == "" {
+					t.Skip("TEST_POSTGRES_DSN is not configured")
+				}
+				driver = postgres.Open(dsn)
+			}
+			db, err := gorm.Open(driver, &gorm.Config{NamingStrategy: schema.NamingStrategy{TablePrefix: fmt.Sprintf("bark_%d_", time.Now().UnixNano())}})
+			require.NoError(t, err)
+			sqlDB, err := db.DB()
+			require.NoError(t, err)
+			previousDB := model.DB
+			model.DB = db
+			common.OptionMapRWMutex.Lock()
+			previousOptions := common.OptionMap
+			common.OptionMap = make(map[string]string)
+			common.OptionMapRWMutex.Unlock()
+			t.Cleanup(func() {
+				model.DB = previousDB
+				common.OptionMapRWMutex.Lock()
+				common.OptionMap = previousOptions
+				common.OptionMapRWMutex.Unlock()
+				assert.NoError(t, db.Migrator().DropTable(&model.TopUp{}, &model.Option{}))
+				assert.NoError(t, sqlDB.Close())
+			})
+			require.NoError(t, db.AutoMigrate(&model.TopUp{}, &model.Option{}))
+			// UTC 16:00 is Beijing midnight; creation time must not decide the day.
+			start := time.Date(2026, 12, 1, 16, 0, 0, 0, time.UTC)
+			for index, order := range []model.TopUp{
+				{UserId: 1, Amount: 300, Money: 36, Status: common.TopUpStatusSuccess, CompleteTime: start.Unix(), CreateTime: start.Add(-48 * time.Hour).Unix()},
+				{UserId: 1, Amount: 5_000_000, Money: 1, PaymentProvider: model.PaymentProviderAdmin, Status: common.TopUpStatusSuccess, CompleteTime: start.Add(time.Hour).Unix()},
+				{UserId: 2, Amount: 10, Money: 1.6, Status: common.TopUpStatusSuccess, CompleteTime: start.Add(24*time.Hour - time.Second).Unix()},
+				{UserId: 1, Amount: 300, Money: 99, Status: common.TopUpStatusSuccess, CompleteTime: start.Add(-time.Second).Unix()},
+				{UserId: 1, Amount: 300, Money: 100, Status: common.TopUpStatusSuccess, CompleteTime: start.Add(24 * time.Hour).Unix()},
+				{UserId: 1, Amount: 300, Money: 500, Status: common.TopUpStatusPending, CompleteTime: start.Unix()},
+				{UserId: 1, Amount: 0, Money: 600, Status: common.TopUpStatusSuccess, CompleteTime: start.Unix()},
+			} {
+				order.TradeNo = fmt.Sprintf("order-%d", index)
+				require.NoError(t, db.Create(&order).Error)
+			}
+			notice := &rechargeNotice{CustomerID: 1}
+			require.NoError(t, loadDailyRechargeTotals(notice, start))
+			assert.Equal(t, "2026-12-02", notice.Date)
+			assert.Equal(t, "38.60", notice.TodayPaidRMB)
+			assert.Equal(t, "37.00", notice.CustomerTodayPaidRMB)
+			require.NoError(t, i18n.Init())
+			_, body := renderRechargeNotice("zh-CN", notice)
+			assert.Contains(t, body, "全站今日累计充值（北京时间 2026-12-02）：¥38.60")
+			require.NoError(t, loadDailyRechargeTotals(notice, start.Add(24*time.Hour)))
+			assert.Equal(t, "100.00", notice.TodayPaidRMB)
+			require.NoError(t, loadDailyRechargeTotals(notice, start.Add(48*time.Hour)))
+			assert.Equal(t, "0.00", notice.TodayPaidRMB)
+
+			raw := `{"recharge":{"enabled":false,"title":"{{Name}}","body":"{{TodayPaidRMB}}"},"channel_error":{"enabled":true,"title":"#{{ID}}","body":"{{ErrorCode}} / {{StatusCode}}"}}`
+			require.NoError(t, model.UpdateOption(setting.BarkNotificationsOptionKey, raw))
+			var saved model.Option
+			require.NoError(t, db.First(&saved, &model.Option{Key: setting.BarkNotificationsOptionKey}).Error)
+			assert.Equal(t, raw, saved.Value)
+			assert.False(t, setting.GetBarkNotifications().Recharge.Enabled)
+			model.DB = nil
+			QueueRechargeNotification("disabled-must-not-query")
+			model.DB = db
+			parsed, err := setting.ParseBarkNotifications(saved.Value)
+			require.NoError(t, err)
+			assert.Equal(t, parsed, setting.GetBarkNotifications())
+			require.Error(t, model.UpdateOption(setting.BarkNotificationsOptionKey, `{"recharge":{"body":"{{SQL}}"}}`))
+			assert.Equal(t, parsed, setting.GetBarkNotifications())
+			// A failed database write must not appear as a successful live update.
+			require.NoError(t, db.Migrator().DropTable(&model.Option{}))
+			require.Error(t, model.UpdateOption(setting.BarkNotificationsOptionKey, `{}`))
+			assert.Equal(t, parsed, setting.GetBarkNotifications())
+		})
+	}
+}
+
+func TestBarkTemplateValidationAndRendering(t *testing.T) {
+	for _, raw := range []string{`null`, `[]`, `{`, `{"recharge":{"enabled":"yes"}}`, `{"recharge":{"body":"{{SQL}}"}}`, `{"recharge":{"body":"{{Name"}}`, `{"channel_error":{"body":"{{Email}}"}}`, `{"recharge":{"body":"{{.Name}}"}}`, `{"recharge":{"title":"` + strings.Repeat("x", 513) + `"}}`, `{"recharge":{"body":"` + strings.Repeat("x", 8193) + `"}}`} {
+		_, err := setting.ParseBarkNotifications(raw)
+		require.Error(t, err)
+	}
+	values := map[string]any{"Name": "{{Email}}", "Email": "private@example.com", "PaidRMB": "36.00"}
+	assert.Equal(t, "{{Email}} paid ¥36.00", setting.RenderBarkTemplate("{{Name}} paid ¥{{PaidRMB}}", "fallback", values))
+	assert.Equal(t, "fallback", setting.RenderBarkTemplate(" \n ", "fallback", values))
+	assert.True(t, setting.DefaultBarkNotifications().Recharge.NeedsDailyRechargeTotal())
+	assert.False(t, (setting.BarkEventTemplate{Title: "{{Name}}", Body: "{{PaidRMB}}"}).NeedsDailyRechargeTotal())
+	assert.True(t, (setting.BarkEventTemplate{Title: "{{TodayPaidRMB}}", Body: "{{PaidRMB}}"}).NeedsDailyRechargeTotal())
 }

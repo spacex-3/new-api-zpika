@@ -69,6 +69,7 @@ jobs:
         run: |
           go test -count=1 -v ./model -run '^TestUnfinishedTaskQueriesDatabaseMatrix$'
           go test -count=1 -v ./controller -run '^TestModelSquareGroupVisibility$'
+          go test -count=1 -v ./service -run '^TestBarkRechargeDatabaseMatrix$'
 
       - name: Build and test relaykit independently
         working-directory: relaykit
@@ -111,10 +112,12 @@ jobs:
         run: bun check -b
 
       - name: Verify dashboard and public performance views
-        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx
+        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx src/features/system-settings/notifications/__tests__/bark-settings.test.tsx
 
       - name: Lint and check formatting for performance views
         run: |
+          bun x --no-install oxlint -c .oxlintrc.json src/features/system-settings/notifications
+          bun x --no-install oxfmt --check src/features/system-settings/notifications
           bun x --no-install oxlint -c .oxlintrc.json src/features/performance-metrics/api.ts src/features/performance-metrics/__tests__/summary.test.tsx src/features/dashboard/components/models/performance-overview.tsx src/features/dashboard/components/overview/performance-health-panel.tsx
           bun x --no-install oxfmt --check src/features/performance-metrics/api.ts src/features/performance-metrics/__tests__/summary.test.tsx src/features/dashboard/components/models/performance-overview.tsx src/features/dashboard/components/overview/performance-health-panel.tsx
 

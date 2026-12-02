@@ -355,12 +355,11 @@ func ProcessChannelError(c *gin.Context, channelError types.ChannelError, err *t
 			}
 			params := map[string]any{
 				"Name": channelError.ChannelName, "Id": channelError.ChannelId, "Count": count,
+				"ID":        channelError.ChannelId,
 				"ErrorCode": errorCode, "StatusCode": err.StatusCode,
 			}
 			gopool.Go(func() {
-				NotifyChannelErrorWatchers(fmt.Sprintf("channel_error_%d", channelError.ChannelId), func(lang string) (string, string) {
-					return i18n.Translate(lang, i18n.MsgChannelErrorBurstSubject, params), i18n.Translate(lang, i18n.MsgChannelErrorBurstContent, params)
-				})
+				notifyChannelErrorBurst(channelError.ChannelId, params)
 			})
 		}
 	}
