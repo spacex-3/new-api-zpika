@@ -1,0 +1,96 @@
+name: Publish independent Bark notification center
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - extensions/notification-center/**
+      - web/src/features/notification-center/**
+      - web/src/notification-center.tsx
+      - web/rsbuild.notification.config.ts
+      - .github/workflows/notification-center.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-only
+          MYSQL_DATABASE: notification_test
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h localhost -ptest-only" --health-interval=10s --health-timeout=5s --health-retries=12
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: notification_test
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres -d notification_test" --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: extensions/notification-center/go.mod
+          cache-dependency-path: extensions/notification-center/go.sum
+      - name: Read-only database and delivery regressions
+        working-directory: extensions/notification-center
+        env:
+          GOWORK: 'off'
+          REQUIRE_DATABASE_MATRIX: '1'
+          TEST_MYSQL_DSN: root:test-only@tcp(127.0.0.1:3306)/notification_test
+          TEST_POSTGRES_DSN: postgres://postgres:test-only@127.0.0.1:5432/notification_test?sslmode=disable
+        run: |
+          go test -race -count=1 -v ./...
+          go vet ./...
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Independent UI checks and build
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun check -b
+          bun run test src/features/notification-center/__tests__/configuration.test.tsx
+          bun x --no-install oxlint -c .oxlintrc.json rsbuild.notification.config.ts src/notification-center.tsx src/features/notification-center
+          bun x --no-install oxfmt --check rsbuild.notification.config.ts src/notification-center.tsx src/features/notification-center
+          bun x --no-install rsbuild build --config rsbuild.notification.config.ts
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}-notification-center
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: extensions/notification-center/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=notification-center
+          cache-to: type=gha,scope=notification-center,mode=max

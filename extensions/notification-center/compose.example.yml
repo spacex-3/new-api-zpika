@@ -1,0 +1,32 @@
+# Independent example only. Never point this at a writer/administrator DB user.
+# Supply values through a restricted local environment file; do not commit it.
+services:
+  notification-center:
+    image: ghcr.io/spacex-3/new-api-zpika-notification-center:${NOTIFY_IMAGE_TAG:?pin a published sha tag}
+    read_only: true
+    user: "10001:10001"
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    ports: ["127.0.0.1:8089:8089"]
+    environment:
+      NOTIFY_ADMIN_TOKEN: ${NOTIFY_ADMIN_TOKEN:?generate a random 32-byte token}
+      NOTIFY_PUBLIC_URL: ${NOTIFY_PUBLIC_URL:?dedicated HTTPS origin}
+      NOTIFY_BARK_TARGETS: ${NOTIFY_BARK_TARGETS:?JSON array of id/name/url/key}
+      NOTIFY_SOURCE_DIALECT: ${NOTIFY_SOURCE_DIALECT:?postgres or mysql or sqlite}
+      NOTIFY_SOURCE_DSN: ${NOTIFY_SOURCE_DSN:?SELECT-only database credentials}
+      NOTIFY_LOG_DIALECT: ${NOTIFY_LOG_DIALECT:-}
+      NOTIFY_LOG_DSN: ${NOTIFY_LOG_DSN:-}
+      NOTIFY_POLL_SECONDS: ${NOTIFY_POLL_SECONDS:-30}
+    volumes:
+      - notification-state:/data
+      # SQLite only: mount the source directory including WAL/SHM read-only.
+      # If a live WAL database cannot be read this way, use a read-only replica.
+      # Never use immutable=1 against a changing live database.
+      # - /absolute/source-directory:/source:ro
+    tmpfs: [/tmp:size=8m,noexec,nosuid]
+volumes:
+  notification-state:

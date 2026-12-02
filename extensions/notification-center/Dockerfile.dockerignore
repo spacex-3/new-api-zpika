@@ -1,0 +1,14 @@
+**
+!web/
+!web/**
+web/node_modules
+web/dist
+web/.env*
+web/.tanstack
+web/src/i18n/locales/_reports
+!extensions/
+!extensions/notification-center/
+!extensions/notification-center/*.go
+!extensions/notification-center/go.mod
+!extensions/notification-center/go.sum
+!LICENSE
