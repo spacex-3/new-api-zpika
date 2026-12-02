@@ -112,7 +112,10 @@ func run() error {
 			select {
 			case <-ctx.Done():
 				return
-			case now := <-tick.C:
+			case <-tick.C:
+				// A slow read or Bark response can leave an old ticker timestamp
+				// queued. Evaluate windows and retries against the actual time.
+				now := time.Now()
 				if err := engine.process(ctx, now); err != nil {
 					log.Print("notification processing paused; state or source unavailable")
 				}
