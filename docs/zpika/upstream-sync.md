@@ -36,6 +36,10 @@
 
 发布与部署分离：业务提交/镜像构建结果在本节后续记录及 JSON `notification_center` 中维护。镜像仓库为 `ghcr.io/spacex-3/new-api-zpika-notification-center`，不替换 new-api 镜像。**未部署 ARM、未修改生产数据库或配置。** 停止独立服务即可撤销新增观察能力，new-api 无需升级/降级或恢复数据库；保留外挂数据卷可保留规则和发送进度。若未来部署，仍须单独授权并遵循目标核对、备份及回滚规则。
 
+本批业务提交：`5a4c023a0`（完整功能）、`20dec57a1`（空闲时不复制状态快照，同时串行化同分支镜像发布）、`4eae6bd44`（慢 I/O 后按实际当前时间处理窗口）及 `ff63f6b8e`（手机字段按钮换行及稳定字段标识）。本次合计 35 文件，+4,598 / -0；核心业务文件 0 个。相对固定 `origin/main` `04dfcbb71`：688 文件，+25,131 / -88,031；相对完整上游基线 `bd6bb5301`：212 文件，+17,711 / -509。均固定到业务提交，后续纯台账提交另计。新功能的上游合并风险低，主要可能冲突于公共翻译文件；原二开累计合并难度仍为中高。
+
+GitHub [独立通知中心构建 46923823219](https://github.com/spacex-3/new-api-zpika/actions/runs/46923823219) 全部成功；固定镜像 `ghcr.io/spacex-3/new-api-zpika-notification-center:sha-ff63f6b` 已发布并实际检查 amd64/arm64 清单。OCI index digest：`sha256:efabcfd375d3c37242a2b2f8cd5302160b1ffeddbc5ae58d95bb754fc0f34e9e`。原有 [new-api 镜像工作流 46923823099](https://github.com/spacex-3/new-api-zpika/actions/runs/46923823099) 自动触发，其任务/计费/同步请求回归及前端检查已成功，交付检查时仍在打包宿主镜像；外挂无需该宿主镜像更新。本机临时数据库容器及其卷已删除；编译产物的健康接口、独立页面和 CSP 已实际启动验证，源 SQLite 哈希保持一致。另外使用 Chromium 实测桌面 1365px / 手机 390px：登录、字段插入、保存关闭规则、退出均成功，手机无横向溢出，源 SQLite 哈希不变；Compose 示例以测试环境变量执行 `docker compose config --quiet` 通过。没有访问 ARM。
+
 ## 当前二开功能发布（2026-12-02）
 
 - 业务提交：`b3795306cf7546cad59378aedbadc45d30f27376`；基于自有仓库 `0f6df56d6`，没有合并新的上游提交。完整上游基线、比较 SHA、14 项回移映射和 49 项未集成清单均保持下文记录。

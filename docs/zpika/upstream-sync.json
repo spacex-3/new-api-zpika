@@ -567,8 +567,8 @@
   "notification_center": {
     "updated_on": "2026-12-03",
     "previous_repository_head": "9677f1287",
-    "release_commit": null,
-    "status": "local_verified_not_deployed",
+    "release_commit": "ff63f6b8e9872d0fa6d1af87a8534a29146e4856",
+    "status": "published_verified_not_deployed",
     "image_repository": "ghcr.io/spacex-3/new-api-zpika-notification-center",
     "deployed": false,
     "arm_accessed": false,
@@ -602,9 +602,47 @@
         "linux/amd64",
         "linux/arm64"
       ],
-      "production_tested": false
+      "production_tested": false,
+      "compiled_service_smoke": "passed: HTTP health, standalone UI, CSP, SQLite hash unchanged; no production connection",
+      "idle_optimization": "passed final GitHub three-engine race matrix",
+      "clock_regression": "processing uses actual wall clock after slow I/O; local race tests and both architecture builds passed",
+      "real_browser": "passed: Chromium desktop 1365px and mobile 390px; login, field insertion, config save, logout, no horizontal overflow; source SQLite hash unchanged",
+      "compose_config": "docker compose config --quiet passed with fixture-only environment"
     },
-    "ci_status": "not_started",
-    "image_manifest_verified": false
+    "ci_status": "success",
+    "image_manifest_verified": true,
+    "initial_feature_commit": "5a4c023a0f4343ff1f6a49401efc6c25b5386bd1",
+    "image": "ghcr.io/spacex-3/new-api-zpika-notification-center:sha-ff63f6b",
+    "diff_stats": {
+      "task_business_commits": {
+        "files": 35,
+        "insertions": 4598,
+        "deletions": 0
+      },
+      "fixed_origin_to_business_commit": {
+        "files": 688,
+        "insertions": 25131,
+        "deletions": 88031
+      },
+      "full_base_to_business_commit": {
+        "files": 212,
+        "insertions": 17711,
+        "deletions": 509
+      }
+    },
+    "upstream_conflict_risk": "low for this isolated feature; locale additions can conflict; existing cumulative fork complexity unchanged",
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/46923823219",
+    "manifest_index_digest": "sha256:efabcfd375d3c37242a2b2f8cd5302160b1ffeddbc5ae58d95bb754fc0f34e9e",
+    "published_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "host_image_workflow": {
+      "url": "https://github.com/spacex-3/new-api-zpika/actions/runs/46923823099",
+      "regression": "passed",
+      "frontend": "passed",
+      "image_build": "in_progress_at_handoff",
+      "deployment": false
+    }
   }
 }
