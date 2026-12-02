@@ -8,9 +8,9 @@
     "commit": "04dfcbb7128982d78b63a2ecb15f6d20c7305f44",
     "tag": "v1.0.0-rc.52"
   },
-  "release_commit": "ec3b6d0cc1f4220e874a52fbf4aeaf232e627e19",
-  "image": "ghcr.io/spacex-3/new-api-zpika:sha-ec3b6d0",
-  "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/46134721348",
+  "release_commit": "b3795306cf7546cad59378aedbadc45d30f27376",
+  "image": "ghcr.io/spacex-3/new-api-zpika:sha-b379530",
+  "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/46783750418",
   "backports": [
     {
       "upstream_commit": "4407b8470f4a7e286247da2b59e674639d158dec",
@@ -433,7 +433,7 @@
     "verified_at": "2026-11-28T03:28:15.156436+00:00",
     "user_confirmed_normal": true
   },
-  "build_status": "success",
+  "build_status": "queued",
   "batch2": {
     "release_commit": "ec3b6d0cc1f4220e874a52fbf4aeaf232e627e19",
     "previous_repository_head": "26105007786d0d9f01f4ed4bfa4b18314bb43a39",
@@ -496,11 +496,72 @@
       "scope": "Group visibility and admin summary authorization regression only; not a full ASVS assessment."
     },
     "github_validation": "regression, frontend-regression and multi-arch image build all passed",
-    "image_manifest_verified": true
+    "image_manifest_verified": true,
+    "image": "ghcr.io/spacex-3/new-api-zpika:sha-ec3b6d0",
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/46134721348",
+    "manifest_index_digest": "sha256:5d8ff08fd8670673992285bbdfd45e59134f7d77a174df3031136bab48b71ba8",
+    "published_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ]
   },
-  "manifest_index_digest": "sha256:5d8ff08fd8670673992285bbdfd45e59134f7d77a174df3031136bab48b71ba8",
-  "published_platforms": [
-    "linux/amd64",
-    "linux/arm64"
-  ]
+  "manifest_index_digest": null,
+  "published_platforms": [],
+  "bark_notifications": {
+    "updated_on": "2026-12-02",
+    "release_commit": "b3795306cf7546cad59378aedbadc45d30f27376",
+    "previous_repository_head": "0f6df56d6",
+    "schema_changes": false,
+    "billing_changes": false,
+    "dependency_changes": false,
+    "deployed": false,
+    "events": [
+      "recharge",
+      "channel_error_burst"
+    ],
+    "settings_path": "/system-settings/site/bark",
+    "option_key": "BarkNotifications",
+    "daily_total": "Successful wallet recharges completed within Beijing midnight to next midnight; site and customer totals; existing order RMB values including admin credits.",
+    "performance": "One bounded asynchronous aggregate per enabled recharge notice using daily fields; no per-request recharge scan or database change listener. Completion-time aggregate may scan historical top-ups; no index or schema change.",
+    "rollback": "Previous images ignore the option and retain fixed notification templates; core records and schema unchanged.",
+    "diff_stats": {
+      "batch": {
+        "files": 24,
+        "insertions": 1234,
+        "deletions": 18
+      },
+      "business": {
+        "files": 10,
+        "insertions": 647,
+        "deletions": 14
+      },
+      "cumulative_from_base": {
+        "files": 186,
+        "insertions": 13017,
+        "deletions": 509
+      },
+      "fixed_origin_main_to_release": {
+        "files": 663,
+        "insertions": 20459,
+        "deletions": 88053
+      }
+    },
+    "local_validation": {
+      "database_matrix": [
+        "SQLite",
+        "MySQL",
+        "PostgreSQL"
+      ],
+      "backend_packages": 8,
+      "backend_result": "passed; service rerun after correcting new test limit initialization",
+      "go_build": "passed with local -buildvcs=false",
+      "frontend_types_build": "passed",
+      "frontend_tests": 5,
+      "scoped_lint_format": "passed",
+      "i18n_locales": 7,
+      "production_send_tested": false
+    },
+    "ci_status": "queued",
+    "image_manifest_verified": false
+  }
 }

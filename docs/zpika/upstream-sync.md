@@ -2,15 +2,50 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
-## 当前状态（2026-11-28）
+## 当前二开功能发布（2026-12-02）
+
+- 业务提交：`b3795306cf7546cad59378aedbadc45d30f27376`；基于自有仓库 `0f6df56d6`，没有合并新的上游提交。完整上游基线、比较 SHA、14 项回移映射和 49 项未集成清单均保持下文记录。
+- 充值 Bark 默认增加全站今日累计 RMB，按北京时间当天 `[00:00, 次日 00:00)`、订单完成时间统计成功余额充值；包括管理员加款，排除待支付与订阅订单。保留订单实付金额及管理员 $10 → RMB 1 的已有规则，不修正历史测试数据。
+- 新入口：系统设置 → 站点设置 → Bark 通知，路径 `/system-settings/site/bark`。充值到账和渠道高频报错可分别开关、自定义标题/正文、插入白名单字段、预览、恢复默认模板。充值字段包含客户名字、ID、邮箱、本次 RMB、增加/剩余余额、该客户历史累计、全站/该客户今日累计、北京日期、订单 ID、充值来源；报错字段包含渠道名字/ID、最近一分钟错误次数、错误代码、HTTP 状态码。
+- 使用既有 options 表中的单个 `BarkNotifications` 配置，保存成功后当前进程立即生效；其他实例沿用原有配置同步周期。模板仅做一次字面字段替换，不执行 SQL 或脚本。收件人、Bark AES 加密、报错计数阈值和其他通知类型保持原规则；新增事件或未开放字段仍需开发。
+- 今日总额只在启用的充值通知需要此字段时异步查询，设 3 秒超时；失败保留原通知、统计值显示 `-`。不监听全库、不在普通模型请求中查充值表。当前完成时间没有独立索引，此聚合仍可能扫描历史充值表；本次不增加索引或迁移，不能承诺大规模历史数据下零开销。
+- 无数据库结构、计费、依赖或插件源码变更。回滚旧镜像会忽略新模板配置并使用旧固定通知格式，核心数据无需回退。
+
+差异固定到业务提交 `b3795306c`，不含随后更新的两份台账：本次 24 文件，+1,234 / -18；其中业务代码 10 文件，+647 / -14，测试 3 文件 +396，翻译 10 文件 +187 / -3，CI 1 文件 +4 / -1。二开累计相对完整基线 186 文件，+13,017 / -509；固定 `origin/main`（`04dfcbb71`）→ 二开 663 文件，+20,459 / -88,053，该口径同时包含未合入的上游内容。
+
+本次新增逻辑集中在独立通知模块及设置页，共享代码仅在 `model/option.go` 接入配置验证/原子保存、`service/relay_error.go` 接入已有告警出口；前端复用现有设置页、表单操作、字段、输入组件，新增组件仅承载通知业务。此次风险低；未来上游同步可能涉及上述接入文件、站点设置注册表、翻译和 CI，原有完整合并难度仍为中高。
+
+实际本地验证（Go 1.26.11，Bun 1.4.4；未访问生产）：
+
+```sh
+GOWORK=off go test -count=1 -v ./service -run '^TestBarkRechargeDatabaseMatrix$'
+# TEST_MYSQL_DSN / TEST_POSTGRES_DSN 只指向本机临时容器；SQLite/MySQL/PostgreSQL 均通过。
+GOWORK=off go test -count=1 -p 2 ./service ./model ./controller ./relay ./relay/common ./relay/helper ./relay/channel/task/jsplugin ./relay/channel/openai
+# 首轮新通知测试遗漏限流测试初始化；补齐后独立复测整个 service 包通过，其余七包首轮通过。
+GOWORK=off go build -buildvcs=false -p 2 ./...
+# 本机 Docker 挂载目录无法读取 VCS stamping，关闭此构建元数据后通过；未改生产构建参数。
+# web/ 下：
+bun check -b
+bun run test src/features/system-settings/notifications/__tests__/bark-settings.test.tsx
+bun run build
+bun x --no-install oxlint -c .oxlintrc.json src/features/system-settings/notifications src/features/system-settings/site/index.tsx src/features/system-settings/site/section-registry.tsx src/features/system-settings/types.ts
+bun x --no-install oxfmt --check src/features/system-settings/notifications src/features/system-settings/site/index.tsx src/features/system-settings/site/section-registry.tsx src/features/system-settings/types.ts
+bun run i18n:sync
+```
+
+以上最终检查通过；前端 5 项交互测试，七语言新文案完整；数据库覆盖北京跨午夜、全站/客户区分、折扣及管理员金额、空日、排除订阅/未支付、配置持久化、无效配置与写入失败不生效。通知测试验证自定义 Bark 密文可解密、关闭 Bark 不影响 webhook；现有滚动错误窗口、计费/任务/普通同步请求测试通过。未进行生产发送或收费调用；本机临时数据库容器和卷已删除。
+
+发布：业务提交已推送自有 GitHub；[构建 46783750418](https://github.com/spacex-3/new-api-zpika/actions/runs/46783750418) 已触发、检查时排队中，预期镜像 `ghcr.io/spacex-3/new-api-zpika:sha-b379530` 尚未确认发布。**本次未部署 ARM**；实际部署与插件覆盖仍保持下方第一批记录。仓库 HEAD 可包含后续 `[skip ci]` 台账提交，镜像业务提交以 `b3795306c` 为准。
+
+## 上游同步状态（2026-11-28）
 
 | 项目 | 固定版本 |
 | --- | --- |
 | 完整上游基线 | `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`（2026-11-09；最近祖先标签 `v1.0.0-rc.49`） |
 | 本次比较的上游 | `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`，`v1.0.0-rc.52` |
-| 最新业务代码 | `ec3b6d0cc1f4220e874a52fbf4aeaf232e627e19` |
-| 新版本固定镜像 | `ghcr.io/spacex-3/new-api-zpika:sha-ec3b6d0`（已发布 amd64 / arm64） |
-| GitHub 测试和镜像构建 | [46134721348](https://github.com/spacex-3/new-api-zpika/actions/runs/46134721348)，全部成功 |
+| 第二批业务代码 | `ec3b6d0cc1f4220e874a52fbf4aeaf232e627e19` |
+| 第二批固定镜像 | `ghcr.io/spacex-3/new-api-zpika:sha-ec3b6d0`（已发布 amd64 / arm64） |
+| 第二批 GitHub 测试和镜像构建 | [46134721348](https://github.com/spacex-3/new-api-zpika/actions/runs/46134721348)，全部成功 |
 | ARM 部署 | 2026-11-28 11:20（北京时间）完成；`da2a4ce` → `3f9f5c3`，arm64，healthy |
 
 **这是旧基线加 14 项回移修复，不是完整升级到 rc.52。** 基线之后共 63 个上游提交，14 个已按下面的映射移植，49 个未集成。后者包括功能、修复、文档、重构及撤销提交，并不等于 49 个缺陷。第二批仅发布代码与镜像，ARM 仍运行第一批 `3f9f5c3`。基线仅在真正合入完整上游历史后推进。
