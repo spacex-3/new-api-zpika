@@ -115,7 +115,16 @@ export interface ToolSurchargeItem {
 }
 
 export interface LogOtherData {
+  error_type?: string
+  error_code?: string
+  status_code?: number
   admin_info?: {
+    user_content?: string
+    upstream_error?: {
+      error_type?: string
+      error_code?: string
+      status_code?: number
+    }
     request_policy?: PolicyEvent[]
     is_multi_key?: boolean
     multi_key_index?: number
