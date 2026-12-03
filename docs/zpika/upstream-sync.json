@@ -644,5 +644,57 @@
       "image_build": "in_progress_at_handoff",
       "deployment": false
     }
+  },
+  "error_log_details": {
+    "updated_on": "2026-12-03",
+    "previous_repository_head": "88f14de35",
+    "release_commit": "accfcf5cbb17889dea48a1cf20f6d5d5cc554c22",
+    "scope": "Administrator type=5 logs only; existing upstream/downstream metadata; no new API calls",
+    "backend_changes": false,
+    "schema_changes": false,
+    "billing_changes": false,
+    "deployed": false,
+    "arm_accessed": false,
+    "semantics": [
+      "Recorded attempt mapping is not proof of delivery; retry may succeed",
+      "Unmodified means no alternate client content recorded",
+      "Incomplete historic conversion is shown as not recorded",
+      "Upstream content is stored error text, not a complete raw HTTP response"
+    ],
+    "validation": {
+      "frontend_tests": 39,
+      "typecheck": "passed",
+      "scoped_lint_format": "passed",
+      "frontend_production_build": "passed",
+      "i18n_locales": 7,
+      "backend_focused_tests": "passed: user log projection, quota error recognition, public error conversion and local quota exclusion",
+      "production_tested": false
+    },
+    "diff_stats": {
+      "task_business_commit": {
+        "files": 12,
+        "insertions": 261,
+        "deletions": 10
+      },
+      "business_source": {
+        "files": 3,
+        "insertions": 113,
+        "deletions": 1
+      },
+      "fixed_origin_to_business_commit": {
+        "files": 690,
+        "insertions": 25432,
+        "deletions": 88039
+      },
+      "full_base_to_business_commit": {
+        "files": 216,
+        "insertions": 18012,
+        "deletions": 517
+      }
+    },
+    "upstream_conflict_risk": "low for this patch: log dialog, types, locales and CI; cumulative fork complexity unchanged",
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/47078862530",
+    "ci_status": "in_progress_at_handoff",
+    "image_manifest_verified": false
   }
 }

@@ -2,6 +2,22 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## 管理员错误日志详情（2026-12-03，未部署）
+
+业务提交 `accfcf5cbb17889dea48a1cf20f6d5d5cc554c22`，基于 `88f14de35`。只在管理员 `type=5` 错误详情展示上游错误、下游映射文案、HTTP 状态、错误码及类型；无不同客户文案时显示“无修改”，存在转换元数据但缺失客户文案的历史记录显示“未记录”。这些是单次尝试的日志映射，不保证实际下发；重试成功可使客户最终收到正常响应。上游内容指已保存的错误文案，不是未留存的完整 HTTP 原始响应。
+
+复用管理员日志 API 已有的 `admin_info.upstream_error`、`admin_info.user_content` 和公开错误字段。客户视图及服务端权限投影保持原状；已识别的上游额度错误对客户继续展示服务暂不可用，非标准错误措辞不保证命中识别。无后端、数据库、迁移、计费、请求转发或依赖变更；没有新增查询。复用现有 `DetailSection`、`DetailRow` 和 `CopyButton`，独立组件只组合错误业务字段。
+
+本机实际验证均通过（Bun 1.4.4 / Go 1.26.11）：
+
+- `bun run test src/features/usage-logs/components/__tests__/reject-reason.test.tsx src/features/usage-logs/components/__tests__/detail-preview.test.tsx`：39 项，含管理员/客户分离、403→503 映射、无修改、历史缺失及非错误日志不变。
+- `bun check -b`、4 个相关 TS/TSX 文件的 scoped `oxlint` / `oxfmt --check`、`bun run build` 通过；7 种语言新键已执行 `bun run i18n:sync`。
+- `GOWORK=off go test -count=1 ./model ./service -run '^(TestUserLogContentIsRoleSeparated|TestIsUpstreamQuotaError|TestPublicUpstreamQuotaErrorPreservesInternalError|TestProcessChannelErrorIgnoresLocalQuotaError)$'` 通过。
+
+差异固定到业务提交（不含随后本次台账）：本次 12 文件 +261/-10，其中业务 3 文件 +113/-1；相对固定 `origin/main` `04dfcbb71` 累计 690 文件 +25,432/-88,039；相对完整上游基线 `bd6bb5301` 累计 216 文件 +18,012/-517。完整基线、14 项回移映射和 49 项未集成清单不变。此次改动风险低，未来冲突集中于日志详情、字段类型、翻译及 CI；二开累计合并难度仍为中高。
+
+代码已推送；[GitHub 镜像工作流 47078862530](https://github.com/spacex-3/new-api-zpika/actions/runs/47078862530) 已触发，台账记录时仍在执行，尚未验证新镜像。ARM 未访问、未部署；当前生产镜像和插件覆盖状态不因本次提交改变。本补丁升级/回滚无需数据库处理。历史部署记录见下文及 JSON `deployment`，不将仓库 HEAD 作为运行版本。
+
 ## 独立只读通知中心（2026-12-03，未部署）
 
 本批基于自有仓库 `9677f1287`，不合并上游；完整基线及固定比较仍为下文记录。新增 `extensions/notification-center/` 独立 Go 模块、独立 React 构建入口及独立镜像工作流。**没有修改 new-api 的启动、路由、请求、充值、计费、模型、迁移或配置保存逻辑**；原有 Bark 通知继续独立运行，不自动关闭、不迁移、不写入 `options`。前端复用现有字段、按钮、确认弹窗、空/错误/加载状态；单独的请求客户端和登录会话用于避免调用宿主 API、刷新宿主登录或写入宿主配置。
