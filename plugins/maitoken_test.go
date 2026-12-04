@@ -14,7 +14,7 @@ func TestMAITokenVideoEditAndArkContracts(t *testing.T) {
 	require.NoError(t, err)
 	plugin, err := jsplugin.NewRegistry().RegisterFactory(source, jsplugin.Options{Key: "maitoken"})
 	require.NoError(t, err)
-	assert.Equal(t, "1.1.4", plugin.Meta.Version)
+	assert.Equal(t, "1.1.5", plugin.Meta.Version)
 	assert.ElementsMatch(t, []string{
 		"doubao-seedance-2-0-260128",
 		"doubao-seedance-2-0-fast-260128",
@@ -34,6 +34,7 @@ func TestMAITokenVideoEditAndArkContracts(t *testing.T) {
 				"video_urls":     []any{"https://media.example/source.mp4"},
 				"image_urls":     []any{"https://media.example/reference.png"},
 				"resolution":     "720p",
+				"duration":       8,
 				"generate_audio": true,
 			},
 		},
@@ -45,6 +46,15 @@ func TestMAITokenVideoEditAndArkContracts(t *testing.T) {
 	payload := requestBody["payload"].(map[string]any)
 	assert.Equal(t, "video_edit", requestBody["transport"])
 	assert.Equal(t, "video-v1", payload["contract_version"])
+	editUsageValue, err := plugin.Engine.Call(t.Context(), "extractUsage", map[string]any{
+		"model": "doubao-seedance-2-5-260628", "upstreamModel": "doubao-seedance-2-5", "requestBody": requestBody,
+	})
+	require.NoError(t, err)
+	editUsage := editUsageValue.(map[string]any)
+	assert.EqualValues(t, 172800, editUsage["tokens"])
+	assert.EqualValues(t, 8, editUsage["output_seconds"])
+	assert.EqualValues(t, 0, editUsage["reference_seconds"])
+	assert.Equal(t, "video", editUsage["video_input"])
 
 	submitValue, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
 		"baseUrl": "https://api.mai-token.com", "apiKey": "secret", "model": "doubao-seedance-2-5-260628",
@@ -130,7 +140,7 @@ func TestMAITokenVideoGenerationModelsAndUsage(t *testing.T) {
 		wantVideoInput  string
 	}{
 		{"2.0 4k", "doubao-seedance-2-0-260128", "doubao-seedance-2-0-260128", "4k", 4, nil, 777600, "none"},
-		{"2.5 reference video", "doubao-seedance-2-5-260628", "doubao-seedance-2-5", "1080p", 5, []any{"https://media.example/reference.mp4"}, 1701000, "video"},
+		{"2.5 reference video", "doubao-seedance-2-5-260628", "doubao-seedance-2-5", "1080p", 5, []any{"https://media.example/reference.mp4"}, 243000, "video"},
 		{"fast", "doubao-seedance-2-0-fast-260128", "doubao-seedance-2.0-fast", "720p", 6, nil, 129600, "none"},
 		{"mini auto duration", "doubao-seedance-2-0-mini-260615", "doubao-seedance-2.0-mini", "480p", -1, nil, 144112.5, "none"},
 	}
@@ -179,6 +189,7 @@ func TestMAITokenVideoGenerationModelsAndUsage(t *testing.T) {
 			require.NoError(t, callErr)
 			usage := usageValue.(map[string]any)
 			assert.InDelta(t, test.wantTokens, usage["tokens"], 0.001)
+			assert.EqualValues(t, 0, usage["reference_seconds"])
 			assert.Equal(t, test.wantVideoInput, usage["video_input"])
 		})
 	}

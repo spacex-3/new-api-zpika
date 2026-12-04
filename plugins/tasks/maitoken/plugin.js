@@ -62,7 +62,7 @@ export const meta = {
     en: "Ark-compatible Seedance generation and Seedance video editing through MAI Token",
     zh: "通过 MAI Token 调用 Ark 兼容 Seedance 生成和 Seedance 视频编辑",
   },
-  version: "1.1.4",
+  version: "1.1.5",
   author: { name: "QuantumNous" },
   baseUrl: "https://api.mai-token.com",
   models: MODELS,
@@ -497,22 +497,14 @@ export function extractUsage(ctx) {
   const payload = object(request.payload);
   const profile = modelProfile(ctx.model);
   const resolution = validateResolution(payload.resolution, ctx.model);
-  let outputSeconds;
-  let referenceSeconds;
-  if (request.transport === "video_edit") {
-    outputSeconds = profile.maxDuration;
-    referenceSeconds = profile.maxDuration;
-  } else {
-    outputSeconds = boundedSeconds(payload.duration, profile.maxDuration);
-    const referenceCount = request.transport === "ark" ? arkVideoCount(payload.content) : referenceVideoCount(payload);
-    referenceSeconds = Math.min(referenceCount, 3) * profile.maxDuration;
-  }
+  const outputSeconds = boundedSeconds(payload.duration, profile.maxDuration);
+  const referenceCount = request.transport === "ark" ? arkVideoCount(payload.content) : referenceVideoCount(payload);
   return {
-    tokens: Math.min((outputSeconds + referenceSeconds) * tokenRate(resolution), 2147483647),
+    tokens: Math.min(outputSeconds * tokenRate(resolution), 2147483647),
     output_seconds: outputSeconds,
-    reference_seconds: referenceSeconds,
+    reference_seconds: 0,
     resolution: resolution,
-    video_input: referenceSeconds > 0 ? "video" : "none",
+    video_input: referenceCount > 0 ? "video" : "none",
   };
 }
 
