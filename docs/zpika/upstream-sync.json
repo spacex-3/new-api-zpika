@@ -696,5 +696,58 @@
     "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/47078862530",
     "ci_status": "in_progress_at_handoff",
     "image_manifest_verified": false
+  },
+  "maitoken_plugin_update": {
+    "updated_on": "2026-12-04",
+    "release_commit": "3fbb861380ec28cbbef2dc65f09c72bc3cab45dd",
+    "status": "production_plugin_override_active",
+    "previous_version": "1.1.4",
+    "active_version": "1.1.5",
+    "source_hash": "959dfd1d1645f340f8906a50beaa8dd1fcad7328746d9379bed422b171e4041f",
+    "strategy": "Reserve output duration by resolution only; reference video selects the video-input tier without adding reference duration. Complete with upstream billing_tokens.",
+    "schema_changes": false,
+    "database_changes": false,
+    "image_built": false,
+    "arm_accessed": false,
+    "container_restarted": false,
+    "other_plugins_changed": false,
+    "pricing_expression_changed": false,
+    "validation": {
+      "focused_plugin_tests": "passed",
+      "full_plugins_package": "passed",
+      "runtime_rebuild": "success",
+      "runtime_plugin_errors": 0,
+      "pricing_issues": 0,
+      "production_dry_run": {
+        "resolution": "720p",
+        "output_seconds": 4,
+        "reference_video": true,
+        "tokens": 86400,
+        "reference_seconds": 0,
+        "video_input": "video"
+      },
+      "paid_generation_tested": false,
+      "live_failure_refund_tested": false
+    },
+    "risk": "Completion may require a supplemental deduction; an insufficient balance can leave the upstream task completed while the supplemental deduction fails, as with the zexitongxue strategy.",
+    "rollback": "Activate maitoken 1.1.4 in task plugin management; no image or database rollback is required.",
+    "diff_stats": {
+      "task": {
+        "files": 2,
+        "insertions": 19,
+        "deletions": 16
+      },
+      "fixed_origin_main_to_release": {
+        "files": 690,
+        "insertions": 25503,
+        "deletions": 88039
+      },
+      "full_base_to_release": {
+        "files": 216,
+        "insertions": 18083,
+        "deletions": 517
+      }
+    },
+    "upstream_conflict_risk": "low for this isolated plugin and existing test file; cumulative fork complexity remains medium-high"
   }
 }
