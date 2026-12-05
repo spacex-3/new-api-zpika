@@ -152,3 +152,63 @@ it('restores the user group filter from the page URL on load', async () => {
   expect(get).not.toHaveBeenCalledWith('/api/user/', expect.anything())
   expect(getGroupFilterTrigger()).toHaveTextContent('premium')
 })
+
+it('preserves selected user IDs across pages and sends only those IDs to group assignment', async () => {
+  const user = userEvent.setup()
+  const { get, router } = await renderUsers()
+  const post = vi.spyOn(api, 'post').mockResolvedValue({
+    data: {
+      success: true,
+      data: [
+        { id: 2, status: 'updated' },
+        { id: 42, status: 'updated' },
+      ],
+    },
+  })
+  await user.click(screen.getByRole('checkbox', { name: 'Select row' }))
+  get.mockImplementation(async (url) => {
+    if (url === '/api/group/') {
+      return { data: { success: true, data: ['default', 'premium'] } }
+    }
+    return {
+      data: {
+        success: true,
+        data: {
+          items: [
+            {
+              id: 42,
+              username: 'second-page-user',
+              role: 1,
+              status: 1,
+              group: 'default',
+              quota: 0,
+              used_quota: 0,
+              request_count: 0,
+            },
+          ],
+          total: 40,
+        },
+      },
+    }
+  })
+  await router.navigate({ to: '/users/', search: { page: 2 } } as never)
+  await screen.findByText('second-page-user')
+  expect(screen.getByRole('checkbox', { name: 'Select row' })).not.toBeChecked()
+  await user.click(screen.getByRole('checkbox', { name: 'Select row' }))
+  await user.click(screen.getByRole('button', { name: 'Assign group' }))
+  expect(await screen.findByText('Selected users: 2')).toBeInTheDocument()
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'User Group' }),
+    'premium'
+  )
+  const assign = screen.getAllByRole('button', { name: 'Assign group' }).at(-1)
+  expect(assign).toBeDefined()
+  if (assign) await user.click(assign)
+  await user.click(await screen.findByRole('button', { name: 'Continue' }))
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith('/api/user/batch/group', {
+      ids: [2, 42],
+      group: 'premium',
+    })
+  )
+})

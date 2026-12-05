@@ -665,3 +665,33 @@ func TestApplyWebSocketSubprotocolAuthorizationReadsRepeatedHeaders(t *testing.T
 	assert.True(t, applyWebSocketSubprotocolAuthorization(header))
 	assert.Equal(t, "Bearer sk-later-field", header.Get("Authorization"))
 }
+
+func TestUserBulkRoutesRequireAdministratorSession(t *testing.T) {
+	setupDashboardAuthMiddlewareTest(t)
+	gin.SetMode(gin.TestMode)
+	admin := createMiddlewarePATUser(t, "bulk-admin-auth", "bulk-legacy")
+	require.NoError(t, model.DB.Model(admin).Update("role", common.RoleAdminUser).Error)
+	user := createMiddlewarePATUser(t, "bulk-user-auth", "user-legacy")
+	adminSession, err := service.CreateLoginSession(admin.Id, "password", "127.0.0.1", "bulk-test")
+	require.NoError(t, err)
+	userSession, err := service.CreateLoginSession(user.Id, "password", "127.0.0.1", "bulk-test")
+	require.NoError(t, err)
+	pat, _ := createMiddlewareScopedToken(t, admin.Id, 0, "user:write")
+	for _, route := range []struct{ method, path string }{{"POST", "/api/user/batch/group"}, {"POST", "/api/user/mail/preview"}, {"POST", "/api/user/mail/jobs/:job"}, {"GET", "/api/user/mail/jobs"}} {
+		engine := gin.New()
+		engine.Handle(route.method, route.path, AdminAuth(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+		for _, test := range []struct {
+			token  string
+			status int
+		}{{"", 401}, {userSession.AccessToken, 403}, {pat, 403}, {adminSession.AccessToken, 204}} {
+			path := strings.ReplaceAll(route.path, ":job", "fixture")
+			request := httptest.NewRequest(route.method, path, nil)
+			if test.token != "" {
+				request.Header.Set("Authorization", "Bearer "+test.token)
+			}
+			recorder := httptest.NewRecorder()
+			engine.ServeHTTP(recorder, request)
+			require.Equal(t, test.status, recorder.Code, route.path+" "+recorder.Body.String())
+		}
+	}
+}

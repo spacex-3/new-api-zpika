@@ -9,8 +9,10 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"fmt"
+	"io"
 	"math/big"
 	"net"
+	"net/http"
 	"net/smtp"
 	"strconv"
 	"strings"
@@ -560,4 +562,53 @@ func TestSendEmailExplicitStartTLSRejectsUntrustedCertificateByDefault(t *testin
 	err := SendEmail("Verification", "receiver@example.com", "<p>123456</p>")
 	require.Error(t, err)
 	require.Contains(t, fmt.Sprint(err), "certificate")
+}
+
+func TestNoticeEmailIsPrivateEscapedAndBounded(t *testing.T) {
+	server := newFakeSMTPServerWithSTARTTLSAdvertisement(t, false)
+	defer server.close()
+	withSMTPSettings(t)
+	SMTPServer, SMTPPort = server.host, server.port
+	SMTPSSLEnabled, SMTPStartTLSEnabled = false, false
+	SMTPAccount, SMTPToken, SMTPFrom = "", "", "sender@example.com"
+	OptionMapRWMutex.Lock()
+	previous := OptionMap
+	OptionMap = map[string]string{"EmailProvider": "smtp"}
+	OptionMapRWMutex.Unlock()
+	t.Cleanup(func() { OptionMapRWMutex.Lock(); OptionMap = previous; OptionMapRWMutex.Unlock() })
+	status, _ := SendNoticeEmail("Notice", "one@example.com", "<script>alert(1)</script>")
+	require.Equal(t, "accepted", status)
+	message := <-server.messages
+	require.Contains(t, message, "To: one@example.com")
+	require.Contains(t, message, "&lt;script&gt;")
+	require.NotContains(t, message, "<script>")
+	status, _ = SendNoticeEmail("Notice", "one@example.com;two@example.com", "hello")
+	require.Equal(t, "failed", status)
+}
+
+type noticeTestRoundTripper func(*http.Request) (*http.Response, error)
+
+func (f noticeTestRoundTripper) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestNoticeEmailResendAcceptanceAndAmbiguity(t *testing.T) {
+	previous := resendEmailClient
+	t.Cleanup(func() { resendEmailClient = previous })
+	for _, test := range []struct {
+		code       int
+		body, want string
+	}{{200, `{"id":"mail-fixture"}`, "accepted"}, {200, `{}`, "uncertain"}, {429, `{}`, "retry"}, {503, `{}`, "uncertain"}, {400, `{}`, "failed"}} {
+		t.Run(test.want+strconv.Itoa(test.code)+test.body, func(t *testing.T) {
+			resendEmailClient = &http.Client{Transport: noticeTestRoundTripper(func(request *http.Request) (*http.Response, error) {
+				var payload struct {
+					To   []string `json:"to"`
+					HTML string   `json:"html"`
+				}
+				require.NoError(t, DecodeJson(request.Body, &payload))
+				require.Equal(t, []string{"one@example.com"}, payload.To)
+				return &http.Response{StatusCode: test.code, Body: io.NopCloser(strings.NewReader(test.body)), Header: make(http.Header)}, nil
+			})}
+			status, _ := sendResendNotice("fixture-only", "sender@example.com", "notice", "one@example.com", "hello")
+			require.Equal(t, test.want, status)
+		})
+	}
 }

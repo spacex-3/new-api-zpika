@@ -16,20 +16,67 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { type Table } from '@tanstack/react-table'
+import type { Table } from '@tanstack/react-table'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { DataTableBulkActions as BulkActionsToolbar } from '@/components/data-table'
+import { Button } from '@/components/ui/button'
 
-import { type User } from '../types'
+import type { User } from '../types'
+import { UserGroupDialog } from './user-group-dialog'
+import { UserMailDialog } from './user-mail-dialog'
+import { useUsers } from './users-provider'
 
-interface DataTableBulkActionsProps {
-  table: Table<User>
-}
-
-export function DataTableBulkActions({ table }: DataTableBulkActionsProps) {
+export function DataTableBulkActions(props: { table: Table<User> }) {
+  const { t } = useTranslation()
+  const { triggerRefresh } = useUsers()
+  const [action, setAction] = useState<{
+    mode: 'group' | 'email'
+    ids: number[]
+  } | null>(null)
+  const ids = Object.entries(props.table.getState().rowSelection)
+    .filter(([, selected]) => selected)
+    .map(([id]) => Number(id))
   return (
-    <BulkActionsToolbar table={table} entityName='user'>
-      <></>
-    </BulkActionsToolbar>
+    <>
+      <BulkActionsToolbar
+        table={props.table}
+        entityName='user'
+        selectedCount={ids.length}
+      >
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={ids.length > 100}
+          onClick={() => setAction({ mode: 'group', ids })}
+        >
+          {t('Assign group')}
+        </Button>
+        <Button
+          size='sm'
+          variant='outline'
+          onClick={() => setAction({ mode: 'email', ids })}
+        >
+          {t('Email notification')}
+        </Button>
+      </BulkActionsToolbar>
+      {action?.mode === 'group' && (
+        <UserGroupDialog
+          ids={action.ids}
+          onClose={() => setAction(null)}
+          onSuccess={() => {
+            props.table.resetRowSelection()
+            triggerRefresh()
+          }}
+        />
+      )}
+      {action?.mode === 'email' && (
+        <UserMailDialog
+          audience={{ mode: 'selected', ids: action.ids }}
+          onClose={() => setAction(null)}
+        />
+      )}
+    </>
   )
 }

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -736,4 +737,52 @@ func TestUpdateUserSettingKeepsWhatTheRequestLeavesOut(t *testing.T) {
 			assert.Equal(t, tc.want, user.GetSetting())
 		})
 	}
+}
+
+func TestBatchUserGroupAndMailAudience(t *testing.T) {
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.Create(&model.User{Id: 201, Username: "bulk-a", AffCode: "bulka", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "default", Email: "a@example.com", DisplayName: "Keep", Remark: "Keep", AuthVersion: 1}).Error)
+	require.NoError(t, db.Create(&model.User{Id: 202, Username: "bulk-admin", AffCode: "bulkadmin", Role: common.RoleAdminUser, Status: common.UserStatusEnabled, Group: "default", Email: "admin@example.com", AuthVersion: 1}).Error)
+	require.NoError(t, db.Create(&model.User{Id: 203, Username: "bulk-deleted", AffCode: "bulkdeleted", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "default", Email: "gone@example.com"}).Error)
+	require.NoError(t, db.Delete(&model.User{}, 203).Error)
+	require.NoError(t, db.Create(&model.UserSession{SID: "bulk-session", UserID: 201, UserAuthVersion: 1, Status: "active", ExpiresAt: time.Now().Add(time.Hour).Unix()}).Error)
+	changed, err := model.ChangeUserGroup(context.Background(), 202, common.RoleAdminUser, "premium")
+	require.Error(t, err)
+	require.False(t, changed)
+	changed, err = model.ChangeUserGroup(context.Background(), 201, common.RoleAdminUser, "premium")
+	require.NoError(t, err)
+	require.True(t, changed)
+	var user model.User
+	require.NoError(t, db.First(&user, 201).Error)
+	var session model.UserSession
+	require.NoError(t, db.First(&session, "sid = ?", "bulk-session").Error)
+	require.Equal(t, "revoked", session.Status)
+	require.Equal(t, "premium", user.Group)
+	require.Equal(t, int64(2), user.AuthVersion)
+	require.Equal(t, "Keep", user.DisplayName)
+	require.Equal(t, "Keep", user.Remark)
+	require.Equal(t, "a@example.com", user.Email)
+	changed, err = model.ChangeUserGroup(context.Background(), 201, common.RoleAdminUser, "premium")
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.NoError(t, db.First(&user, 201).Error)
+	require.Equal(t, int64(2), user.AuthVersion)
+	contacts, err := model.SnapshotUserMailContacts(context.Background(), model.UserMailAudience{Mode: "all"})
+	require.NoError(t, err)
+	require.Len(t, contacts, 2)
+	contacts, err = model.SnapshotUserMailContacts(context.Background(), model.UserMailAudience{Mode: "filtered", Group: "premium", Keyword: "201"})
+	require.NoError(t, err)
+	require.Equal(t, []model.UserMailContact{{ID: 201, Email: "a@example.com"}}, contacts)
+	contacts, err = model.SnapshotUserMailContacts(context.Background(), model.UserMailAudience{Mode: "selected", IDs: []int{201, 201, 203}})
+	require.NoError(t, err)
+	require.Len(t, contacts, 1)
+	_, err = model.SnapshotUserMailContacts(context.Background(), model.UserMailAudience{Mode: "selected"})
+	require.Error(t, err)
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/user/batch/group", strings.NewReader(`{"ids":[201],"group":"__does_not_exist__"}`))
+	c.Set("role", common.RoleRootUser)
+	BatchUserGroup(c)
+	require.Contains(t, recorder.Body.String(), `"success":false`)
 }

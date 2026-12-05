@@ -28,6 +28,7 @@ import {
   DataTablePage,
   useDataTable,
 } from '@/components/data-table'
+import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import {
@@ -36,6 +37,7 @@ import {
 } from '@/lib/server-error-message'
 
 import { getGroups, getUsers, searchUsers } from '../api'
+import type { MailAudience } from '../bulk-api'
 import {
   USER_STATUS,
   getUserStatusOptions,
@@ -44,6 +46,7 @@ import {
 } from '../constants'
 import type { User, UserSortBy } from '../types'
 import { DataTableBulkActions } from './data-table-bulk-actions'
+import { UserMailDialog } from './user-mail-dialog'
 import { useUsersColumns } from './users-columns'
 import { useUsers } from './users-provider'
 
@@ -64,6 +67,7 @@ function isDisabledUserRow(user: User) {
 
 export function UsersTable() {
   const { t } = useTranslation()
+  const [mailAudience, setMailAudience] = useState<MailAudience | null>(null)
   const columns = useUsersColumns()
   const { refreshTrigger } = useUsers()
   const isMobile = useMediaQuery('(max-width: 640px)')
@@ -185,7 +189,8 @@ export function UsersTable() {
   const { table } = useDataTable({
     data: users,
     columns,
-    enableRowSelection: true,
+    enableRowSelection: (row) => !isUserDeleted(row.original),
+    getRowId: (user) => String(user.id),
     columnFilters,
     globalFilter,
     pagination,
@@ -227,6 +232,23 @@ export function UsersTable() {
       skeletonKeyPrefix='users-skeleton'
       applyHeaderSize
       toolbarProps={{
+        additionalSearch: (
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() =>
+              setMailAudience({
+                mode: 'filtered',
+                keyword: globalFilter,
+                group: groupFilter[0],
+                role: roleFilter[0] ? Number(roleFilter[0]) : undefined,
+                status: statusFilter[0] ? Number(statusFilter[0]) : undefined,
+              })
+            }
+          >
+            {t('Email all matching users')}
+          </Button>
+        ),
         searchPlaceholder: t('Filter by username, name or email...'),
         searchDebounceMs: 500,
         filters: [
@@ -257,7 +279,17 @@ export function UsersTable() {
         if (!isDisabledUserRow(row.original)) return undefined
         return isMobile ? DISABLED_ROW_MOBILE : DISABLED_ROW_DESKTOP
       }}
-      bulkActions={<DataTableBulkActions table={table} />}
+      bulkActions={
+        <>
+          <DataTableBulkActions table={table} />
+          {mailAudience && (
+            <UserMailDialog
+              audience={mailAudience}
+              onClose={() => setMailAudience(null)}
+            />
+          )}
+        </>
+      }
     />
   )
 }

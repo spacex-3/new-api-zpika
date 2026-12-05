@@ -70,6 +70,9 @@ jobs:
           go test -count=1 -v ./model -run '^TestUnfinishedTaskQueriesDatabaseMatrix$'
           go test -count=1 -v ./controller -run '^TestModelSquareGroupVisibility$'
           go test -count=1 -v ./service -run '^TestBarkRechargeDatabaseMatrix$'
+          for dialect in sqlite mysql postgres; do
+            TEST_MANAGE_USER_DIALECT=$dialect go test -count=1 -v ./controller -run '^TestBatchUserGroupAndMailAudience$'
+          done
 
       - name: Build and test relaykit independently
         working-directory: relaykit
@@ -82,7 +85,7 @@ jobs:
         # The external engines are used only by the explicit matrix above.
         run: |
           unset TEST_MYSQL_DSN TEST_POSTGRES_DSN
-          go test -count=1 -p 2 ./model ./service ./controller ./middleware ./relay ./relay/common ./relay/helper ./relay/channel/task/jsplugin ./relay/channel/openai ./relay/channel/gemini ./relay/channel/claude ./router ./pkg/perf_metrics ./plugins ./pkg/jsplugin ./setting/system_setting
+          go test -count=1 -p 2 ./model ./service ./controller ./middleware ./relay ./relay/common ./relay/helper ./relay/channel/task/jsplugin ./relay/channel/openai ./relay/channel/gemini ./relay/channel/claude ./router ./pkg/perf_metrics ./plugins ./pkg/jsplugin ./setting/system_setting ./common
 
       - name: Verify AZ plugin and R2 worker
         run: |
@@ -112,7 +115,7 @@ jobs:
         run: bun check -b
 
       - name: Verify dashboard, notification settings and log details
-        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx src/features/system-settings/notifications/__tests__/bark-settings.test.tsx src/features/usage-logs/components/__tests__/reject-reason.test.tsx src/features/usage-logs/components/__tests__/detail-preview.test.tsx
+        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx src/features/system-settings/notifications/__tests__/bark-settings.test.tsx src/features/usage-logs/components/__tests__/reject-reason.test.tsx src/features/usage-logs/components/__tests__/detail-preview.test.tsx src/features/users/components/__tests__
 
       - name: Lint and check formatting for performance views
         run: |

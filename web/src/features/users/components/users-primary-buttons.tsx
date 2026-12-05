@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 /*
 Copyright (C) 2023-2026 QuantumNous
 
@@ -16,15 +17,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 
+import { UserMailDialog } from './user-mail-dialog'
 import { useUsers } from './users-provider'
 
 export function UsersPrimaryButtons() {
   const { t } = useTranslation()
+  const [mailOpen, setMailOpen] = useState(false)
   const { setOpen, setCurrentRow } = useUsers()
 
   const handleCreate = () => {
@@ -33,7 +36,16 @@ export function UsersPrimaryButtons() {
   }
 
   return (
-    <div className='flex gap-2'>
+    <div className='flex flex-wrap gap-2'>
+      <Button size='sm' variant='outline' onClick={() => setMailOpen(true)}>
+        {t('Email notification')}
+      </Button>
+      {mailOpen && (
+        <UserMailDialog
+          audience={{ mode: 'all' }}
+          onClose={() => setMailOpen(false)}
+        />
+      )}
       <Button size='sm' onClick={handleCreate}>
         <Plus className='h-4 w-4' />
         {t('Add User')}
