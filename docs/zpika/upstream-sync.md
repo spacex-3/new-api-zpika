@@ -2,6 +2,28 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## 用户批量分组与邮件通知（2026-12-05，未部署）
+
+业务提交 `601cacd441c7c3ee11dc732697a84da30ffb5171`，基于最新自有二开 `9bc22a365`，没有合并上游。用户页面支持跨页按稳定用户 ID 多选，批量分配已有分组（每批最多 100 人），返回逐人更新/未修改/失败结果。后端在行锁内检查目标角色，只修改分组和既有认证版本，沿用会话撤销、缓存发布及审计；普通管理员不能修改同级/更高角色。分组变化会使目标用户重新登录。新增路由仅允许管理员控制台会话，拒绝 PAT；写接口使用既有来源校验与限流。
+
+邮件入口支持单人、已选用户、全部筛选结果、全部未删除用户。标题/纯文本正文在预览时与收件人快照一起保存，15 分钟内确认；空/非法/重复邮箱跳过。测试邮件只发给当前管理员已绑定邮箱，后台逐人投递，支持取消待发送和重试明确失败。复用站点 SMTP/Resend 配置，新增独立 20 秒有界发送路径，未改原验证码或找回密码发送逻辑。发送前复核创建者仍有管理员资格、收件用户仍存在且邮箱未变；已接受表示服务商接受，不等于确认进收件箱。网络不确定或崩溃中的发送标记为 uncertain，不自动重发。临时拒绝每轮最多 3 次，含手动重试最多 9 次。取消不能撤回在途或已发邮件。
+
+任务和进度独立保存在 `USER_MAIL_DIR`（默认工作目录的 `user-mail`，官方镜像为 `/data/user-mail`），目录/文件使用 0700/0600 权限，单实例文件锁；清单原子写入，进度追加日志并同步文件/目录。主库、日志库无新增表、索引或迁移。普通请求不执行群发读取；有任务时查询收件人/管理员状态并发送，默认单并发每 2 秒最多尝试一封，可用 `USER_MAIL_INTERVAL_SECONDS` 设置 1–60 秒。最多保留 20 项任务，每项最多 10,000 个收件用户；旧任务由创建管理员在页面删除。仅适合单主实例，不作为多实例分布式队列；共享邮件服务商额度，有非零读取及磁盘写入成本。历史仅创建者可见，每项最多展示 100 条收件异常。
+
+本机验证（Go 1.26.11、Bun 1.4.4）：
+
+- `TEST_MANAGE_USER_DIALECT=<sqlite|mysql|postgres> GOWORK=off go test -count=1 -v ./controller -run '^TestBatchUserGroupAndMailAudience$'`：真实 SQLite 3.50.4 / MySQL 8.0.46 / PostgreSQL 15.20 均通过，含分组字段保留、角色约束、会话撤销、重复操作及收件筛选。
+- `GOWORK=off go test -count=1 -p 2 ./common ./controller ./service ./model ./middleware ./router` 全部通过；随后新增的邮件/PAT 边界测试与最终持久化修订分别执行 `go test -race -count=1 ./common ./service ./middleware -run 'TestNoticeEmail|TestUserMail|TestUserBulkRoutesRequireAdministratorSession'` 和 `go test -race -count=1 ./service -run '^TestUserMail'` 通过。
+- `bun run test src/features/users/components/__tests__`：21 项通过；`bun check -b`、12 个相关 TS/TSX scoped oxlint/oxfmt、`bun run build` 通过；7 种语言新增 52 个文案键。Chromium 桌面 1365px / 手机 390px 验证分组设置、邮件预览及确认，无横向溢出；API 全部为本机夹具，没有向真实收件人发信。
+- `CGO_ENABLED=0 GOWORK=off go build -buildvcs=false -p 2 -ldflags='-s -w'` 本机 linux/amd64、linux/arm64 均通过。未在 ARM 编译、部署或做业务写入。
+
+安全依据：OWASP ASVS 5.0.0 的 8.2.1、8.2.2、8.2.3、8.3.1，以及 Authentication / Session Management / Authorization Cheat Sheets。覆盖服务端管理员会话限制、目标角色限制、只改分组、旧会话撤销、自己的邮件任务访问、地址变更跳过、HTML 转义、独立收件人、持久化失败停止及不确定投递不重试；不是全站 ASVS 认证。
+
+差异固定到业务提交，不含本次台账：35 文件 +2,488/-17；相对固定 `origin/main` `04dfcbb71` 累计 712 文件 +28,045/-88,047；相对完整上游基线 `bd6bb5301` 累计 238 文件 +20,632/-532。业务主体为独立新增模块；共享核心只增加启动接入、四条管理路由/PAT 登记及可选表格计数参数。此次风险中等，后续潜在冲突在用户页面、路由、邮件配置边界、翻译及 CI；二开累计合并难度仍为中高。完整基线、回移映射及未集成清单不变。
+
+已推送；[镜像工作流 47496632788](https://github.com/spacex-3/new-api-zpika/actions/runs/47496632788) 已启动，记录时仍在执行，尚未核验发布清单。ARM 未部署，运行镜像和线上插件覆盖保持此前记录。本补丁回滚不需要数据库恢复；已分配的用户分组属于正常业务数据，回滚镜像不会自动还原分组。回滚前若不希望未来重新启用时继续群发，应先取消待发送任务；独立目录保留发送记录。
+
+
 ## MAI Seedance 预扣策略热更新（2026-12-04，已部署）
 
 业务提交 `3fbb861380ec28cbbef2dc65f09c72bc3cab45dd` 将 `maitoken` 从 `1.1.4` 升至 `1.1.5`。提交阶段的 `tokens` 只按请求输出时长和分辨率估算，参考视频不再按模型最大时长叠加预扣；参考视频仍将 `video_input` 设为 `video`，用于匹配有视频输入的价格档。提交事实的 `reference_seconds` 固定为 0。完成阶段保持原逻辑，仍优先采用 MAI 返回的 `billing.billing_tokens`，并接受其真实输出/参考时长和分辨率覆盖提交事实。

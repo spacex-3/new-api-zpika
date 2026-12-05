@@ -749,5 +749,97 @@
       }
     },
     "upstream_conflict_risk": "low for this isolated plugin and existing test file; cumulative fork complexity remains medium-high"
+  },
+  "user_bulk_operations": {
+    "updated_on": "2026-12-05",
+    "previous_repository_head": "9bc22a36565a1bde0f15768c5f0756e91c068095",
+    "release_commit": "601cacd441c7c3ee11dc732697a84da30ffb5171",
+    "schema_changes": false,
+    "dependency_changes": false,
+    "relay_changes": false,
+    "deployed": false,
+    "arm_accessed": false,
+    "group_assignment": {
+      "max_users": 100,
+      "fields": "group and existing authentication version; existing session revocation, cache publication and audit",
+      "permission": "administrator dashboard session; target role checked under row lock; no PAT"
+    },
+    "mail_jobs": {
+      "providers": [
+        "smtp",
+        "resend"
+      ],
+      "max_contacts_per_job": 10000,
+      "max_jobs": 20,
+      "default_interval_seconds": 2,
+      "interval_env": "USER_MAIL_INTERVAL_SECONDS (1..60)",
+      "storage": "USER_MAIL_DIR, default ./user-mail; official image working directory /data",
+      "storage_mode": "private manifest and fsynced append-only journal; directory fsync; single worker with file lock",
+      "preview_seconds": 900,
+      "retry": "explicit temporary rejection: at most 3 attempts per round; at most 9 including manual retries; uncertain mail never automatically retried",
+      "audience": "selected IDs, current filters or all non-deleted users; invalid/duplicate addresses skipped; fixed at preview; current address and operator role rechecked before delivery",
+      "limitations": [
+        "single primary instance only; not a distributed queue",
+        "accepted means provider acceptance, not confirmed inbox delivery",
+        "pending work resumes after restart; cancel pending jobs before intentionally discarding or downgrading the feature",
+        "20 retained jobs; delete old terminal/draft jobs in UI to make room",
+        "jobs visible only to their creating administrator; recipient issues capped at 100 per job",
+        "provider quota is shared with existing site mail; nonzero database reads and bounded disk writes"
+      ]
+    },
+    "validation": {
+      "frontend_tests": 21,
+      "frontend_typecheck_scoped_lint_format_build": "passed",
+      "i18n_locales": 7,
+      "database_matrix": {
+        "SQLite": "3.50.4",
+        "MySQL": "8.0.46",
+        "PostgreSQL": "15.20"
+      },
+      "backend_packages": "common controller service model middleware router passed",
+      "race_tests": "passed: notice delivery, mail persistence/recovery/cancellation, administrator session checks",
+      "local_builds": [
+        "linux/amd64",
+        "linux/arm64"
+      ],
+      "browser": "Chromium desktop 1365px and mobile 390px; group assignment, email preview and confirmation passed with mocked API; no real mail sent",
+      "production_tested": false
+    },
+    "security_references": {
+      "standard": "OWASP ASVS 5.0.0",
+      "controls": [
+        "8.2.1",
+        "8.2.2",
+        "8.2.3",
+        "8.3.1"
+      ],
+      "guidance": [
+        "Authentication Cheat Sheet",
+        "Session Management Cheat Sheet",
+        "Authorization Cheat Sheet"
+      ],
+      "scope": "Focused server authorization, field restriction, session revocation, CSRF middleware and own-job access; not full ASVS certification"
+    },
+    "diff_stats": {
+      "task_business_commit": {
+        "files": 35,
+        "insertions": 2488,
+        "deletions": 17
+      },
+      "fixed_origin_to_business_commit": {
+        "files": 712,
+        "insertions": 28045,
+        "deletions": 88047
+      },
+      "full_base_to_business_commit": {
+        "files": 238,
+        "insertions": 20632,
+        "deletions": 532
+      }
+    },
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/47496632788",
+    "ci_status": "in_progress_at_handoff",
+    "image_manifest_verified": false,
+    "upstream_conflict_risk": "medium for user management feature; shared changes limited to startup, route registration, PAT rules and table selection count; cumulative fork integration remains medium-high"
   }
 }
