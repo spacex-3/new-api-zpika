@@ -317,3 +317,13 @@ git diff --shortstat origin/main ec3b6d0cc1f4220e874a52fbf4aeaf232e627e19
 | `d35242c55` | chore(plugins): release Kling 1.2.1 |
 | `944464420` | feat(plugin): 插件渠道可按渠道开关提供商插件的路由 (#8482) |
 | `04dfcbb71` | docs(agents): fix stale facts and trim repeated rules in agent instructions |
+
+## MAI SDJ 独立插件与禁用渠道模板（2026-12-06）
+
+基于业务提交 `cfd707832`，上传 `maitoken-sdj` `1.0.0`，SHA-256 `34eec3ba3927e2b6c54a9c6a5716a46a5d19b23125eb5b826924e9d8fca132ed`。以 #124 为模板通过新增 API 创建 #157；从插入时即为手动禁用（status=2），未使用会继承启用状态的复制接口。为通过绑定验证曾临时注册新插件，绑定后立即关闭；全过程没有任何启用渠道绑定它，最终插件与新渠道均停用。
+
+保留原四个 Seedance 模型名，新渠道显式映射为 SDJ 名称。Key 复制自模板，后续须替换为 SDJ 分组专用 Key；正式启用前须把当时 MAI 价格表达式原样关联到新插件，不能回退到模型基础旧价。本次没有修改任何销售价格。原 #123/#124 配置指纹（含 Key，不含正常运行计数）完全一致；原插件身份、版本与开关一致；全量模型定价快照一致。
+
+线上宿主 dryrun 验证 720p、5 秒、带参考视频返回 tokens=108000、reference_seconds=0；新渠道 enabled abilities=0、任务数=0；运行时重建成功，无插件错误。没有真实付费生成测试。ARM 只执行轻量目标核对与只读查询，实际容器 `new-api-vip` 属于 `/root/newapi-vip` Compose 项目，镜像仍为 `sha-3f9f5c3`；未构建、拉取、重启或替换容器，无数据库结构变更。
+
+配置快照、操作与核验记录保存在本机受限目录 `/root/maitoken-sdj-20261206/upload/`。当前停用状态本身即阻止新渠道参与路由；若撤销，可在授权后删除 #157 和新插件版本，无需恢复原渠道或价格。此次仅更新两份台账，完整上游基线、固定比较 SHA、回移映射与未集成清单不变，未推进上游基线。

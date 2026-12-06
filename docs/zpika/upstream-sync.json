@@ -841,5 +841,49 @@
     "ci_status": "in_progress_at_handoff",
     "image_manifest_verified": false,
     "upstream_conflict_risk": "medium for user management feature; shared changes limited to startup, route registration, PAT rules and table selection count; cumulative fork integration remains medium-high"
+  },
+  "maitoken_sdj_template": {
+    "updated_on": "2026-12-06",
+    "business_commit": "cfd707832",
+    "plugin_key": "maitoken-sdj",
+    "version": "1.0.0",
+    "source_sha256": "34eec3ba3927e2b6c54a9c6a5716a46a5d19b23125eb5b826924e9d8fca132ed",
+    "state": "uploaded_disabled_channel_template_disabled",
+    "source_channel_id": 124,
+    "new_channel_id": 157,
+    "new_channel_status": 2,
+    "plugin_enabled": false,
+    "original_channels_verified_unchanged": [
+      123,
+      124
+    ],
+    "existing_plugins_verified_unchanged": true,
+    "all_model_pricing_verified_unchanged": true,
+    "enabled_abilities": 0,
+    "tasks_on_new_channel": 0,
+    "runtime_rebuild": "success",
+    "runtime_image": "ghcr.io/spacex-3/new-api-zpika:sha-3f9f5c3",
+    "compose_project": "/root/newapi-vip",
+    "container_observed": "new-api-vip",
+    "image_changed": false,
+    "container_restarted": false,
+    "arm_build": false,
+    "binding_procedure": "Plugin temporarily registered for channel binding validation; new channel inserted with status 2; plugin disabled immediately after binding",
+    "pending": [
+      "Replace copied channel key with SDJ-group key",
+      "Copy current maitoken pricing expressions verbatim to maitoken-sdj before enabling",
+      "Real upstream generation and settlement validation"
+    ],
+    "validation": [
+      "Uploaded source SHA-256 matches candidate",
+      "Production host dryrun: 720p 5s reference video gives tokens 108000 and reference_seconds 0",
+      "Original channel configuration fingerprints unchanged including keys",
+      "Existing plugin identity and enablement unchanged",
+      "Complete pricing snapshot unchanged",
+      "No enabled abilities or tasks for channel 157"
+    ],
+    "rollback": "Keep channel and plugin disabled; optionally delete channel 157 and maitoken-sdj 1.0.0 after user authorization; original channels/plugins/prices require no restoration",
+    "schema_changes": false,
+    "full_upstream_baseline_changed": false
   }
 }
