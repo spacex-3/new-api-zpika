@@ -327,3 +327,9 @@ git diff --shortstat origin/main ec3b6d0cc1f4220e874a52fbf4aeaf232e627e19
 线上宿主 dryrun 验证 720p、5 秒、带参考视频返回 tokens=108000、reference_seconds=0；新渠道 enabled abilities=0、任务数=0；运行时重建成功，无插件错误。没有真实付费生成测试。ARM 只执行轻量目标核对与只读查询，实际容器 `new-api-vip` 属于 `/root/newapi-vip` Compose 项目，镜像仍为 `sha-3f9f5c3`；未构建、拉取、重启或替换容器，无数据库结构变更。
 
 配置快照、操作与核验记录保存在本机受限目录 `/root/maitoken-sdj-20261206/upload/`。当前停用状态本身即阻止新渠道参与路由；若撤销，可在授权后删除 #157 和新插件版本，无需恢复原渠道或价格。此次仅更新两份台账，完整上游基线、固定比较 SHA、回移映射与未集成清单不变，未推进上游基线。
+
+### 2026-12-06 11:31 更正：插件开启，渠道保持禁用
+
+用户填写 SDJ Key 时遇到 `task plugin "maitoken-sdj" is not registered`。根因是此前同时关闭插件与渠道，宿主保存渠道时要求绑定插件已注册。已开启 `maitoken-sdj`，保持 #157 手动禁用；插件可选列表已包含该 key，运行时重建成功，无插件错误。没有重新上传源码、修改渠道或启用业务流量。
+
+按用户既有“沿用当前价格”要求，为四个 Seedance 模型原样复制当前 `maitoken` 表达式到 `maitoken-sdj` 覆盖；四次预览通过，按 expected_version 一次提交，回读全部兼容且表达式完全一致。原模型基础价格、原提供商价格与其他模型配置未变。#123/#124/#157 配置指纹未变，用户新 Key 在之前保存失败时尚未落库，需要重新保存。没有真实生成测试、构建或重启。新价格版本与只读核验见本机 `/root/maitoken-sdj-20261206/registration-fix/`；完整上游基线与比较 SHA 不变。

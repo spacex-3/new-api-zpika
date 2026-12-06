@@ -848,17 +848,17 @@
     "plugin_key": "maitoken-sdj",
     "version": "1.0.0",
     "source_sha256": "34eec3ba3927e2b6c54a9c6a5716a46a5d19b23125eb5b826924e9d8fca132ed",
-    "state": "uploaded_disabled_channel_template_disabled",
+    "state": "plugin_enabled_channel_template_disabled",
     "source_channel_id": 124,
     "new_channel_id": 157,
     "new_channel_status": 2,
-    "plugin_enabled": false,
+    "plugin_enabled": true,
     "original_channels_verified_unchanged": [
       123,
       124
     ],
     "existing_plugins_verified_unchanged": true,
-    "all_model_pricing_verified_unchanged": true,
+    "all_model_pricing_verified_unchanged": false,
     "enabled_abilities": 0,
     "tasks_on_new_channel": 0,
     "runtime_rebuild": "success",
@@ -870,9 +870,9 @@
     "arm_build": false,
     "binding_procedure": "Plugin temporarily registered for channel binding validation; new channel inserted with status 2; plugin disabled immediately after binding",
     "pending": [
-      "Replace copied channel key with SDJ-group key",
-      "Copy current maitoken pricing expressions verbatim to maitoken-sdj before enabling",
-      "Real upstream generation and settlement validation"
+      "Save SDJ-group key again after failed channel edit",
+      "Real upstream generation and settlement validation",
+      "Explicit channel activation by user"
     ],
     "validation": [
       "Uploaded source SHA-256 matches candidate",
@@ -884,6 +884,25 @@
     ],
     "rollback": "Keep channel and plugin disabled; optionally delete channel 157 and maitoken-sdj 1.0.0 after user authorization; original channels/plugins/prices require no restoration",
     "schema_changes": false,
-    "full_upstream_baseline_changed": false
+    "full_upstream_baseline_changed": false,
+    "existing_sales_prices_verified_unchanged": true,
+    "registration_fix": {
+      "checked_at": "2026-12-06T11:31:37.265543+08:00",
+      "plugin_enabled": true,
+      "channel_status": 2,
+      "channel_configs_unchanged": true,
+      "existing_prices_unchanged": true,
+      "sdj_prices_equal_maitoken": true,
+      "runtime_rebuild": "success",
+      "versions": {
+        "doubao-seedance-2-0-260128": "a49928ee923eec68941e30c2e5bcf9757731ef04708edf1161c9c796a8ad6145",
+        "doubao-seedance-2-0-fast-260128": "23d194580f4d0bb69d85ba539d0c8ba8a4e1a102c6396f200fa8b783bf5c2bb4",
+        "doubao-seedance-2-0-mini-260615": "ca1af1b188ca4be186d426b38b982261f6ac50ea07919864636cd731f43f7807",
+        "doubao-seedance-2-5-260628": "a7afab19fb070891373ec3d466d3f9ee634f99120e5db22eba69f535d5902a81"
+      },
+      "reason": "Channel save requires the bound plugin registered; plugin must stay enabled while channel stays disabled",
+      "price_binding": "Copied current MAI expressions verbatim; no price recalculation",
+      "channel_key_modified": false
+    }
   }
 }
