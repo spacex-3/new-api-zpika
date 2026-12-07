@@ -2,6 +2,48 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## ARM 发布记录：2026-12-08（当前运行版本）
+
+北京时间 07:05 已将 `/root/newapi-vip` 的应用服务 `new-api-vip` 从 `sha-3f9f5c3` 升至 **`ghcr.io/spacex-3/new-api-zpika:sha-36f77ff`**，业务 revision `36f77ff842acef7d74c47169554c02d7093a7116`。使用 [GitHub 成功构建 47735599845](https://github.com/spacex-3/new-api-zpika/actions/runs/47735599845) 的 arm64 镜像；未在 ARM 构建。索引 digest `sha256:ec076ffd401a9ade93f69b64a09e620b8f9c2bdf1d668899e50d724df226084f`，arm64 manifest `sha256:83dc90d6f4185d3b22e801c6335031205d8e01d1b87d3d46118c32abbb6718fd`。本节与 JSON 顶层 release/deployment 是当前状态；下方各功能段落的“未部署/构建中”保留为当时记录。后续纯台账提交与运行镜像业务 SHA 不同，不需重建镜像。
+
+已上线的主要变化：第二批 9 项 GPT/Gemini/Claude 兼容、用量及私有分组可见性修复，Bark 模板与日统计、管理员错误详情、用户批量分组/邮件功能及媒体 API 示例。独立通知中心仍为独立项目，此次未部署它。没有执行群发邮件、批量改用户分组或主动触发通知来验收。
+
+前置工作与回滚：
+
+- 已核对目标 Compose、应用容器、3009 端口、数据/日志挂载、`postgres-vip` 的 `new-api` 数据库及 `redis-vip`。其他运行容器 ID、镜像和启动时间前后相同。Compose 解析结果只有应用 image 变化。
+- ARM 受限备份目录 `/root/newapi-vip/backups/release-20261208-36f77ff` 包含原 Compose、运行配置及 PostgreSQL custom archive；数据库备份 120,668,634 字节，SHA-256 `9a10bccdec9213925aaa163f5717a78ee58c0f5c0af2f3119b16f09b60d496e9`，`pg_restore --list` 通过。异机传输因速度慢取消，只有 ARM 上完整备份，本机 partial 不算备份。
+- 原运行镜像已固定为本地 `ghcr.io/spacex-3/new-api-zpika:rollback-20261207-230243-3f9f5c3-arm64`，Compose 新 image 旁保留带说明的回滚注释；时间戳为 UTC。只执行 `docker compose pull new-api-vip` 和 `docker compose up -d --no-build --no-deps --timeout 130 new-api-vip`，未重建数据库/Redis，未处理 Compose 提示的 orphan 容器。
+- 切换前未完成任务 0、活动连接 0；排除的 5 条 keep-alive 连接收发队列为空且超过 120 秒无数据。单实例切换不能据此承诺零停机。回滚时在 `/root/newapi-vip/docker-compose.yml` 切换相邻固定旧镜像注释，再在该目录执行上述 `up -d --no-build --no-deps --timeout 130 new-api-vip`，随后检查健康、插件和普通请求。常规镜像回滚无需还原数据库，避免覆盖新交易。
+
+实际验证及边界：
+
+- 07:10 的 `docker inspect` 为 healthy、RestartCount=0；`docker logs --since <cutover_started_at> new-api-vip` 检查 299 行，panic/fatal/插件失败/错误级别匹配均为 0。证据保存在受限目录，未把原始业务日志写入仓库。
+- `api-check.py before/after` 核对管理员身份、登录入口、69 个渠道、36 条模型资料、78 项价格、日志及任务接口通过；价格、用户、Bark 页面 HTTP 200。没有进行密码浏览器登录或所有新页面交互测试。
+- 数据库 options、插件版本/源码哈希/启用状态、模型资料、渠道配置（排除正常消费/测试计数）及列结构指纹前后一致。14 个启用插件注册正常、无 plugin_errors；继续使用 Cangyuan 1.1.4、doubao 1.4.3、maitoken 1.1.5、maitoken-sdj 1.0.1，az/cangyuan-seedance/ter/zerofall 继续停用。22 个 GPT 图片模型保留“图片”、OpenAI、sync_official=0。
+- `text-smoke.py before/after` 使用已有测试用户令牌，各发一次 `gpt-5.6-luna` 普通同步请求，均 HTTP 200；每次 prompt/completion tokens=10/5，消费日志 quota=12，升级前后相同。没有变更测试令牌配置。
+- 四个常用插件的历史任务/制品列表读取成功，样本记录前后一致。`media-check.py` 检查近期 Cangyuan 图片 200 image/jpeg、SDJ 视频 200 video/mp4；两个旧 doubao/maitoken 视频样本返回 410，进一步 GET 确认为 `artifact_expired`，不计入媒体验证成功数。此次没有新提交收费生图/视频，也未主动制造失败/退款；提交/轮询/结算/退款兼容依据既有 CI 和升级前宿主回放，不能宣称已全流程生产实测。
+- **预期可见性变化**：上游私有分组修复会从模型广场过滤当前查看者不可用的分组标签。本次管理员视角的 Grok 模型少显示 `grok-free`，部分 GPT 图片模型少显示 `gpt-image-2-1.5k`；这些分组及其价格、渠道和路由配置仍原样保留。按 usable_group 过滤并排除不稳定 pricing_version 后，其余价格字段比较通过。
+
+本次没有新增业务代码，只更新两份台账；本机核验、GitHub 已发布镜像和 ARM 实际部署分别记录。部署业务差异相对旧 ARM 为 120 文件 +12,613/-240（含文档/测试/独立通知中心），相对完整基线累计 242 文件 +22,070/-556，相对固定上游 `04dfcbb71` 为 716 文件 +29,483/-88,071。完整基线仍为 `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`，固定比较 `v1.0.0-rc.52` / `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`，已回移 14 项、待集成 49 项（祖先差距 63 项）；未宣称追平新的上游 HEAD。后续完整合并仍中高难度，主要冲突在任务/插件运行时、计费、公共路由和二开前端。没有清理旧镜像，等待用户确认正常后再按保留规则处理。
+
+## ARM 与最新二开兼容性复核（2026-12-07，只读，未部署）
+
+本节保留升级前只读检查结果，当前部署见上一节。检查当时 ARM 为 `sha-3f9f5c3`（revision `3f9f5c3090c8ca6977d2452c2c87d5061d539aa1`），healthy、RestartCount=0；最新已构建业务版本为 `36f77ff842acef7d74c47169554c02d7093a7116`，仓库 HEAD `fff2ffb47` 仅比它多台账。已确认 [47735599845](https://github.com/spacex-3/new-api-zpika/actions/runs/47735599845) 的后端回归、前端回归与镜像发布均成功；`docker buildx imagetools inspect ghcr.io/spacex-3/new-api-zpika:sha-36f77ff` 确认 amd64/arm64，索引 digest `sha256:ec076ffd401a9ade93f69b64a09e620b8f9c2bdf1d668899e50d724df226084f`。
+
+结论：未发现必须由用户手工迁移的配置或数据库兼容阻碍，可以计划保留现有设置的升级；不能承诺单容器切换时零中断。生产仅做 GET、Docker inspect、Compose config 及只读任务聚合查询，未拉取镜像、重启、改配置、改插件或提交收费任务。
+
+- 两镜像间主要变化：9 个上游文本/用量/私有分组修复、Bark 模板与日统计、管理员错误详情、用户批量分组/邮件任务、媒体调用示例。独立通知中心有独立镜像，不随主镜像自动部署；SDJ 源码位于 optional，线上启用状态来自已存插件。
+- 核对 task host、controller/task_plugin.go、model/task_plugin.go、数据库迁移/结构、OpenAI 图片转发、任务计费/退款、模型资料与定价主体、R2 worker、go.mod/go.sum、Dockerfile 均无差异。Gemini 音频兜底用量及文本转换属于本次有意变更，不能说所有协议字节完全一致。
+- 已安全下载并核验 18 个当前插件详情源码哈希。在本机用最新宿主实际重建 registry：14 个启用插件、4 个启用覆盖、4 个停用 key，所有启用版本、对外元数据与模型注册保留，无路由冲突。编译脚本先将元数据归一化为 API JSON，避免 Go 内部字段/空切片表示差异被误判。命令：`GOWORK=off go run -p 2 /root/new-api-backups/upgrade-review-20261207/validate-plugins.go /root/new-api-backups/upgrade-review-20261207`，通过。此验证不等于真实上游生成全流程。
+- 继续使用 Cangyuan 1.1.4（拆分后的线上包）、doubao 1.4.3、maitoken 1.1.5、maitoken-sdj 1.0.1；az / cangyuan-seedance / ter / zerofall 保持停用。镜像内置 Cangyuan 不覆盖数据库已激活版本。当前 SDJ 渠道 157 已启用，Cangyuan Seedance 渠道 120/121 仍停用；不能按早期禁用模板记录推断当前状态。
+- 22 个 GPT 图片模型仍保留“图片”、OpenAI、sync_official=0。没有写入价格、分组、渠道映射或模型资料。新群发目录自动创建于已挂载的 `/data/user-mail`，当前目录不存在，无旧邮件任务待自动续发；不操作后台群发/分组按钮就不会自动发群邮件或改用户分组。
+- 检查时 SQL 聚合确认未完成任务为 0；近 24 小时记录 Cangyuan SUCCESS 334 项、SDJ SUCCESS 1 项。这不是对当前文本连接数的证明，也不保证切换时仍为零。
+- 最新业务提交的 CI 日志确认三数据库矩阵、relaykit 独立构建/全包测试、17 个根模块包、AZ/R2 与相关前端测试通过。未在新镜像生产环境验证文本、生图、视频、退款或制品下载，不能承诺全业务零风险。
+
+实际升级仍须临切换核对任务/长连接与插件哈希，先备份数据库、Compose 并固定旧镜像回滚标签；只拉取已构建固定镜像，应用服务用 `docker compose up -d --no-build --no-deps --timeout 130 new-api-vip`。当前 Compose 没有显式 stop_grace_period，而应用退出等待默认 120 秒；不得使用默认短等待强杀长请求。单实例停止到新实例就绪期间新连接可能失败，超过等待时间的长文本流/同步生图也可能中断，应先选择无长任务窗口。上线必须同时核验插件运行时就绪（不能仅看 HTTP healthy）、登录/渠道/文本/任务/计费日志/媒体；失败立即切回固定旧镜像。用户无需手工重配，备份及业务抽查由执行升级的人完成。
+
+差异固定到 `36f77ff84`：相对 ARM 120 文件 +12,613/-240（含文档、测试、独立通知中心）；相对完整基线累计 242 文件 +22,070/-556；相对固定上游 `04dfcbb71` 为 716 文件 +29,483/-88,071。本次评估无业务代码变更，完整基线、14 项回移、49 项待集成均不变。发布升级风险评估低至中，切换窗口风险需单独控制；完整上游合并仍中高难度。受限本地证据保存在 `/root/new-api-backups/upgrade-review-20261207/`。本次只读评估及本地台账更新，不自动提交或推送，保留任务开始前已有的台账未提交改动。
+
 ## 模型广场媒体调用示例（2026-12-07，未部署）
 
 业务提交 `36f77ff842acef7d74c47169554c02d7093a7116`，基于当时最新自有主分支 `00a7cec1e`。仅修改模型广场示例：两个 Gemini preview 生图模型提供异步/同步/参考图 JSON，四个当前 Seedance 2.x 模型与 MiniMax-H3 提供文生视频/参考图提交和独立 GET 查询，覆盖 cURL/Python/TypeScript/JavaScript。按已核对的公开模型名选择模板，不按任务计费或供应商名字推断协议；保留当前公开模型名及本站地址。其他模型沿用原模板。复用既有 CodeBlock、复制按钮和 Tabs，新增 10 个文案键并完成七语翻译；未修改模型元数据、插件、请求处理、价格、路由或数据库。
