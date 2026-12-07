@@ -64,13 +64,13 @@ function usageExamples(profile) {
 export const meta = {
   apiVersion: 1,
   key: "maitoken-sdj",
-  name: "渠道 3 特价",
+  name: "渠道 4",
   icon: "Doubao.Color",
   description: {
     en: "SDJ video generation, editing and extension through MAI Token",
     zh: "通过 MAI Token 调用 SDJ 视频生成、编辑与延长",
   },
-  version: "1.0.0",
+  version: "1.0.1",
   author: { name: "QuantumNous" },
   baseUrl: "https://api-direct.mai-token.com",
   models: MODELS,
