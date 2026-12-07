@@ -502,10 +502,11 @@
         }
       },
       "sampled_artifact_records_unchanged": true,
-      "new_paid_generation_tested": false,
+      "new_paid_generation_tested": true,
       "live_failure_refund_tested": false,
       "schema_changes_introduced": false,
-      "pricing_comparison": "All other pricing values match after ignoring unstable pricing_version and applying intended usable_group visibility filtering; persisted options and channels match exactly."
+      "pricing_comparison": "All other pricing values match after ignoring unstable pricing_version and applying intended usable_group visibility filtering; persisted options and channels match exactly.",
+      "paid_generation_followup": "followup_paid_media_20261208: terminal tasks and media passed, public synchronous image POST returned 524; video actual dimensions 864x496"
     },
     "expected_visibility_change": {
       "reason": "Backport 8542c9d64 filters private group labels by viewer access in model square; groups, routing and prices remain stored unchanged.",
@@ -1340,5 +1341,89 @@
       "user_confirmed_normal": true
     }
   ],
-  "deployment_updated_on": "2026-12-08"
+  "deployment_updated_on": "2026-12-08",
+  "followup_paid_media_20261208": {
+    "checked_at": "2026-12-07T23:47:46.343374+00:00",
+    "runtime_revision": "36f77ff842acef7d74c47169554c02d7093a7116",
+    "user": "test",
+    "reference": "existing watermelon character test image",
+    "submissions": 2,
+    "resubmissions": 0,
+    "image": {
+      "model": "gemini-3-pro-image-preview",
+      "requested_quality": "1k",
+      "reference_images": 1,
+      "token_id": 522,
+      "channel_id": 117,
+      "plugin": "cangyuan",
+      "version": "1.1.4",
+      "submit_http": 524,
+      "submit_elapsed_seconds": 128.58,
+      "terminal_status": "SUCCESS",
+      "task_elapsed_seconds": 393,
+      "result_query_http": 200,
+      "media": {
+        "http": 200,
+        "content_type": "image/jpeg",
+        "bytes": 749730,
+        "size": [
+          1024,
+          1024
+        ],
+        "format": "JPEG"
+      },
+      "visual_check": "Same reference character and pose, tropical beach background as requested",
+      "net_quota": 525000,
+      "balance_usd": 1.05
+    },
+    "video": {
+      "model": "doubao-seedance-2-0-mini-260615",
+      "requested_seconds": 5,
+      "requested_resolution": "480p",
+      "reference_images": 1,
+      "token_id": 521,
+      "channel_id": 157,
+      "plugin": "maitoken-sdj",
+      "version": "1.0.1",
+      "submit_http": 200,
+      "terminal_status": "SUCCESS",
+      "task_elapsed_seconds": 244,
+      "result_query_http": 200,
+      "media": {
+        "http": 200,
+        "content_type": "video/mp4",
+        "bytes": 6008263,
+        "width": 864,
+        "height": 496,
+        "codec": "h264",
+        "fps": 24.119601328903656,
+        "duration_seconds": 5.016666666666667,
+        "decoded_frames": 121,
+        "requested_resolution": "480p",
+        "exact_480_height": false
+      },
+      "container_duration_seconds": 5.089,
+      "visual_check": "Decoded all 121 frames; sampled frames show reference character waving, blinking and camera moving closer",
+      "net_quota": 3987377,
+      "balance_usd": 7.974754
+    },
+    "configurations_unchanged": [
+      "options",
+      "plugins",
+      "model_metadata",
+      "channel_configuration",
+      "test_token_configuration"
+    ],
+    "logs_match_exact_task_ids": true,
+    "artifact_lists_readable": true,
+    "refund_tested": false,
+    "application_health": "healthy",
+    "restart_count": 0,
+    "findings": [
+      "The synchronous image request received HTTP 524 before task completion; the same task later completed and was retrieved without resubmission. Image generation passed, synchronous public response did not.",
+      "Video was submitted and billed as 480p; actual decoded frame dimensions are 864x496. Do not describe it as exact 854x480.",
+      "Only these two models and their naturally selected channels were tested; no full provider matrix or forced-failure/refund testing.",
+      "No evidence here establishes that the image timeout was introduced by this release; no rollback or configuration changes were made."
+    ]
+  }
 }
