@@ -115,7 +115,7 @@ jobs:
         run: bun check -b
 
       - name: Verify dashboard, notification settings and log details
-        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx src/features/system-settings/notifications/__tests__/bark-settings.test.tsx src/features/usage-logs/components/__tests__/reject-reason.test.tsx src/features/usage-logs/components/__tests__/detail-preview.test.tsx src/features/users/components/__tests__
+        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx src/features/system-settings/notifications/__tests__/bark-settings.test.tsx src/features/usage-logs/components/__tests__/reject-reason.test.tsx src/features/usage-logs/components/__tests__/detail-preview.test.tsx src/features/users/components/__tests__ src/features/pricing/__tests__/api-examples.test.tsx
 
       - name: Lint and check formatting for performance views
         run: |

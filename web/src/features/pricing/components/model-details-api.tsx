@@ -41,6 +41,11 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
 
 import {
+  mediaApiExamples,
+  mediaHttpExample,
+  type MediaExample,
+} from '../lib/media-api-examples'
+import {
   buildRateLimits,
   buildSupportedParameters,
   formatRateLimit,
@@ -109,7 +114,7 @@ function buildChatSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${bodyJson.replace(/\n/g, '\n     ')}'`,
+      `  -d '${bodyJson.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
 
@@ -177,7 +182,7 @@ function buildAnthropicSample(lang: Lang, ctx: SampleContext): string {
       `  -H "x-api-key: $${ctx.apiKeyEnv}" \\`,
       `  -H "anthropic-version: 2023-06-01" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -249,7 +254,7 @@ function buildGeminiSample(lang: Lang, ctx: SampleContext): string {
     return [
       `curl '${url}' \\`,
       `  -H 'Content-Type: application/json' \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -299,7 +304,7 @@ function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -365,7 +370,7 @@ function buildImageSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -430,8 +435,9 @@ function buildSample(
 ): string {
   if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
   if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
-  if (endpointType === 'embeddings' || endpointType === 'jina-rerank')
+  if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
     return buildEmbeddingSample(lang, ctx)
+  }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
   return buildChatSample(lang, ctx)
 }
@@ -460,7 +466,24 @@ function CodeSamplesSection(props: {
     return 'https://api.example.com'
   }, [status])
 
-  const endpoints = useMemo(() => {
+  const mediaLabels = {
+    'Asynchronous image': t('Asynchronous image'),
+    'Synchronous image': t('Synchronous image'),
+    'Reference image': t('Reference image'),
+    'Video generation': t('Video generation'),
+  }
+  const endpoints = useMemo<
+    {
+      type: string
+      path: string
+      method: string
+      label?: MediaExample['label']
+      body?: Record<string, unknown>
+      queryPath?: string
+    }[]
+  >(() => {
+    const media = mediaApiExamples(props.model.model_name || '')
+    if (media.length) return media
     const types = props.model.supported_endpoint_types || []
     return types
       .map((type) => {
@@ -487,13 +510,20 @@ function CodeSamplesSection(props: {
     return null
   }
 
-  const code = buildSample(lang, activeEndpoint.type, {
-    baseUrl,
-    apiKeyEnv: 'NEW_API_KEY',
-    modelName: props.model.model_name || '',
-    endpointType: activeEndpoint.type,
-    endpointPath: activeEndpoint.path,
-  })
+  const mediaExample = activeEndpoint.body ? activeEndpoint : undefined
+  const code = mediaExample
+    ? mediaHttpExample(
+        lang,
+        `${baseUrl}${mediaExample.path}`,
+        mediaExample.body
+      )
+    : buildSample(lang, activeEndpoint.type, {
+        baseUrl,
+        apiKeyEnv: 'NEW_API_KEY',
+        modelName: props.model.model_name || '',
+        endpointType: activeEndpoint.type,
+        endpointPath: activeEndpoint.path,
+      })
 
   return (
     <section>
@@ -501,15 +531,18 @@ function CodeSamplesSection(props: {
 
       <div className='flex flex-wrap items-center gap-2'>
         {endpoints.length > 1 && (
-          <Tabs value={endpointType} onValueChange={setEndpointType}>
-            <TabsList className='bg-muted/40 h-8 p-0.5'>
+          <Tabs value={activeEndpoint.type} onValueChange={setEndpointType}>
+            <TabsList
+              aria-label={t('Example mode')}
+              className='bg-muted/40 h-auto flex-wrap p-0.5'
+            >
               {endpoints.map((ep) => (
                 <TabsTrigger
                   key={ep.type}
                   value={ep.type}
                   className='h-7 px-2.5 text-xs'
                 >
-                  {ep.type}
+                  {ep.label ? mediaLabels[ep.label] : ep.type}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -537,13 +570,47 @@ function CodeSamplesSection(props: {
         </CodeBlock>
       </div>
 
-      <p className='text-muted-foreground mt-2 text-xs'>
-        {t('Replace')}{' '}
-        <code className='bg-muted rounded px-1 py-0.5 font-mono text-[11px]'>
-          {'<YOUR_API_KEY>'}
-        </code>{' '}
-        {t('with the API key from your token settings.')}
-      </p>
+      {mediaExample && (
+        <p className='text-muted-foreground mt-2 text-xs'>
+          {t(
+            'Set NEW_API_KEY to your site API key. Replace example.com reference URLs with your own publicly accessible HTTPS images.'
+          )}
+        </p>
+      )}
+      {mediaExample?.queryPath && (
+        <div className='mt-4 space-y-3'>
+          <h4 className='text-sm font-medium'>{t('Query task')}</h4>
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'Replace TASK_ID with the id or task_id returned by submission. Query the same task every 5 seconds; do not repeat the submission.'
+            )}
+          </p>
+          <CodeBlock
+            code={mediaHttpExample(lang, `${baseUrl}${mediaExample.queryPath}`)}
+            language={LANG_HIGHLIGHT[lang]}
+          >
+            <CodeBlockCopyButton />
+          </CodeBlock>
+          <p className='text-muted-foreground text-xs'>
+            {mediaExample.path === '/v1/videos'
+              ? t(
+                  'Stop at completed or failed. On success, read video_url or content.video_url; on failure, read error.'
+                )
+              : t(
+                  'Stop at completed or failed. On success, read data[].url; on failure, read error.'
+                )}
+          </p>
+        </div>
+      )}
+      {!mediaExample && (
+        <p className='text-muted-foreground mt-2 text-xs'>
+          {t('Replace')}{' '}
+          <code className='bg-muted rounded px-1 py-0.5 font-mono text-[11px]'>
+            {'<YOUR_API_KEY>'}
+          </code>{' '}
+          {t('with the API key from your token settings.')}
+        </p>
+      )}
     </section>
   )
 }
