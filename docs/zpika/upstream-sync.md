@@ -2,6 +2,18 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## 模型广场媒体调用示例（2026-12-07，未部署）
+
+业务提交 `36f77ff842acef7d74c47169554c02d7093a7116`，基于当时最新自有主分支 `00a7cec1e`。仅修改模型广场示例：两个 Gemini preview 生图模型提供异步/同步/参考图 JSON，四个当前 Seedance 2.x 模型与 MiniMax-H3 提供文生视频/参考图提交和独立 GET 查询，覆盖 cURL/Python/TypeScript/JavaScript。按已核对的公开模型名选择模板，不按任务计费或供应商名字推断协议；保留当前公开模型名及本站地址。其他模型沿用原模板。复用既有 CodeBlock、复制按钮和 Tabs，新增 10 个文案键并完成七语翻译；未修改模型元数据、插件、请求处理、价格、路由或数据库。
+
+Seedance `/v1/videos` 示例采用画布已有的顶层 prompt/duration 与 metadata.resolution/ratio/content 格式；本地对线上 doubao 1.4.3、maitoken 1.1.5 源码及 SDJ 1.0.1 验证解码后构建的请求保留提示词、参考图、时长和分辨率。Gemini 参数与既有成功参考图测试一致，MiniMax 参考画布接入文档。图片通过 `/v1/images/generations/TASK_ID` 或 edits 查询，视频通过 `/v1/videos/TASK_ID` 查询；说明 completed/failed 终态及结果/错误字段，不自动重复 POST。模板仅展示，不会在浏览模型时发起生成。
+
+本机 x86_64、Bun 1.4.4 验证：先运行新测试复现 8 个失败；修复后 `bun run test src/features/pricing/__tests__` 186 项通过，最终 Python 排版调整后聚焦 `api-examples.test.tsx` 14 项通过；`bun check -b`、三个相关 TS/TSX 的 scoped oxlint/oxfmt、`bun run build` 全通过。120 份生成代码在本机模拟 HTTP 接口执行，通过四种语言的认证、方法和请求体检查；32 组插件解码/转发检查通过。Chromium 中文桌面 1365px/手机 390px 验证模式切换、语言切换和视频示例，无页面错误或整页横向溢出；浏览器及示例执行均无真实生成请求。未新增收费任务或验证真实上游生成、退款与制品可用性。
+
+业务差异 11 文件 +525/-25（其中两个实现文件 +292/-24，其他为测试、翻译、CI）；相对完整上游基线累计 242 文件 +22070/-556。此次合并风险低，未来冲突集中于 API 示例页面、locale 和 CI；二开累计合并难度仍为中高。完整基线、比较 SHA、回移映射与未集成清单未推进。
+
+代码已推送；[GitHub 镜像工作流 47735599845](https://github.com/spacex-3/new-api-zpika/actions/runs/47735599845) 记录时执行中，未验证发布镜像。ARM 未部署，运行镜像与前一节插件热更新状态不变。回滚本补丁仅需恢复旧前端/镜像，无数据库或配置恢复；任何生产切换仍须另按项目部署规则授权和备份。验证记录位于本机 `/root/media-api-examples-20261207/`。
+
 ## 插件展示清理（2026-12-07，已热更新）
 
 10:04–10:06（北京时间）基于精确线上源码，仅修改名称/版本：`cangyuan` 1.1.3 → 1.1.4，显示“渠道 1”，SHA-256 `c9338923f42344286d3d77e63bb5f4e6d1e34efc691a8ef4744f48e40e976593`；`maitoken-sdj` 1.0.0 → 1.0.1，显示“渠道 4”，SHA-256 `dc504027a0a53d8c37be04d93cf5a6ccfef1702c0edd9fe5408212e6911dad23`。本记录更新此前插件版本记录；仓库仅同步 SDJ 元数据，不用内置 Cangyuan 覆盖线上拆分包。确认无启用绑定及在途任务后，通过普通状态 API 停用 az/ter/zerofall，没有强制停用或级联修改渠道。
