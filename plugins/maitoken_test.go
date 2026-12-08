@@ -11,10 +11,34 @@ import (
 )
 
 func TestMAITokenSDJStandaloneContracts(t *testing.T) {
-	source, err := os.ReadFile("optional/maitoken-sdj/plugin.js")
+	testOutputSecondsVideoPlugin(t, "maitoken-sdj", "https://api-direct.mai-token.com", []string{"sdj-2.0", "sdj-2.0-fast", "sdj-2.0-mini", "sdj-2.5"})
+}
+
+func TestSeedanceSelectStandaloneContracts(t *testing.T) {
+	testOutputSecondsVideoPlugin(t, "seedance-select", "https://zexitongxue.com", []string{"seedance-select-2.0", "seedance-select-fast", "seedance-select-mini", "seedance-select-2.5"})
+	source, err := os.ReadFile("optional/seedance-select/plugin.js")
+	require.NoError(t, err)
+	plugin, err := jsplugin.NewRegistry().RegisterFactory(string(source), jsplugin.Options{Key: "seedance-select"})
+	require.NoError(t, err)
+	data := map[string]any{"content": map[string]any{"video_url": "https://cdn.example/video.mp4", "last_frame_url": "https://zexitongxue.com/seedance-media/last.png"}}
+	v, err := plugin.Engine.Call(t.Context(), "listArtifacts", map[string]any{"status": "SUCCESS", "data": data})
+	require.NoError(t, err)
+	assert.Len(t, v, 2)
+	v, err = plugin.Engine.Call(t.Context(), "buildContentRequest", map[string]any{"data": data, "artifactKey": "last_frame", "baseUrl": "https://zexitongxue.com", "apiKey": "test-only", "clientRequest": map[string]any{"method": "GET"}})
+	require.NoError(t, err)
+	assert.Equal(t, "https://zexitongxue.com/seedance-media/last.png", v.(map[string]any)["url"])
+	assert.Equal(t, "Bearer test-only", v.(map[string]any)["headers"].(map[string]any)["Authorization"])
+	v, err = plugin.Engine.CallPath(t.Context(), "native", []string{"arkTaskStatus"}, map[string]any{"model": "doubao-seedance-2-5-260628", "artifacts": map[string]any{"video": map[string]any{"url": "https://gateway.example/artifact"}}}, map[string]any{"task_id": "task_public", "status": "SUCCESS", "data": data})
+	require.NoError(t, err)
+	assert.Equal(t, "https://gateway.example/artifact", v.(map[string]any)["content"].(map[string]any)["video_url"])
+}
+
+func testOutputSecondsVideoPlugin(t *testing.T, key, baseURL string, upstreamModels []string) {
+	t.Helper()
+	source, err := os.ReadFile("optional/" + key + "/plugin.js")
 	require.NoError(t, err)
 	registry := jsplugin.NewRegistry()
-	plugin, err := registry.RegisterFactory(string(source), jsplugin.Options{Key: "maitoken-sdj"})
+	plugin, err := registry.RegisterFactory(string(source), jsplugin.Options{Key: key})
 	require.NoError(t, err)
 	originalSource, err := builtinplugins.Source("maitoken")
 	require.NoError(t, err)
@@ -35,23 +59,23 @@ func TestMAITokenSDJStandaloneContracts(t *testing.T) {
 	}
 	const flagship = "doubao-seedance-2-5-260628"
 	for _, tc := range []struct{ model, upstream string }{
-		{"doubao-seedance-2-0-260128", "sdj-2.0"},
-		{"doubao-seedance-2-0-fast-260128", "sdj-2.0-fast"},
-		{"doubao-seedance-2-0-mini-260615", "sdj-2.0-mini"},
-		{flagship, "sdj-2.5"},
+		{"doubao-seedance-2-0-260128", upstreamModels[0]},
+		{"doubao-seedance-2-0-fast-260128", upstreamModels[1]},
+		{"doubao-seedance-2-0-mini-260615", upstreamModels[2]},
+		{flagship, upstreamModels[3]},
 	} {
 		t.Run(tc.upstream, func(t *testing.T) {
 			decoded, err := decode(tc.model, map[string]any{"prompt": "lake", "seconds": "5", "duration": 5,
 				"metadata": map[string]any{"resolution": "480P", "referenceVideos": []any{"https://media.example/ref.mp4"}, "generateAudio": false}})
 			require.NoError(t, err)
 			assert.Equal(t, tc.model, decoded["model"])
-			ctx := map[string]any{"model": tc.model, "baseUrl": "https://api-direct.mai-token.com/", "apiKey": "test-only", "requestBody": decoded["requestBody"]}
+			ctx := map[string]any{"model": tc.model, "baseUrl": baseURL + "/", "apiKey": "test-only", "requestBody": decoded["requestBody"]}
 			for _, mapping := range []string{tc.model, tc.upstream} {
 				ctx["upstreamModel"] = mapping
 				v, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", ctx)
 				require.NoError(t, err)
 				descriptor := v.(map[string]any)
-				assert.Equal(t, "https://api-direct.mai-token.com/v1/videos", descriptor["url"])
+				assert.Equal(t, baseURL+"/v1/videos", descriptor["url"])
 				body := descriptor["body"].(map[string]any)
 				assert.Equal(t, tc.upstream, body["model"])
 				assert.Equal(t, false, body["generate_audio"])
@@ -121,7 +145,7 @@ func TestMAITokenSDJStandaloneContracts(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "task_vendor", accepted.(map[string]any)["taskId"])
 		assert.Equal(t, ctx["state"], accepted.(map[string]any)["state"])
-		for _, tc := range []struct{ status, want string }{{"queued", "QUEUED"}, {"in_progress", "IN_PROGRESS"}, {"completed", "SUCCESS"}, {"failed", "FAILURE"}, {"unknown", "UNKNOWN"}} {
+		for _, tc := range []struct{ status, want string }{{"queued", "QUEUED"}, {"in_progress", "IN_PROGRESS"}, {"completed", "SUCCESS"}, {"succeeded", "SUCCESS"}, {"running", "IN_PROGRESS"}, {"failed", "FAILURE"}, {"unknown", "UNKNOWN"}} {
 			v, err := plugin.Engine.Call(t.Context(), "parseTaskResult", ctx, map[string]any{"status": tc.status, "error": map[string]any{"message": "generation failed"}})
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, v.(map[string]any)["status"])
@@ -130,7 +154,7 @@ func TestMAITokenSDJStandaloneContracts(t *testing.T) {
 			seconds any
 			want    float64
 		}{{4.25, 91800}, {"6", 129600}, {nil, 0}, {false, 0}, {"", 0}, {-1, 0}, {999999999, 0}} {
-			v, err := plugin.Engine.Call(t.Context(), "extractUsageOnComplete", ctx, nil, map[string]any{"status": "completed", "usage": map[string]any{"billing_seconds": tc.seconds, "total_tokens": 999999}})
+			v, err := plugin.Engine.Call(t.Context(), "extractUsageOnComplete", ctx, nil, map[string]any{"status": "succeeded", "usage": map[string]any{"billing_seconds": tc.seconds, "total_tokens": 999999}})
 			require.NoError(t, err)
 			if tc.want == 0 {
 				assert.Empty(t, v)
@@ -138,18 +162,18 @@ func TestMAITokenSDJStandaloneContracts(t *testing.T) {
 				assert.EqualValues(t, tc.want, v.(map[string]any)["tokens"])
 			}
 		}
-		v, err := plugin.Engine.Call(t.Context(), "buildQueryRequest", map[string]any{"taskId": "task_upstream", "baseUrl": "https://api-direct.mai-token.com", "apiKey": "test-only"})
+		v, err := plugin.Engine.Call(t.Context(), "buildQueryRequest", map[string]any{"taskId": "task_upstream", "baseUrl": baseURL, "apiKey": "test-only"})
 		require.NoError(t, err)
-		assert.Equal(t, "https://api-direct.mai-token.com/v1/videos/task_upstream", v.(map[string]any)["url"])
-		v, err = plugin.Engine.Call(t.Context(), "buildContentRequest", map[string]any{"data": map[string]any{"video_url": "https://cdn.example/output.mp4"}, "baseUrl": "https://api-direct.mai-token.com", "apiKey": "test-only", "clientRequest": map[string]any{"method": "GET"}})
+		assert.Equal(t, baseURL+"/v1/videos/task_upstream", v.(map[string]any)["url"])
+		v, err = plugin.Engine.Call(t.Context(), "buildContentRequest", map[string]any{"data": map[string]any{"video_url": "https://cdn.example/output.mp4"}, "baseUrl": baseURL, "apiKey": "test-only", "clientRequest": map[string]any{"method": "GET"}})
 		require.NoError(t, err)
 		assert.Equal(t, true, v.(map[string]any)["credentialless"])
 		assert.NotContains(t, v.(map[string]any), "headers")
-		v, err = plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "render"}, map[string]any{"model": flagship, "artifacts": map[string]any{"video": map[string]any{"url": "https://gateway.example/artifact"}}}, map[string]any{"task_id": "task_public", "status": "SUCCESS", "data": map[string]any{"model": "sdj-2.5", "video_url": "https://cdn.example/output.mp4"}})
+		v, err = plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "render"}, map[string]any{"model": flagship, "artifacts": map[string]any{"video": map[string]any{"url": "https://gateway.example/artifact"}}}, map[string]any{"task_id": "task_public", "status": "SUCCESS", "data": map[string]any{"model": upstreamModels[3], "video_url": "https://cdn.example/output.mp4"}})
 		require.NoError(t, err)
 		assert.Equal(t, flagship, v.(map[string]any)["model"])
 		assert.Equal(t, "https://gateway.example/artifact", v.(map[string]any)["video_url"])
-		v, err = plugin.Engine.CallPath(t.Context(), "native", []string{"arkTaskStatus"}, map[string]any{"model": flagship}, map[string]any{"task_id": "task_public", "status": "FAILURE", "fail_reason": "poll timed out", "data": map[string]any{"model": "sdj-2.5", "status": "in_progress"}})
+		v, err = plugin.Engine.CallPath(t.Context(), "native", []string{"arkTaskStatus"}, map[string]any{"model": flagship}, map[string]any{"task_id": "task_public", "status": "FAILURE", "fail_reason": "poll timed out", "data": map[string]any{"model": upstreamModels[3], "status": "in_progress"}})
 		require.NoError(t, err)
 		assert.Equal(t, "failed", v.(map[string]any)["status"])
 		assert.Equal(t, flagship, v.(map[string]any)["model"])

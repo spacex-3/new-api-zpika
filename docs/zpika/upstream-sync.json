@@ -1425,5 +1425,31 @@
       "Only these two models and their naturally selected channels were tested; no full provider matrix or forced-failure/refund testing.",
       "No evidence here establishes that the image timeout was introduced by this release; no rollback or configuration changes were made."
     ]
+  },
+  "seedance_select_fallback": {
+    "date": "2026-12-08",
+    "plugin_key": "seedance-select",
+    "plugin_version": "1.0.0",
+    "display_name": "渠道 5",
+    "source_sha256": "afc5c42f897e588e634f33e27269dadb5860d0c0e16679dfa38eca522a06a951",
+    "source_path": "plugins/optional/seedance-select/plugin.js",
+    "deployment": "plugin_uploaded_enabled_channel_configured_disabled",
+    "channel_id": 160,
+    "channel_priority": 0,
+    "client_models_unchanged": true,
+    "price_expressions_copied_verbatim_from": "maitoken-sdj",
+    "existing_plugins_channels_keys_unchanged": true,
+    "image_unchanged": "ghcr.io/spacex-3/new-api-zpika:sha-36f77ff",
+    "build_required": false,
+    "live_paid_generation_tested": false,
+    "activation_pending": "operator choice on unsupported commercial tiers; no silent retail price change",
+    "validation": [
+      "go test -count=1 -p 2 ./plugins",
+      "focused service settlement/refund/log tests passed",
+      "upstream key GET /v1/models lists four mapped models",
+      "host dry runs: mapping, reference video facts, actual output duration settlement, failure reason",
+      "four pricing previews and compatible readback; only added provider overrides"
+    ],
+    "rollback": "Disable channel 160 to stop new routing; keep the plugin available for any historical tasks. Local config snapshots can restore channel settings; no image or schema rollback is needed."
   }
 }
