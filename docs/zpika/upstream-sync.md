@@ -2,6 +2,26 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## 充值通知正文与管理员任务模型（2026-12-10）
+
+业务提交 `e60db5cd56a9e298505edd41933d87168ee89eae` 已推送；[GitHub 镜像工作流 48495466833](https://github.com/spacex-3/new-api-zpika/actions/runs/48495466833) 已触发，记录时仍在运行，尚未确认镜像发布。候选标签 `ghcr.io/spacex-3/new-api-zpika:sha-e60db5c`。ARM 容器未更新，当前仍运行 `sha-36f77ff`；本次仅通过现有配置 API 更新线上 Bark 充值正文。
+
+- Bark 充值标题保持原样。正文依次为本次充值 RMB、邮箱、本次增加余额、剩余余额、累计充值 RMB、全站今日累计充值；正文移除重复姓名和 ID。三种后端语言默认模板及前端默认预览同步修改。线上 `BarkNotifications` 原先无记录，先备份再写入充值正文；默认启用状态、空标题回退及渠道异常模板保持原值，API 与 PostgreSQL 回读一致。未主动发送通知，实际 iOS 折叠呈现待下次真实充值确认。受限备份 `/root/new-api-backups/task-model-bark-20261210/`。
+- 管理员任务列表/手机卡片增加“请求模型”，读取提交时保存的 `properties.origin_model_name`，不以渠道内部映射名代替客户模型。支持完整名称精确、区分大小写筛选，列表与计数共用条件，兼容分页、日期/渠道组合；输入首尾空格忽略。历史缺失值显示 `-`。长模型名完整换行、保留复制。个人任务列表及绘图日志行为不变。
+- 无数据库表/索引/迁移、定价、路由、插件、提交/轮询/结算/退款改动。查询仍不加载任务原始 data，不投影制品。JSON 条件会在选定时间范围内检查任务属性，未新增索引；大范围全历史查询仍有扫描开销。上线前需另行授权 ARM 容器升级。
+
+验证（本机执行，不在 ARM 编译）：
+
+- `GOWORK=off go test -count=1 -v ./controller -run 'TestTask(RequestModelDatabaseMatrix|LogDTO)'`：SQLite **3.50.4**、MySQL **8.0.46**、PostgreSQL **15.20** 真实实例通过，覆盖客户名与内部别名区分、大小写、特殊字符/参数绑定、分页/总数、组合条件、空/NULL 属性及个人列表兼容。
+- `go test -count=1 ./service -run 'TestLoadAndRenderRechargeNotice|TestBarkRecharge'`：通知首行、身份字段及充值统计回归通过，使用同一三库环境。
+- `go test -count=1 -p 2 ./model ./service ./controller ./setting ./relay ./relay/channel/task/jsplugin` 与 `CGO_ENABLED=0 GOWORK=off go build -buildvcs=false -o /tmp/new-api .` 通过。
+- Bun **1.4.4** `bun check -b`、相关文件 oxlint/oxfmt、`bun run build` 通过。`bun run test src/features/usage-logs src/features/system-settings/notifications/__tests__/bark-settings.test.tsx` **464 项通过**；最后模型换行修改后聚焦 `task-model.test.tsx` **6 项通过**。新增筛选文案七种语言完整，经 `bun run i18n:sync` 同步。
+- Chromium 中文桌面 1365px/手机 390px 验证客户模型显示、精确筛选请求、手机抽屉、完整换行，无页面异常/整页横向溢出；全为本机 API 夹具，无真实生成请求。未实测生产新模型筛选、收费生图/视频或退款。
+
+差异按业务提交计，不含台账：本次 **25 文件 +443/-17**；相对完整基线累计 **250 文件 +23,636/-564**，相对固定上游 rc.52 累计 **724 文件 +31,049/-88,079**。本次低风险，潜在同步冲突为 `model/task.go`、`controller/task.go`、任务列表/筛选、通知翻译及 CI；累计上游合并难度仍中高。完整基线仍为 `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`，固定比较 `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`（rc.52），14 项回移/49 项未集成不变，未推进完整基线。线上插件及覆盖状态沿用既有记录。
+
+回滚：Bark 可把充值正文清空恢复当前运行镜像默认模板，其余字段保持；未来镜像回滚不需要数据库恢复。本次未切换容器，未清理 ARM 镜像。
+
 ## 升级后带参考图实测（2026-12-08）
 
 本节补充下方 07:05 发布验收中“未新提交收费图片/视频”的验证边界。用户明确授权使用 test 的 Key；现有图片 Key #522 和视频 Key #521 各提交一次，未改分组、未指定渠道、未重发。

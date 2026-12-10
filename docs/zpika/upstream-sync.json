@@ -1451,5 +1451,72 @@
       "four pricing previews and compatible readback; only added provider overrides"
     ],
     "rollback": "Disable channel 160 to stop new routing; keep the plugin available for any historical tasks. Local config snapshots can restore channel settings; no image or schema rollback is needed."
+  },
+  "task_model_bark_20261210": {
+    "date": "2026-12-10",
+    "business_commit": "e60db5cd56a9e298505edd41933d87168ee89eae",
+    "upstream_backport": false,
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48495466833",
+    "image_candidate": "ghcr.io/spacex-3/new-api-zpika:sha-e60db5c",
+    "image_status": "workflow_in_progress_not_verified",
+    "arm_deployed": false,
+    "running_image": "ghcr.io/spacex-3/new-api-zpika:sha-36f77ff",
+    "bark_live_config": {
+      "updated": true,
+      "verification": "API and database readback match; no notification sent",
+      "body_order": [
+        "PaidRMB",
+        "Email",
+        "AddedBalance",
+        "RemainingBalance",
+        "CumulativePaidRMB",
+        "TodayPaidRMB"
+      ],
+      "title_unchanged": true,
+      "channel_error_unchanged": true,
+      "backup": "/root/new-api-backups/task-model-bark-20261210/"
+    },
+    "task_model": {
+      "source": "properties.origin_model_name",
+      "filter": "model_name, admin only, exact case-sensitive trimmed name",
+      "missing_history": "-",
+      "pagination_and_count": "shared database predicate",
+      "schema_migration": false,
+      "pricing_or_plugins_changed": false,
+      "performance": "JSON predicate scans matching task range; no new index"
+    },
+    "validation": {
+      "databases": [
+        "SQLite 3.50.4",
+        "MySQL 8.0.46",
+        "PostgreSQL 15.20"
+      ],
+      "backend": "TaskRequestModelDatabaseMatrix and TaskLogDTO; recharge tests; full model/service/controller/setting/relay/task-jsplugin tests; linux amd64 build passed",
+      "frontend": "Bun 1.4.4 typecheck, scoped lint/format, 464 tests plus final 6 targeted tests, production build passed",
+      "browser": "Mock API, Chinese 1365px desktop and 390px mobile; filter/drawer/wrapped name; no page errors/overflow",
+      "not_tested": [
+        "real iOS notification",
+        "production new model filter",
+        "paid generation/refund"
+      ]
+    },
+    "business_diff": {
+      "files": 25,
+      "insertions": 443,
+      "deletions": 17
+    },
+    "cumulative_vs_full_base": {
+      "files": 250,
+      "insertions": 23636,
+      "deletions": 564
+    },
+    "cumulative_vs_fixed_rc52": {
+      "files": 724,
+      "insertions": 31049,
+      "deletions": 88079
+    },
+    "risk": "low for this change; cumulative upstream merge medium-high",
+    "baseline_backports_pending_unchanged": true,
+    "rollback": "Clear only recharge body to restore running-image default; no database restore for image rollback"
   }
 }
