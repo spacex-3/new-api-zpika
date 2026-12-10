@@ -2493,6 +2493,7 @@
     "Exact": "精确",
     "Exact Match": "完全匹配",
     "Exact match only and case-sensitive. Prefixes, regex, and * wildcards are not supported.": "只做完整精确匹配，区分大小写；不支持前缀、正则或 * 通配。",
+    "Exact request model name": "完整请求模型名称",
     "Example": "示例",
     "Example (all channels):": "示例（全部渠道）：",
     "Example (specific channels):": "示例（指定渠道）：",

@@ -2493,6 +2493,7 @@
     "Exact": "Exact",
     "Exact Match": "Exact Match",
     "Exact match only and case-sensitive. Prefixes, regex, and * wildcards are not supported.": "Exact match only and case-sensitive. Prefixes, regex, and * wildcards are not supported.",
+    "Exact request model name": "Exact request model name",
     "Example": "Example",
     "Example (all channels):": "Example (all channels):",
     "Example (specific channels):": "Example (specific channels):",

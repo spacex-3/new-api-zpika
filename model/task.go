@@ -12,6 +12,7 @@ import (
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	commonRelay "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"gorm.io/gorm"
 )
 
 type TaskStatus string
@@ -227,6 +228,7 @@ func (p TaskPrivateData) Value() (driver.Value, error) {
 
 // SyncTaskQueryParams 用于包含所有搜索条件的结构体，可以根据需求添加更多字段
 type SyncTaskQueryParams struct {
+	ModelName      string
 	Platform       constant.TaskPlatform
 	ChannelID      string
 	TaskID         string
@@ -318,12 +320,28 @@ func TaskGetAllUserTask(userId int, startIdx int, num int, queryParams SyncTaskQ
 	return tasks
 }
 
+// filterTaskRequestModel matches the public model stored at submission time.
+// Keep list and count identical without schema changes or loading task payloads.
+func filterTaskRequestModel(query *gorm.DB, name string) *gorm.DB {
+	if name == "" {
+		return query
+	}
+	switch query.Dialector.Name() {
+	case "postgres":
+		return query.Where("properties->>'origin_model_name' = ?", name)
+	case "mysql":
+		return query.Where("BINARY JSON_UNQUOTE(JSON_EXTRACT(properties, '$.origin_model_name')) = ?", name)
+	default: // SQLite
+		return query.Where("json_extract(properties, '$.origin_model_name') = ?", name)
+	}
+}
+
 func TaskGetAllTasks(startIdx int, num int, queryParams SyncTaskQueryParams) []*Task {
 	var tasks []*Task
 	var err error
 
 	// 初始化查询构建器
-	query := DB
+	query := filterTaskRequestModel(DB, queryParams.ModelName)
 
 	// 添加过滤条件
 	if queryParams.ChannelID != "" {
@@ -582,7 +600,7 @@ type TaskQuotaUsage struct {
 // TaskCountAllTasks returns total tasks that match the given query params (admin usage)
 func TaskCountAllTasks(queryParams SyncTaskQueryParams) int64 {
 	var total int64
-	query := DB.Model(&Task{})
+	query := filterTaskRequestModel(DB.Model(&Task{}), queryParams.ModelName)
 	if queryParams.ChannelID != "" {
 		query = query.Where("channel_id = ?", queryParams.ChannelID)
 	}

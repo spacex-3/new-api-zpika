@@ -2493,6 +2493,7 @@
     "Exact": "Точное",
     "Exact Match": "Точное совпадение",
     "Exact match only and case-sensitive. Prefixes, regex, and * wildcards are not supported.": "Только точное совпадение с учетом регистра. Префиксы, регулярные выражения и подстановки * не поддерживаются.",
+    "Exact request model name": "Точное имя запрошенной модели",
     "Example": "Пример",
     "Example (all channels):": "Пример (все каналы):",
     "Example (specific channels):": "Пример (указанные каналы):",

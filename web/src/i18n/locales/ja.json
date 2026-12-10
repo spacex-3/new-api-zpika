@@ -2493,6 +2493,7 @@
     "Exact": "完全一致",
     "Exact Match": "完全一致",
     "Exact match only and case-sensitive. Prefixes, regex, and * wildcards are not supported.": "完全一致のみで、大文字と小文字も区別します。プレフィックス、正規表現、* ワイルドカードは使えません。",
+    "Exact request model name": "リクエストモデルの完全名",
     "Example": "サンプル",
     "Example (all channels):": "例（全チャネル）：",
     "Example (specific channels):": "例（特定チャネル）：",

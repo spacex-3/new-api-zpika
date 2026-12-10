@@ -76,7 +76,7 @@ notify.quota_low_bark: "{{.Prompt}}, remaining quota: {{.Quota}}. Please top up 
 notify.quota_low_gotify: "{{.Prompt}}. Your remaining quota is {{.Quota}}. Please top up soon."
 notify.quota_low_email: "{{.Prompt}}. Your remaining quota is {{.Quota}}. Top up soon to keep using the service.<br/>Top-up link: <a href='{{.Link}}'>{{.Link}}</a>"
 notify.recharge_subject: "Customer top-up received: {{.Name}} (#{{.ID}})"
-notify.recharge_content: "Customer: {{.Name}}\nID: {{.ID}}\nEmail: {{.Email}}\nThis top-up: RMB {{.PaidRMB}}\nBalance added: {{.AddedBalance}}\nRemaining balance: {{.RemainingBalance}}\nCumulative top-ups: RMB {{.CumulativePaidRMB}}\nSite recharges today (Beijing {{.Date}}): RMB {{.TodayPaidRMB}}"
+notify.recharge_content: "This top-up: RMB {{.PaidRMB}}\nEmail: {{.Email}}\nBalance added: {{.AddedBalance}}\nRemaining balance: {{.RemainingBalance}}\nCumulative top-ups: RMB {{.CumulativePaidRMB}}\nSite recharges today (Beijing {{.Date}}): RMB {{.TodayPaidRMB}}"
 "Invalid Bark notification settings": "Invalid Bark notification settings"
 "Bark title or body is too long": "Bark title or body is too long"
 "Unknown or invalid Bark template field": "Unknown or invalid Bark template field"

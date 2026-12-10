@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils'
 import { taskActionMapper, taskStatusMapper } from '../../lib/mappers'
 import type { TaskLog } from '../../types'
 import { TaskDetailsDialog } from '../dialogs/task-details-dialog'
+import { ModelBadge } from '../model-badge'
 import { PluginAuthorLink } from '../plugin-author-link'
 import { TaskArtifactsCell } from '../task-artifacts'
 import { useUsageLogsContext } from '../usage-logs-provider'
@@ -165,6 +166,26 @@ export function useTaskLogsColumns(
               </button>
             )
           },
+        },
+        {
+          id: 'model',
+          header: t('Request Model'),
+          accessorFn: (row) => row.properties?.origin_model_name ?? '',
+          cell: ({ row }) => {
+            const model = row.original.properties?.origin_model_name
+            return model ? (
+              <div className='max-w-[260px] min-w-0'>
+                <ModelBadge
+                  modelName={model}
+                  wrapText
+                  className='[&_.line-clamp-2]:line-clamp-none'
+                />
+              </div>
+            ) : (
+              <span className='text-muted-foreground/60 text-xs'>-</span>
+            )
+          },
+          size: 240,
         },
         {
           id: 'plugin',

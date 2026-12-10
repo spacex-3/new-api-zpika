@@ -2493,6 +2493,7 @@
     "Exact": "Chính xác",
     "Exact Match": "Khớp chính xác",
     "Exact match only and case-sensitive. Prefixes, regex, and * wildcards are not supported.": "Chỉ khớp chính xác và có phân biệt hoa thường. Không hỗ trợ tiền tố, regex hoặc ký tự đại diện *.",
+    "Exact request model name": "Tên chính xác của mô hình yêu cầu",
     "Example": "Ví dụ",
     "Example (all channels):": "Ví dụ (tất cả kênh):",
     "Example (specific channels):": "Ví dụ (kênh cụ thể):",

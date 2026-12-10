@@ -68,7 +68,7 @@ jobs:
       - name: Verify tasks and group visibility on SQLite, MySQL and PostgreSQL
         run: |
           go test -count=1 -v ./model -run '^TestUnfinishedTaskQueriesDatabaseMatrix$'
-          go test -count=1 -v ./controller -run '^TestModelSquareGroupVisibility$'
+          go test -count=1 -v ./controller -run '^(TestModelSquareGroupVisibility|TestTaskRequestModelDatabaseMatrix)$'
           go test -count=1 -v ./service -run '^TestBarkRechargeDatabaseMatrix$'
           for dialect in sqlite mysql postgres; do
             TEST_MANAGE_USER_DIALECT=$dialect go test -count=1 -v ./controller -run '^TestBatchUserGroupAndMailAudience$'
@@ -115,7 +115,7 @@ jobs:
         run: bun check -b
 
       - name: Verify dashboard, notification settings and log details
-        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx src/features/system-settings/notifications/__tests__/bark-settings.test.tsx src/features/usage-logs/components/__tests__/reject-reason.test.tsx src/features/usage-logs/components/__tests__/detail-preview.test.tsx src/features/users/components/__tests__ src/features/pricing/__tests__/api-examples.test.tsx
+        run: bun run test src/features/performance-metrics/__tests__/summary.test.tsx src/features/system-settings/notifications/__tests__/bark-settings.test.tsx src/features/usage-logs/components/__tests__/reject-reason.test.tsx src/features/usage-logs/components/__tests__/detail-preview.test.tsx src/features/usage-logs/components/__tests__/task-model.test.tsx src/features/usage-logs/__tests__/mobile-layout.test.ts src/features/users/components/__tests__ src/features/pricing/__tests__/api-examples.test.tsx
 
       - name: Lint and check formatting for performance views
         run: |

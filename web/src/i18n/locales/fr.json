@@ -2493,6 +2493,7 @@
     "Exact": "Exact",
     "Exact Match": "Correspondance exacte",
     "Exact match only and case-sensitive. Prefixes, regex, and * wildcards are not supported.": "Correspondance exacte uniquement, sensible à la casse. Les préfixes, regex et jokers * ne sont pas pris en charge.",
+    "Exact request model name": "Nom exact du modèle demandé",
     "Example": "Exemple",
     "Example (all channels):": "Exemple (tous les canaux) :",
     "Example (specific channels):": "Exemple (canaux spécifiques) :",

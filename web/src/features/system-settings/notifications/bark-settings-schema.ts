@@ -158,10 +158,8 @@ export function barkDefaultTemplates(event: BarkEvent, t: TFunction) {
   return {
     title: `${t('Recharge received')}: {{Name}} (#{{ID}})`,
     body: [
-      'Name',
-      'ID',
-      'Email',
       'PaidRMB',
+      'Email',
       'AddedBalance',
       'RemainingBalance',
       'CumulativePaidRMB',

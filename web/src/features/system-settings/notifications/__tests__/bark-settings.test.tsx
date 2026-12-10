@@ -60,6 +60,22 @@ function setup(value = '') {
 afterEach(() => vi.restoreAllMocks())
 
 describe('Bark notification configuration', () => {
+  it('previews the recharge amount first and keeps customer identity only in the title', () => {
+    setup()
+    const recharge = within(
+      screen.getByRole('group', { name: 'Recharge received' })
+    )
+    const preview = recharge.getByLabelText('Sample preview')
+    expect(preview).toHaveTextContent('Recharge received: Alice (#2)')
+    const body =
+      preview.textContent?.split('Recharge received: Alice (#2)')[1] ?? ''
+    expect(body).toMatch(
+      /^This recharge \(RMB\): 36.00\s*Email: alice@example.com/
+    )
+    expect(body).not.toContain('Name:')
+    expect(body).not.toContain('ID:')
+  })
+
   it('appends selected fields, previews sample values and saves both event templates atomically', async () => {
     const put = vi
       .spyOn(api, 'put')

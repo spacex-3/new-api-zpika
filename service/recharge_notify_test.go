@@ -65,7 +65,9 @@ func TestLoadAndRenderRechargeNotice(t *testing.T) {
 
 	title, content := renderRechargeNotice("zh-CN", notice)
 	assert.Contains(t, title, "Alice Chen")
-	assert.Contains(t, content, "ID：")
+	assert.True(t, strings.HasPrefix(content, "本次充值 RMB：¥1.00\n邮箱：alice@example.com\n"))
+	assert.NotContains(t, content, "Alice Chen")
+	assert.NotContains(t, content, "ID：")
 	assert.Contains(t, content, "alice@example.com")
 	assert.Contains(t, content, "¥1.00")
 	assert.Contains(t, content, "¥38.60")

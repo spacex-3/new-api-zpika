@@ -77,7 +77,7 @@ notify.quota_low_bark: "{{.Prompt}}，剩余额度：{{.Quota}}，请及时充�
 notify.quota_low_gotify: "{{.Prompt}}，当前剩余额度为 {{.Quota}}，请及时充值。"
 notify.quota_low_email: "{{.Prompt}}，当前剩余额度为 {{.Quota}}，为了不影响您的使用，请及时充值。<br/>充值链接：<a href='{{.Link}}'>{{.Link}}</a>"
 notify.recharge_subject: "客户充值到账：{{.Name}}（#{{.ID}}）"
-notify.recharge_content: "客户名字：{{.Name}}\nID：{{.ID}}\n邮箱：{{.Email}}\n本次充值 RMB：¥{{.PaidRMB}}\n本次增加余额：{{.AddedBalance}}\n剩余余额：{{.RemainingBalance}}\n累计充值 RMB：¥{{.CumulativePaidRMB}}\n全站今日累计充值（北京时间 {{.Date}}）：¥{{.TodayPaidRMB}}"
+notify.recharge_content: "本次充值 RMB：¥{{.PaidRMB}}\n邮箱：{{.Email}}\n本次增加余额：{{.AddedBalance}}\n剩余余额：{{.RemainingBalance}}\n累计充值 RMB：¥{{.CumulativePaidRMB}}\n全站今日累计充值（北京时间 {{.Date}}）：¥{{.TodayPaidRMB}}"
 "Invalid Bark notification settings": "Bark 通知配置无效"
 "Bark title or body is too long": "Bark 标题或正文过长"
 "Unknown or invalid Bark template field": "Bark 模板字段未知或格式无效"
