@@ -1592,6 +1592,12 @@
     "rollback": "Restore only the three price entries using latest expected_version; retain 1.1.6 until in-flight actual-count tasks finish, then activate preserved 1.1.5",
     "private_evidence": "/root/banana-actual-count-20261210/",
     "scope": "5 business/test files +539/-17; optional uploaded plugin source adds 402 lines, actual live plugin diff is small; no shared billing or relay edits",
-    "upstream_merge_risk": "Low for this patch; conflicts limited to Cangyuan tests and media example helper; cumulative upstream merge remains medium/high"
+    "upstream_merge_risk": "Low for this patch; conflicts limited to Cangyuan tests and media example helper; cumulative upstream merge remains medium/high",
+    "source_commit": "1a6e3755563770a417382da938266581947893cd",
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48534488004",
+    "build_status": "in_progress",
+    "frontend_deployed": false,
+    "diff_from_full_baseline": "251 files +24356/-564 at business commit",
+    "diff_from_fixed_comparison": "725 files +31769/-88079 at business commit"
   }
 }
