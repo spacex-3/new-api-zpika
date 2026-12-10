@@ -1,10 +1,13 @@
 package plugins_test
 
 import (
+	"os"
 	"testing"
 
+	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	builtinplugins "github.com/QuantumNous/new-api/plugins"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -238,4 +241,56 @@ func TestCangyuanMiniMaxH3ResolutionValidation(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "1080p", seedance["requestBody"].(map[string]any)["resolution"], "other video models remain passthrough")
+}
+
+// The uploaded variant deliberately keeps Seedance split from image routing.
+func TestCangyuanUploadedBananaBillsDeliveredImages(t *testing.T) {
+	source, err := os.ReadFile("optional/cangyuan/plugin.js")
+	require.NoError(t, err)
+	plugin, err := jsplugin.NewRegistry().Register(string(source), jsplugin.Options{})
+	require.NoError(t, err)
+	for _, name := range plugin.Meta.Models {
+		assert.NotContains(t, name, "seedance")
+	}
+	for _, model := range []struct {
+		name  string
+		price string
+		quota int
+	}{
+		{"gemini-3-pro-image-preview", "1.35", 675000},
+		{"gemini-3.1-flash-image-preview", "1.20", 600000},
+		{"gemini-nano-banana-3", "2.70", 1350000},
+	} {
+		t.Run(model.name, func(t *testing.T) {
+			ctx := map[string]any{"model": model.name, "action": "image_edit", "requestBody": map[string]any{"n": 1, "quality": "2k"}}
+			reserved, err := plugin.Engine.Call(t.Context(), "extractUsage", ctx)
+			require.NoError(t, err)
+			facts := reserved.(map[string]any)
+			assert.EqualValues(t, 1, facts["image_count"])
+			for _, tc := range []struct {
+				name  string
+				data  any
+				count int
+			}{
+				{"four payloads", []any{map[string]any{"url": "https://example.com/1"}, map[string]any{"url": "https://example.com/2"}, map[string]any{"url": "https://example.com/3"}, map[string]any{"url": "https://example.com/4"}}, 4},
+				{"one object", map[string]any{"url": "https://example.com/1"}, 1},
+				{"split payload and prompt", []any{map[string]any{"url": "https://example.com/1"}, map[string]any{"b64_json": "AAAA"}, map[string]any{"revised_prompt": "text only"}}, 1},
+				{"no payload keeps reservation", []any{map[string]any{"revised_prompt": "text only"}}, 1},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					measured, err := plugin.Engine.Call(t.Context(), "extractUsageOnComplete", ctx, map[string]any{"status": "SUCCESS"}, map[string]any{"data": tc.data})
+					require.NoError(t, err)
+					expr := `tier("2k", fixed(` + model.price + `)) * image_count`
+					snap := &billingexpr.BillingSnapshot{ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), ExprVersion: 1, GroupRatio: 1, QuotaPerUnit: 500000, UsageFacts: facts}
+					actual, _, err := service.EvaluateTaskCompletionUsage(snap, measured.(map[string]any))
+					require.NoError(t, err)
+					assert.Equal(t, model.quota*tc.count, actual.ActualQuotaAfterGroup)
+					assert.EqualValues(t, 1, snap.UsageFacts["n"], "completion must not mutate the frozen estimate")
+				})
+			}
+			failed, err := plugin.Engine.Call(t.Context(), "extractUsageOnComplete", ctx, map[string]any{"status": "FAILURE"}, map[string]any{"data": []any{map[string]any{"url": "https://example.com/1"}}})
+			require.NoError(t, err)
+			assert.NotContains(t, failed.(map[string]any), "image_count")
+		})
+	}
 }

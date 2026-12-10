@@ -30,14 +30,26 @@ export type MediaExample = {
   queryPath?: string
 }
 
-// Explicit public model contracts: do not infer media APIs from task billing,
-// provider names, or a generic Gemini/MiniMax prefix (which also includes LLMs).
-export function mediaApiExamples(modelName: string): MediaExample[] {
+// Model metadata can opt a new public model into an existing wire contract via
+// endpoints (image-task, seedance-video-task, minimax-video-task). This is display
+// configuration only; it never registers routes or changes request handling.
+// Keep name fallbacks for existing catalogs, never infer from tags/vendor names.
+export function mediaApiExamples(
+  modelName: string,
+  endpointTypes: readonly string[] = []
+): MediaExample[] {
   const name = modelName.toLowerCase()
+  const template = endpointTypes.find((type) =>
+    ['image-task', 'seedance-video-task', 'minimax-video-task'].includes(type)
+  )
   if (
-    ['gemini-3-pro-image-preview', 'gemini-3.1-flash-image-preview'].includes(
-      name
-    )
+    template === 'image-task' ||
+    (!template &&
+      [
+        'gemini-3-pro-image-preview',
+        'gemini-3.1-flash-image-preview',
+        'gemini-nano-banana-3',
+      ].includes(name))
   ) {
     const body = {
       model: modelName,
@@ -78,13 +90,18 @@ export function mediaApiExamples(modelName: string): MediaExample[] {
       },
     ]
   }
-  const seedance = [
-    'doubao-seedance-2-0-260128',
-    'doubao-seedance-2-0-fast-260128',
-    'doubao-seedance-2-0-mini-260615',
-    'doubao-seedance-2-5-260628',
-  ].includes(name)
-  if (!seedance && name !== 'minimax-h3') return []
+  const seedance =
+    template === 'seedance-video-task' ||
+    (!template &&
+      [
+        'doubao-seedance-2-0-260128',
+        'doubao-seedance-2-0-fast-260128',
+        'doubao-seedance-2-0-mini-260615',
+        'doubao-seedance-2-5-260628',
+      ].includes(name))
+  const minimax =
+    template === 'minimax-video-task' || (!template && name === 'minimax-h3')
+  if (!seedance && !minimax) return []
   const prompt = 'A slow camera move along a quiet beach at sunset.'
   const body: Record<string, unknown> = seedance
     ? {

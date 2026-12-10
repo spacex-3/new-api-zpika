@@ -482,7 +482,10 @@ function CodeSamplesSection(props: {
       queryPath?: string
     }[]
   >(() => {
-    const media = mediaApiExamples(props.model.model_name || '')
+    const media = mediaApiExamples(
+      props.model.model_name || '',
+      props.model.supported_endpoint_types
+    )
     if (media.length) return media
     const types = props.model.supported_endpoint_types || []
     return types

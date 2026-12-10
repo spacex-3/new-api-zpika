@@ -398,9 +398,9 @@
     "plugin_overrides": [
       {
         "key": "cangyuan",
-        "version": "1.1.5",
+        "version": "1.1.6",
         "enabled": true,
-        "source_hash": "0ad1705696c1322954a484ed2903c7a845e450c4bf35e606b9f3ff3d438f9583"
+        "source_hash": "cc594ec654d837fb7d11c349051e960fe870ab80d8494a4033262f20814f74ec"
       },
       {
         "key": "doubao",
@@ -1550,5 +1550,48 @@
     "risk": "low for this change; cumulative upstream merge medium-high",
     "baseline_backports_pending_unchanged": true,
     "rollback": "Clear only recharge body to restore running-image default; no database restore for image rollback"
+  },
+  "banana_actual_image_billing_20261210": {
+    "updated_at": "2026-12-10T19:13:31.707176+08:00",
+    "status": "plugin_and_prices_hot_updated_frontend_not_deployed",
+    "plugin": {
+      "key": "cangyuan",
+      "version": "1.1.6",
+      "source_hash": "cc594ec654d837fb7d11c349051e960fe870ab80d8494a4033262f20814f74ec",
+      "source": "plugins/optional/cangyuan/plugin.js"
+    },
+    "models": [
+      "gemini-3-pro-image-preview",
+      "gemini-3.1-flash-image-preview",
+      "gemini-nano-banana-3"
+    ],
+    "billing": "Existing fixed tier prices multiplied by actual image_count; n/img_n/image_count completion facts; old snapshots unchanged",
+    "catalog": {
+      "model": "gemini-nano-banana-3",
+      "metadata_id": 37,
+      "tag": "图片",
+      "api_description": "hot_updated",
+      "api_code_examples": "source_ready_requires_frontend_release"
+    },
+    "future_example_configuration": {
+      "image-task": "/v1/images/generations",
+      "seedance-video-task": "/v1/videos",
+      "minimax-video-task": "/v1/videos"
+    },
+    "verification": [
+      "240 existing image submit/query/render/artifact differential cases",
+      "108 host billing vectors including historical frozen expressions",
+      "Go Cangyuan and quota/refund tests passed",
+      "Frontend 19 tests passed; four regression cases failed before implementation",
+      "Bun 1.4.4 typecheck passed (1446 files), targeted lint/format and local frontend build passed",
+      "Paid test: one returned image charged once; actual four-image upstream snapshots replayed, no new live four-image or failure/refund test"
+    ],
+    "runtime_image_unchanged": "ghcr.io/spacex-3/new-api-zpika:sha-e60db5c",
+    "arm_build_or_restart": false,
+    "database_schema_changed": false,
+    "rollback": "Restore only the three price entries using latest expected_version; retain 1.1.6 until in-flight actual-count tasks finish, then activate preserved 1.1.5",
+    "private_evidence": "/root/banana-actual-count-20261210/",
+    "scope": "5 business/test files +539/-17; optional uploaded plugin source adds 402 lines, actual live plugin diff is small; no shared billing or relay edits",
+    "upstream_merge_risk": "Low for this patch; conflicts limited to Cangyuan tests and media example helper; cumulative upstream merge remains medium/high"
   }
 }

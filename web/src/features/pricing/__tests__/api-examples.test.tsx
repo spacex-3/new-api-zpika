@@ -34,7 +34,7 @@ const model: PricingModel = {
   enable_groups: ['default'],
   supported_endpoint_types: ['openai'],
 }
-function show(name: string) {
+function show(name: string, endpointTypes?: string[]) {
   const client = new QueryClient({
     defaultOptions: { queries: { enabled: false, retry: false } },
   })
@@ -42,7 +42,11 @@ function show(name: string) {
   return render(
     <QueryClientProvider client={client}>
       <ModelDetailsApi
-        model={{ ...model, model_name: name }}
+        model={{
+          ...model,
+          model_name: name,
+          ...(endpointTypes ? { supported_endpoint_types: endpointTypes } : {}),
+        }}
         endpointMap={{
           openai: { path: '/v1/chat/completions', method: 'POST' },
         }}
@@ -55,7 +59,11 @@ afterEach(() => {
   clients.length = 0
 })
 
-it.each(['gemini-3-pro-image-preview', 'gemini-3.1-flash-image-preview'])(
+it.each([
+  'gemini-3-pro-image-preview',
+  'gemini-3.1-flash-image-preview',
+  'gemini-nano-banana-3',
+])(
   'shows asynchronous images and query instructions for %s despite legacy chat metadata',
   (name) => {
     const { container } = show(name)
@@ -160,3 +168,40 @@ it.each(['TypeScript', 'JavaScript'])(
     expect(container.textContent).not.toContain('"messages"')
   }
 )
+
+it.each([
+  [
+    'future-banana-model',
+    'image-task',
+    '/v1/images/generations',
+    '"quality": "1k"',
+  ],
+  [
+    'future-seedance-model',
+    'seedance-video-task',
+    '/v1/videos',
+    '"resolution": "720p"',
+  ],
+  [
+    'future-minimax-model',
+    'minimax-video-task',
+    '/v1/videos',
+    '"resolution": "768P"',
+  ],
+])(
+  'uses the configured media template for a new model %s',
+  (name, type, path, parameter) => {
+    const { container } = show(name, ['openai', type])
+    expect(container.textContent).toContain(path)
+    expect(container.textContent).toContain(parameter)
+    expect(container.textContent).toContain(`"model": "${name}"`)
+    expect(container.textContent).toContain('TASK_ID')
+    expect(container.textContent).not.toContain('/v1/chat/completions')
+  }
+)
+
+it('keeps chat examples for an unknown endpoint template', () => {
+  const { container } = show('future-chat-model', ['openai', 'unknown-task'])
+  expect(container.textContent).toContain('/v1/chat/completions')
+  expect(container.textContent).not.toContain('/v1/images/generations')
+})
