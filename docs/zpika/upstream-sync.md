@@ -2,6 +2,30 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## ARM 发布记录：2026-12-10（当前运行版本）
+
+北京时间 **18:27** 已将 `/root/newapi-vip` 应用服务 `new-api-vip` 从 `sha-36f77ff` 升至 **`ghcr.io/spacex-3/new-api-zpika:sha-e60db5c`**，业务 revision `e60db5cd56a9e298505edd41933d87168ee89eae`。[GitHub 工作流 48495466833](https://github.com/spacex-3/new-api-zpika/actions/runs/48495466833) 前端、后端兼容测试与镜像发布全部成功。索引 digest `sha256:091d83bb92bb9ae18aa5d59a756ac344e7ebd8b4de2fe1078b50fd5769e441be`，arm64 manifest `sha256:8ac67305e645364738f8395802420b3dee7662cb0c9bded3248b279ff4412aaf`。本节及 JSON 顶层 deployment/release 为当前状态，历史功能段落保留当时状态。
+
+本次上线管理员任务日志“请求模型”列与完整名称筛选、手机模型完整换行，以及充值通知金额优先的默认模板；此前配置的线上 Bark 正文保留。数据库结构、价格、调用方式及任务执行代码没有改动。两镜像另含已发布的独立可选 seedance-select 源码及测试/台账，不会自行替换已上传插件。
+
+前置与回滚：
+
+- 核对 ARM/aarch64、Compose 项目、3009 端口、`/data`/日志挂载、`postgres-vip/new-api` 与 `redis-vip`。备份目录 `/root/newapi-vip/backups/release-20261210-e60db5c` 保存 Compose、数据库 custom archive、配置指纹与运行状态。数据库 **124,154,633 字节**、SHA-256 `eef3270297bcd19bf7c5d8b14ef9198e1c671f8f57f70db26b835542dab461b8`；`pg_restore --list` 通过。完整数据库备份在 ARM，本机保存 Compose/状态/验证证据，未宣称异机数据库副本。
+- 当前旧镜像固定为 `ghcr.io/spacex-3/new-api-zpika:rollback-20261210-102350-36f77ff-arm64`，新 image 旁保留回滚注释；Compose 解析后只有应用 image 改变。只执行 `docker compose pull new-api-vip` 和 `docker compose up -d --no-build --no-deps --timeout 130 new-api-vip`，未构建、未重建数据库/Redis，未处理 orphan 容器提示。
+- 首次切换检测到 1 条连接而延后；真正切换前未完成任务与活动连接均为 0。应用于 18:27:37 healthy、RestartCount=0。单实例切换不保证零停机。
+- 回滚时激活 Compose 相邻旧镜像注释并注释新镜像，执行上述 `up -d --no-build --no-deps --timeout 130 new-api-vip`，再查健康/插件/普通请求。常规镜像回滚不恢复数据库，避免覆盖新交易。未清理旧镜像，等待用户确认。
+
+验证结果与边界：
+
+- `api-check.py before/after`：管理员身份、登录入口、日志/任务、价格和管理页面读取通过；**15 个启用插件/19 个记录、70 个渠道、36 条模型资料、79 项价格**。配置、渠道、模型资料、插件源码/版本/启用状态、数据库列结构指纹前后一致，其他运行容器 ID/镜像/启动时间不变。
+- Cangyuan **1.1.5**（保留拆分及新增模型）、doubao 1.4.3、maitoken 1.1.5、maitoken-sdj 1.0.1、seedance-select 1.0.0 均保持；az/cangyuan-seedance/ter/zerofall 仍停用，运行时 rebuild success、plugin_errors 为空。
+- `feature-check.py`：实际站点 Gemini Pro Image、Gemini Flash Image、gpt-image-2-4k 三个名称精确筛选通过，分页互不重复且总数一致；不存在模型返回空列表/0，Bark 配置回读保持金额→邮箱顺序。此验证不发送 Bark 通知。
+- `text-smoke.py before/after`：既有 test Key 各一次 `gpt-5.6-luna` 同步请求 HTTP 200，prompt/completion tokens **10/5**；`billing-check.py` 匹配每次消费日志，quota 均 **12**。不修改 Key 配置。
+- 四种插件历史制品列表读取成功；Cangyuan 历史图片 HTTP 200 image/jpeg。doubao、maitoken、maitoken-sdj 三个旧视频样本均为 **410 / artifact_expired**，不能算视频下载成功；seedance-select 未找到成功历史样本。未新增收费图片/视频或主动测试退款，不能宣称真实视频生成全流程通过。
+- 18:29:44 最终容器 healthy、RestartCount=0；178 行切换后日志，panic/fatal/插件失败/错误级别匹配均 0。HTTP 410 来自上述旧媒体抽查。未做密码浏览器登录或实际 iOS 通知验收。受限证据 `/root/new-api-backups/release-20261210-e60db5c/`。
+
+本次部署不新增业务代码，仅更新两份台账。新旧运行镜像差异 **29 文件 +1,638/-80**（含历史台账与独立可选插件）；其中本次功能补丁 **25 文件 +443/-17**。相对完整上游基线累计 **250 文件 +23,636/-564**，相对固定 rc.52 **724 文件 +31,049/-88,079**（均按业务 SHA，不含本次台账）。完整基线 `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`、固定比较 `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`、14 项回移及 49 项待集成不变。本次风险低，潜在同步冲突为任务查询/列表、通知模板与翻译/CI；二开累计完整合并难度仍中高。
+
 ## 充值通知正文与管理员任务模型（2026-12-10）
 
 业务提交 `e60db5cd56a9e298505edd41933d87168ee89eae` 已推送；[GitHub 镜像工作流 48495466833](https://github.com/spacex-3/new-api-zpika/actions/runs/48495466833) 已触发，记录时仍在运行，尚未确认镜像发布。候选标签 `ghcr.io/spacex-3/new-api-zpika:sha-e60db5c`。ARM 容器未更新，当前仍运行 `sha-36f77ff`；本次仅通过现有配置 API 更新线上 Bark 充值正文。
@@ -33,7 +57,7 @@
 
 仅补充两份台账，无业务代码、镜像、上游基线、14 项回移或 49 项待集成清单变化。
 
-## ARM 发布记录：2026-12-08（当前运行版本）
+## ARM 发布记录：2026-12-08（历史运行版本）
 
 北京时间 07:05 已将 `/root/newapi-vip` 的应用服务 `new-api-vip` 从 `sha-3f9f5c3` 升至 **`ghcr.io/spacex-3/new-api-zpika:sha-36f77ff`**，业务 revision `36f77ff842acef7d74c47169554c02d7093a7116`。使用 [GitHub 成功构建 47735599845](https://github.com/spacex-3/new-api-zpika/actions/runs/47735599845) 的 arm64 镜像；未在 ARM 构建。索引 digest `sha256:ec076ffd401a9ade93f69b64a09e620b8f9c2bdf1d668899e50d724df226084f`，arm64 manifest `sha256:83dc90d6f4185d3b22e801c6335031205d8e01d1b87d3d46118c32abbb6718fd`。本节与 JSON 顶层 release/deployment 是当前状态；下方各功能段落的“未部署/构建中”保留为当时记录。后续纯台账提交与运行镜像业务 SHA 不同，不需重建镜像。
 
