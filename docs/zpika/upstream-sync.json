@@ -1599,5 +1599,45 @@
     "frontend_deployed": false,
     "diff_from_full_baseline": "251 files +24356/-564 at business commit",
     "diff_from_fixed_comparison": "725 files +31769/-88079 at business commit"
+  },
+  "task_final_charge_20261211": {
+    "date": "2026-12-11",
+    "release_commit": "7f7db91be674875086c20acec3042eeded8b0ac2",
+    "status": "charge_ui_pushed_input_snapshot_awaiting_user_authorization",
+    "image": "ghcr.io/spacex-3/new-api-zpika:sha-7f7db91",
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48754861523",
+    "build_status": "queued_at_check",
+    "arm_deployed": false,
+    "changes": [
+      "Final Charge column for both administrator and customer task logs, mobile summary and details",
+      "Nonterminal tasks show pending settlement; terminal tasks show stored quota, including nonzero failed tasks",
+      "Existing formatLogQuota currency precision and reactive currency settings; seven locales"
+    ],
+    "limits": [
+      "Task quota reflects recorded accounting, not a new reconciliation ledger; exceptional writeback failures require usage-log reconciliation",
+      "Prompt/reference snapshots not yet implemented: existing rows do not consistently persist inputs; optional JSON extension awaits explicit user authorization",
+      "No production mutation or fresh paid generation"
+    ],
+    "validation": [
+      "bun run test src/features/usage-logs: 25 files, 462 tests passed",
+      "Bun 1.4.4 bun check -b: no errors in 1447 files",
+      "scoped oxlint and oxfmt passed",
+      "Bun 1.4.4 bun run build passed"
+    ],
+    "diff": {
+      "business_files": 13,
+      "insertions": 145,
+      "deletions": 6,
+      "full_base_files": 252,
+      "full_base_insertions": 24509,
+      "full_base_deletions": 570,
+      "fixed_rc52_files": 725,
+      "fixed_rc52_insertions": 31897,
+      "fixed_rc52_deletions": 88060
+    },
+    "upstream_baseline_unchanged": true,
+    "schema_changed": false,
+    "billing_logic_changed": false,
+    "merge_risk": "Low for this UI patch; conflicts likely in task columns/details/mobile summary and locales. Cumulative upstream merge difficulty remains medium/high."
   }
 }
