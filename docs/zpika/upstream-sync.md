@@ -2,6 +2,30 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## ARM 发布记录：2026-12-12（当前运行版本）
+
+北京时间 **00:07:34** 已将 `/root/newapi-vip` 的 `new-api-vip` 从 `sha-e60db5c` 升至 **`ghcr.io/spacex-3/new-api-zpika:sha-53f8005`**，业务 revision `53f800582fe55c5f16324e315a8998529fd916ce`。[GitHub 工作流 48757283721](https://github.com/spacex-3/new-api-zpika/actions/runs/48757283721) 全部成功，拉取后再次核对 ARM64 和完整 revision/digest；index `sha256:b3b35f9affbb96e3eeaf30869adeca21bd6e7c6e19361303a62ca0caecfa786e`，arm64 manifest `sha256:1c3ee710fa9e6d8271c66754162a11badf8edcc8139523c1c5098e59e255303f`。本节与 JSON 顶层 deployment/release 为当前状态，下文“未部署”“构建中”等为历史记录。本次仅部署已发布业务代码并更新台账。
+
+上线内容：管理员与客户任务日志/详情/手机显示最终扣费；管理员详情只读展示已保存的 prompt 与参考 URL；Banana-3 及通过模型 endpoints 选择既有图片/Seedance/MiniMax 调用示例。未新增输入采集，缺失历史输入仍显示“未记录”；数据库表结构和持久化格式不变，用户无需改定价或调用方式。
+
+前置、切换和回滚：
+
+- 核实主机 ARM、Compose 项目、3009 端口、数据/日志挂载和 `postgres-vip/new-api`。`/root/newapi-vip/backups/release-20261212-53f8005` 保存数据库 custom archive、Compose、配置指纹和状态。数据库 **125,361,006 字节**，SHA-256 `086153cac8fd0a5f72cb00f2309cc3171dea192cd16db170b3553f2c82677e96`，`pg_restore --list` 通过。完整数据库备份在 ARM；因传输慢停止未完成的异机数据库复制，本机已保存 Compose、TOC、状态和验证证据，不能将其视为完整异机数据库备份。
+- 旧镜像固定为 `ghcr.io/spacex-3/new-api-zpika:rollback-20261211-160349-e60db5c-arm64`，Compose 新 image 旁保留注释。解析配置除应用 image 外完全相同；仅执行 `docker compose pull new-api-vip` 和 `docker compose up -d --no-build --no-deps --timeout 130 new-api-vip`，未在 ARM 编译，未修改其他容器。
+- 首轮检测到活动连接而延后，实际切换前未完成任务/活动连接均 0；启动后 healthy、RestartCount=0。未清理旧镜像，等待用户确认正常。
+- 回滚：激活相邻旧镜像注释、注释新 image，执行上述 `up -d --no-build --no-deps --timeout 130 new-api-vip`，再检查健康/插件/普通请求。常规回滚无需恢复数据库，避免覆盖上线后的新交易。
+
+实际验证与边界：
+
+- `arm-release.py prepare/pull`、`wait-cutover.py`、`audit.py`：备份、固定镜像、架构/revision/digest、Compose 差异、空闲窗口、健康通过；配置/渠道/模型/插件源码及启用状态/数据库列结构指纹全部一致，其他运行容器 ID、镜像、启动时间不变。
+- `api-check.py before/after`：管理员身份、登录入口和管理页、日志、任务、价格可读；**18 个启用插件 / 22 个记录、76 个渠道、37 条模型资料、79 项价格**。Cangyuan1.1.6、doubao1.4.3、maitoken1.1.5、maitoken-sdj1.0.1、seedance-select1.0.0、maitoken-image1.1.0、zexi-image1.0.2 均保留；sourcesdata 保留原状态。运行时 rebuild success、无 plugin_errors。价格只有首行 `pricing_version` 标记因原有无序遍历而移位（`model/pricing.go`），实际价格/表达式/分组完全一致。
+- `text-smoke.py before/after`：test 用户原 Key 两次 `gpt-5.6-luna` 同步请求 HTTP200，输入/输出 10/5 tokens。`billing-check.py` 按 test 用户/Key、完成时间 ±2秒、模型和用量唯一匹配日志，两次 quota 均 **12**。HTTP X-Request-Id 与内部日志 request_id 不同，未把空匹配误认为漏记账。
+- `feature-check.py`：任务含 quota；新 inputs API 对管理员 PAT 返回403、匿名401，符合仅管理员控制台会话可见的设计。本次无可用浏览器管理员会话，未生产实测输入详情成功展示/客户页面；既有本机467项日志测试、三数据库输入只读/权限回归和 CI108项前端测试见历史记录。
+- 四种插件历史制品列表读取通过；Cangyuan 图片和 maitoken-sdj 视频范围读取均 HTTP206（image/jpeg、video/mp4）；doubao/maitoken 两个旧视频为410 artifact_expired。未新增收费图片/视频、未主动测试退款或完整视频播放；审计窗口无新媒体任务，不能据此宣称新生成全流程实测。
+- **00:10:50** 最终审计 healthy、RestartCount=0，切换后334行日志中 panic/fatal、插件失败和错误级别匹配均0。未做密码登录或 iOS 通知验收。受限证据 `/root/new-api-backups/release-20261212-53f8005/`。
+
+上游跟踪：完整基线 `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`、固定 rc.52 比较 `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`、14项回移/49项未集成均不变。新旧运行镜像差异 **30文件 +1,691/-97**，剔除台账为 **28文件 +1,366/-30**（含402行独立 optional 插件归档，不覆盖上传插件）；相对完整基线累计 **255文件 +25,237/-571**，相对固定rc.52 **728文件 +32,625/-88,061**。本次不新增业务代码；部署风险低，后续冲突集中任务路由/详情/翻译和媒体示例，累计完整上游合并难度仍中高。
+
 ## 管理员只读任务输入展示（2026-12-11，未部署）
 
 用户明确拒绝新增数据库存储，并将输入详情限定为管理员。本次采用已有数据只读展示，替代上一节待确认的输入快照方案。业务提交 `53f800582fe55c5f16324e315a8998529fd916ce` 已推送；[镜像工作流 48757283721](https://github.com/spacex-3/new-api-zpika/actions/runs/48757283721) 记录时运行中，候选 `sha-53f8005` 未核实发布。ARM 未拉镜像、重启或写配置；只读核对仍运行 `sha-e60db5c`。
@@ -28,7 +52,7 @@
 
 本次业务 13 文件 +145/-6；相对完整上游基线累计 252 文件 +24,509/-570，相对固定 rc.52 累计 725 文件 +31,897/-88,060（按业务 SHA，不含本节台账）。完整基线、固定比较 SHA、14 项回移/49 项待集成不变。本次冲突集中在任务列/详情/手机摘要和翻译，风险低；累计完整合并难度仍中高。
 
-## ARM 发布记录：2026-12-10（当前运行版本）
+## ARM 发布记录：2026-12-10（历史部署）
 
 北京时间 **18:27** 已将 `/root/newapi-vip` 应用服务 `new-api-vip` 从 `sha-36f77ff` 升至 **`ghcr.io/spacex-3/new-api-zpika:sha-e60db5c`**，业务 revision `e60db5cd56a9e298505edd41933d87168ee89eae`。[GitHub 工作流 48495466833](https://github.com/spacex-3/new-api-zpika/actions/runs/48495466833) 前端、后端兼容测试与镜像发布全部成功。索引 digest `sha256:091d83bb92bb9ae18aa5d59a756ac344e7ebd8b4de2fe1078b50fd5769e441be`，arm64 manifest `sha256:8ac67305e645364738f8395802420b3dee7662cb0c9bded3248b279ff4412aaf`。本节及 JSON 顶层 deployment/release 为当前状态，历史功能段落保留当时状态。
 
