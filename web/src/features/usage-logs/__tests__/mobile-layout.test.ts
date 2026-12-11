@@ -34,6 +34,7 @@ describe('task log mobile layout', () => {
         'channel_id',
         'duration',
         'progress',
+        'quota',
         'artifacts',
       ]
     )

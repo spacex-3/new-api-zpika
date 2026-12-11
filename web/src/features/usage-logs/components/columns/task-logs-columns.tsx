@@ -36,6 +36,7 @@ import { TaskDetailsDialog } from '../dialogs/task-details-dialog'
 import { ModelBadge } from '../model-badge'
 import { PluginAuthorLink } from '../plugin-author-link'
 import { TaskArtifactsCell } from '../task-artifacts'
+import { TaskCharge } from '../task-charge'
 import { useUsageLogsContext } from '../usage-logs-provider'
 import {
   createDurationColumn,
@@ -272,6 +273,11 @@ export function useTaskLogsColumns(
         },
       },
       createProgressColumn<TaskLog>({ headerLabel: t('Progress') }),
+      {
+        accessorKey: 'quota',
+        header: t('Final Charge'),
+        cell: ({ row }) => <TaskCharge log={row.original} />,
+      },
       {
         id: 'artifacts',
         header: t('Artifacts'),

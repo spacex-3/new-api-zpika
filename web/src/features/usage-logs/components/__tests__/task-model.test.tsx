@@ -34,11 +34,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { api } from '@/lib/api'
+import { formatLogQuota } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { fetchLogsByCategory } from '../../lib/utils'
 import type { TaskLog } from '../../types'
 import { useTaskLogsColumns } from '../columns/task-logs-columns'
+import { TaskDetailsDialog } from '../dialogs/task-details-dialog'
 import { TaskLogsFilterBar } from '../task-logs-filter-bar'
 import { UsageLogsProvider } from '../usage-logs-provider'
 
@@ -199,3 +201,69 @@ it('shows the requested model and leaves missing historical names blank', () => 
   expect(screen.getByText('-')).toBeVisible()
   expect(screen.queryByText('internal-alias')).not.toBeInTheDocument()
 })
+
+function ChargeFixture(props: {
+  admin: boolean
+  status: string
+  quota: number
+}) {
+  const table = useReactTable({
+    data: [{ status: props.status, quota: props.quota } as TaskLog],
+    columns: useTaskLogsColumns(props.admin, false),
+    getCoreRowModel: getCoreRowModel(),
+  })
+  const cell = table
+    .getRowModel()
+    .rows[0].getAllCells()
+    .find((cell) => cell.column.id === 'quota')
+  if (!cell) throw new Error('Final charge column missing')
+  return <>{flexRender(cell.column.columnDef.cell, cell.getContext())}</>
+}
+it.each([false, true])(
+  'shows recorded terminal charges and pending settlement for admin=%s',
+  (admin) => {
+    const view = render(
+      <ChargeFixture admin={admin} status='SUCCESS' quota={12500} />
+    )
+    expect(screen.getByText(formatLogQuota(12500))).toBeVisible()
+    view.rerender(<ChargeFixture admin={admin} status='FAILURE' quota={0} />)
+    expect(screen.getByText(formatLogQuota(0))).toBeVisible()
+    view.rerender(
+      <ChargeFixture admin={admin} status='FAILURE' quota={12500} />
+    )
+    expect(screen.getByText(formatLogQuota(12500))).toBeVisible()
+    view.rerender(
+      <ChargeFixture admin={admin} status='IN_PROGRESS' quota={12500} />
+    )
+    expect(screen.getByText('Pending settlement')).toBeVisible()
+    expect(screen.queryByText(formatLogQuota(12500))).not.toBeInTheDocument()
+  }
+)
+
+it.each([false, true])(
+  'shows final charge in task details for admin=%s',
+  async (admin) => {
+    render(
+      <TaskDetailsDialog
+        log={
+          {
+            task_id: 'task-charge',
+            platform: 'video',
+            status: 'SUCCESS',
+            quota: 12500,
+            submit_time: 1,
+            action: 'GENERATE',
+          } as TaskLog
+        }
+        isAdmin={admin}
+        isRoot={false}
+        open
+        onOpenChange={() => {}}
+      />
+    )
+    expect(await screen.findByRole('dialog')).toBeVisible()
+    expect(screen.getByText('Final Charge')).toBeVisible()
+    expect(screen.getByText(formatLogQuota(12500))).toBeVisible()
+    expect(screen.queryByText('Quota')).not.toBeInTheDocument()
+  }
+)

@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { Dialog } from '@/components/dialog'
 import { StatusBadge } from '@/components/status-badge'
 import { Label } from '@/components/ui/label'
-import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
+import { formatTimestampToDate } from '@/lib/format'
 import { translateServerText } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
@@ -34,6 +34,7 @@ import {
 } from '../../lib/task-details'
 import type { TaskLog } from '../../types'
 import { PluginAuthorLink } from '../plugin-author-link'
+import { TaskCharge } from '../task-charge'
 
 function DetailRow(props: {
   label: React.ReactNode
@@ -121,6 +122,15 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
       <div className='space-y-3'>
         <DetailSection label={t('Basic Information')}>
           <DetailRow label={t('Task ID')} value={props.log.task_id} mono />
+          <DetailRow
+            label={t('Final Charge')}
+            value={<TaskCharge log={props.log} />}
+          />
+          <p className='text-muted-foreground text-xs'>
+            {t(
+              'Amounts reflect recorded task charges after adjustments. See usage logs for settlement details.'
+            )}
+          </p>
           {volcengineTaskId ? (
             <DetailRow
               label={t('Volcengine Task ID')}
@@ -196,11 +206,6 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
               mono
             />
             <DetailRow label={t('Group')} value={props.log.group || '-'} />
-            <DetailRow
-              label={t('Quota')}
-              value={formatLogQuota(props.log.quota)}
-              mono
-            />
             {props.log.admin_info?.request_id ? (
               <DetailRow
                 label={t('Request ID')}
