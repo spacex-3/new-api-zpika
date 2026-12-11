@@ -35,6 +35,7 @@ import {
 import type { TaskLog } from '../../types'
 import { PluginAuthorLink } from '../plugin-author-link'
 import { TaskCharge } from '../task-charge'
+import { TaskInputs } from '../task-inputs'
 
 function DetailRow(props: {
   label: React.ReactNode
@@ -184,6 +185,12 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
             />
           ) : null}
         </DetailSection>
+
+        {props.isAdmin && props.open ? (
+          <DetailSection label={t('Recorded task inputs')}>
+            <TaskInputs taskId={props.log.task_id} />
+          </DetailSection>
+        ) : null}
 
         {props.isAdmin ? (
           <DetailSection

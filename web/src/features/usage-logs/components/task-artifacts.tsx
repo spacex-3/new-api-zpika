@@ -207,7 +207,10 @@ function MediaFailure(props: { onRetry: () => void }) {
   )
 }
 
-function TaskArtifactCard(props: { artifact: TaskArtifact }) {
+export function TaskArtifactCard(props: {
+  artifact: TaskArtifact
+  downloadUrl?: string
+}) {
   const { t } = useTranslation()
   const [mediaFailed, setMediaFailed] = useState(false)
   const [mediaRevision, setMediaRevision] = useState(0)
@@ -278,7 +281,10 @@ function TaskArtifactCard(props: { artifact: TaskArtifact }) {
           nativeButton={false}
           render={
             <a
-              href={buildTaskArtifactDownloadUrl(props.artifact.content_url)}
+              href={
+                props.downloadUrl ??
+                buildTaskArtifactDownloadUrl(props.artifact.content_url)
+              }
               download={props.artifact.key}
               target='_blank'
               rel='noopener noreferrer'

@@ -4,7 +4,9 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -249,6 +251,36 @@ func TestTaskRequestModelDatabaseMatrix(t *testing.T) {
 			assert.Equal(t, 7, taskModelResponse(t, GetAllTask, "").Data.Total)
 			// An admin-only model parameter must not change the existing self-list contract.
 			assert.Equal(t, 7, taskModelResponse(t, GetUserTask, "?model_name=missing").Data.Total)
+			saved := model.Task{TaskID: "saved-inputs", UserId: 98761, Properties: model.Properties{Input: "saved prompt"}, Data: []byte(`{"reference_image_urls":["https://media.example/ref.png"]}`), PrivateData: model.TaskPrivateData{Key: "secret-canary"}}
+			require.NoError(t, db.Create(&saved).Error)
+			var before, after model.Task
+			require.NoError(t, db.First(&before, saved.ID).Error)
+			ctx, recorder := taskInputContext(common.RoleAdminUser, saved.TaskID)
+			GetDashboardTaskInputs(ctx)
+			require.Equal(t, 200, recorder.Code)
+			var response struct {
+				Success bool
+				Data    taskRecordedInputs
+			}
+			require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+			assert.True(t, response.Success)
+			assert.Equal(t, "saved prompt", response.Data.Prompt)
+			assert.Equal(t, []string{"https://media.example/ref.png"}, response.Data.Images)
+			assert.NotContains(t, recorder.Body.String(), "secret-canary")
+			require.NoError(t, db.First(&after, saved.ID).Error)
+			assert.Equal(t, before, after, "viewing inputs must not update any stored task field")
+			for _, taskID := range []string{"missing", "' OR 1=1 --"} {
+				ctx, recorder = taskInputContext(common.RoleAdminUser, taskID)
+				GetDashboardTaskInputs(ctx)
+				assert.Equal(t, 404, recorder.Code)
+			}
+			// Ambiguous historical IDs fail closed instead of returning another row.
+			saved.ID = 0
+			require.NoError(t, db.Create(&saved).Error)
+			ctx, recorder = taskInputContext(common.RoleAdminUser, saved.TaskID)
+			GetDashboardTaskInputs(ctx)
+			assert.Equal(t, 404, recorder.Code)
+
 		})
 	}
 }
@@ -277,4 +309,74 @@ func taskModelResponse(t *testing.T, handler gin.HandlerFunc, query string) task
 	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
 	require.True(t, response.Success)
 	return response
+}
+
+func TestRecordedTaskInputsOnlyProjectsExplicitInputFields(t *testing.T) {
+	task := &model.Task{Properties: model.Properties{Input: "original\nprompt"}, Data: []byte(`{
+		"prompt":"upstream prompt","reference_image_urls":["https://media.example/ref.png","javascript:alert(1)","https://user:secret@media.example/ref.png"],
+		"reference_videos":[{"url":"https://media.example/ref.mp4"}],
+		"metadata":{"first_image_url":"https://media.example/first.png","url":"https://internal.example/output"},
+		"video_url":"https://internal.example/output.mp4","data":[{"url":"https://internal.example/output.png"}],"api_key":"secret-canary"
+	}`)}
+	inputs := recordedTaskInputs(task)
+	assert.Equal(t, "original\nprompt", inputs.Prompt)
+	assert.Equal(t, []string{"https://media.example/ref.png", "https://media.example/first.png"}, inputs.Images)
+	assert.Equal(t, []string{"https://media.example/ref.mp4"}, inputs.Videos)
+	encoded, err := common.Marshal(inputs)
+	require.NoError(t, err)
+	assert.NotContains(t, string(encoded), "secret")
+	assert.NotContains(t, string(encoded), "internal.example")
+
+	// Upstream output content is not a reference. Typed input content needs an explicit reference role.
+	task.Properties.Input = ""
+	task.Data = []byte(`{"prompt":"saved prompt","content":{"video_url":"https://media.example/output.mp4"},"metadata":{"content":[{"type":"image_url","role":"reference_image","image_url":{"url":"https://media.example/ref.png"}},{"type":"video_url","role":"reference_video","video_url":{"url":"https://media.example/ref.mp4"}}]}}`)
+	inputs = recordedTaskInputs(task)
+	assert.Equal(t, "saved prompt", inputs.Prompt)
+	assert.Equal(t, []string{"https://media.example/ref.png"}, inputs.Images)
+	assert.Equal(t, []string{"https://media.example/ref.mp4"}, inputs.Videos)
+	for _, data := range []string{`null`, `[]`, `{"data":[{"url":"https://media.example/output.png"}]}`, `invalid`} {
+		task.Data = []byte(data)
+		inputs = recordedTaskInputs(task)
+		assert.Empty(t, inputs.Prompt)
+		assert.Empty(t, inputs.Images)
+		assert.Empty(t, inputs.Videos)
+	}
+}
+
+func TestTaskInputsRejectsNonAdministratorsBeforeDatabaseAccess(t *testing.T) {
+	for _, role := range []int{0, common.RoleCommonUser} {
+		ctx, recorder := taskInputContext(role, "missing")
+		GetDashboardTaskInputs(ctx)
+		assert.Equal(t, 403, recorder.Code)
+		assert.Equal(t, "private, no-store", recorder.Header().Get("Cache-Control"))
+	}
+}
+
+func taskInputContext(role int, taskID string) (*gin.Context, *httptest.ResponseRecorder) {
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Request = httptest.NewRequest("GET", "/api/task/"+url.PathEscape(taskID)+"/inputs", nil)
+	ctx.Params = gin.Params{{Key: "task_id", Value: taskID}}
+	ctx.Set("role", role)
+	return ctx, recorder
+}
+
+func TestRecordedTaskInputsBoundsLargeSnapshotsAndPreservesUTF8(t *testing.T) {
+	task := &model.Task{Properties: model.Properties{Input: strings.Repeat("字", 22000)}, Data: []byte(strings.Repeat(" ", 2*1024*1024+1))}
+	input := recordedTaskInputs(task)
+	assert.True(t, input.Limited)
+	assert.True(t, utf8.ValidString(input.Prompt))
+	assert.LessOrEqual(t, len(input.Prompt), 65536)
+	assert.Empty(t, input.Images)
+	refs := []string{}
+	for i := range 33 {
+		refs = append(refs, "https://media.example/"+string(rune('a'+i))+".png")
+	}
+	task.Properties.Input = ""
+	var err error
+	task.Data, err = common.Marshal(map[string]any{"reference_image_urls": refs})
+	require.NoError(t, err)
+	input = recordedTaskInputs(task)
+	assert.Len(t, input.Images, 32)
+	assert.True(t, input.Limited)
 }

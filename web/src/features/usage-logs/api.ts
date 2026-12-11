@@ -184,3 +184,22 @@ export async function getTaskArtifacts(taskId: string) {
     typeof window === 'undefined' ? undefined : window.location.origin
   )
 }
+
+export interface TaskRecordedInputs {
+  prompt: string
+  images: string[]
+  videos: string[]
+  limited: boolean
+}
+
+export async function getTaskInputs(taskId: string) {
+  const response = await api.get<{
+    success: boolean
+    message?: string
+    data?: TaskRecordedInputs
+  }>(
+    `/api/task/${encodeURIComponent(taskId)}/inputs`,
+    taskArtifactRequestConfig
+  )
+  return response.data
+}

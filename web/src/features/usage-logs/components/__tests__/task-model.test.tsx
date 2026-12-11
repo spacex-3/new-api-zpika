@@ -243,23 +243,34 @@ it.each([false, true])(
 it.each([false, true])(
   'shows final charge in task details for admin=%s',
   async (admin) => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: { prompt: '', images: [], videos: [], limited: false },
+      },
+    })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
     render(
-      <TaskDetailsDialog
-        log={
-          {
-            task_id: 'task-charge',
-            platform: 'video',
-            status: 'SUCCESS',
-            quota: 12500,
-            submit_time: 1,
-            action: 'GENERATE',
-          } as TaskLog
-        }
-        isAdmin={admin}
-        isRoot={false}
-        open
-        onOpenChange={() => {}}
-      />
+      <QueryClientProvider client={client}>
+        <TaskDetailsDialog
+          log={
+            {
+              task_id: 'task-charge',
+              platform: 'video',
+              status: 'SUCCESS',
+              quota: 12500,
+              submit_time: 1,
+              action: 'GENERATE',
+            } as TaskLog
+          }
+          isAdmin={admin}
+          isRoot={false}
+          open
+          onOpenChange={() => {}}
+        />
+      </QueryClientProvider>
     )
     expect(await screen.findByRole('dialog')).toBeVisible()
     expect(screen.getByText('Final Charge')).toBeVisible()
