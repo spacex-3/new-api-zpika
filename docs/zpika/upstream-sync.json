@@ -1603,7 +1603,7 @@
   "task_final_charge_20261211": {
     "date": "2026-12-11",
     "release_commit": "7f7db91be674875086c20acec3042eeded8b0ac2",
-    "status": "charge_ui_pushed_input_snapshot_awaiting_user_authorization",
+    "status": "charge_ui_pushed_snapshot_declined_replaced_by_readonly_inputs",
     "image": "ghcr.io/spacex-3/new-api-zpika:sha-7f7db91",
     "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48754861523",
     "build_status": "queued_at_check",
@@ -1639,5 +1639,64 @@
     "schema_changed": false,
     "billing_logic_changed": false,
     "merge_risk": "Low for this UI patch; conflicts likely in task columns/details/mobile summary and locales. Cumulative upstream merge difficulty remains medium/high."
+  },
+  "task_inputs_readonly_20261211": {
+    "date": "2026-12-11",
+    "release_commit": "53f800582fe55c5f16324e315a8998529fd916ce",
+    "image": "ghcr.io/spacex-3/new-api-zpika:sha-53f8005",
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48757283721",
+    "build_status": "in_progress_at_check",
+    "arm_deployed": false,
+    "status": "source_pushed_readonly_existing_inputs",
+    "supersedes": "task_final_charge_20261211 input snapshot proposal declined by user; no new persistence",
+    "behavior": [
+      "Administrator dashboard session only GET /api/task/:task_id/inputs; no customer/PAT access",
+      "Whitelist existing properties.input/data.prompt and explicit reference fields only; no private_data or generated output URLs",
+      "Prompt copy, reference URL copy/open, opt-in image/video preview using existing media card; missing values say not recorded",
+      "Details fetched only when administrator dialog opens; no new input storage or task writes"
+    ],
+    "production_readonly_sample": {
+      "tasks": 3000,
+      "properties_input_nonempty": 0,
+      "data_prompt_nonempty": 1,
+      "observed_reference_urls": 0,
+      "note": "Top-level fields and metadata checked. Output image/video URLs not treated as inputs. Not a full-history audit."
+    },
+    "validation": [
+      "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20: TestTaskRequestModelDatabaseMatrix plus recorded input projection tests; row before/after exactly equal",
+      "GOWORK=off go test -count=1 -p 2 ./controller ./middleware ./router passed",
+      "TestSensitiveDashboardRoutesRequireAdministratorSession passed with log:read PAT denied",
+      "CGO_ENABLED=0 GOWORK=off go build -buildvcs=false passed",
+      "Bun 1.4.4 typecheck; scoped oxlint/oxfmt; i18n:sync; production build passed",
+      "Usage-log frontend: 26 files / 467 tests passed",
+      "Chromium actual component screenshots with mock data and existing test image; no customer content; real video playback not validated"
+    ],
+    "security_references": [
+      "OWASP ASVS 5.0.0 V8.2.1/V8.2.2/V8.2.3",
+      "OWASP Authorization, Authentication and Session Management Cheat Sheets; focused controls only, not site-wide certification"
+    ],
+    "unchanged": [
+      "database schemas, persisted JSON formats and existing task data",
+      "pricing, relay, task submission/polling/settlement/refunds, plugins and production configuration"
+    ],
+    "limits": [
+      "Existing missing inputs cannot be recovered, including most of the sampled tasks",
+      "New requests still depend on what upstream responses already retain; this change does not capture requests",
+      "Reference URLs may expire; preview failure leaves the saved URL available"
+    ],
+    "diff": {
+      "business_files": 19,
+      "insertions": 698,
+      "deletions": 23,
+      "full_base_files": 255,
+      "full_base_insertions": 25237,
+      "full_base_deletions": 571,
+      "fixed_rc52_files": 728,
+      "fixed_rc52_insertions": 32625,
+      "fixed_rc52_deletions": 88061
+    },
+    "merge_risk": "Low-medium local patch; conflicts at task API route/PAT map, dialog/media card and locales. Cumulative full upstream merge remains medium-high. Baselines/backport counts unchanged.",
+    "evidence": "/root/new-api-backups/task-inputs-20261211",
+    "screenshots": "/root/new-api-backups/task-inputs-ui-20261211"
   }
 }

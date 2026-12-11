@@ -2,6 +2,20 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## 管理员只读任务输入展示（2026-12-11，未部署）
+
+用户明确拒绝新增数据库存储，并将输入详情限定为管理员。本次采用已有数据只读展示，替代上一节待确认的输入快照方案。业务提交 `53f800582fe55c5f16324e315a8998529fd916ce` 已推送；[镜像工作流 48757283721](https://github.com/spacex-3/new-api-zpika/actions/runs/48757283721) 记录时运行中，候选 `sha-53f8005` 未核实发布。ARM 未拉镜像、重启或写配置；只读核对仍运行 `sha-e60db5c`。
+
+管理员打开详情后按需请求 `/api/task/:task_id/inputs`，后端复用管理员鉴权并限制控制台会话，普通用户及 PAT 均拒绝；只白名单投影现有 `properties.input`、`data.prompt` 和明确的参考素材字段，不返回 private_data、完整上游响应或将输出制品误认为参考素材。提示词可复制，URL 可复制/打开，点击预览后复用 TaskArtifactCard 展示图片/视频。媒体卡片仅增加可选下载 URL，旧制品签名链接行为保持。复用 Dialog、CopyButton、LoadingState、ErrorState；七种语言齐全。
+
+生产只读抽查最近 3,000 条任务：properties.input 非空为 0，data.prompt 非空为 1；所查顶层字段与 metadata 未发现参考 URL，主要是生成结果地址。这不是全历史扫描。故多数现有任务会显示“未记录”；新任务也仍取决于上游已返回并被原流程保存的内容，本次**没有采集/保存新请求**。URL 可能过期，预览失败可重试，仍能复制原链接。数据库表/字段/JSON 写入格式、现有任务数据、定价、同步请求、插件、提交/轮询/退款及生产配置均不改。
+
+验证：本机 `TEST_MYSQL_DSN=... TEST_POSTGRES_DSN=... GOWORK=off go test -count=1 -v ./controller -run 'TestRecordedTaskInputs|TestTaskInputsRejects|TestTaskRequestModelDatabaseMatrix'`，SQLite 3.50.4 / MySQL 8.0.46 / PostgreSQL 15.20 真实实例通过，包含查看前后整条任务相等、参数绑定、缺失/重复任务 ID、输出 URL 排除及超长输入。`go test -count=1 -p 2 ./controller ./middleware ./router`、管理员会话专项（含具 log:read 的 PAT 被拒）、CGO_ENABLED=0 根模块构建通过。Bun 1.4.4 类型检查、scoped oxlint/oxfmt、i18n:sync、生产构建及任务日志 26 文件/467 项测试通过。安全参考 ASVS 5.0.0 V8.2.1/8.2.2/8.2.3 与 OWASP Authorization/Authentication/Session Management Cheat Sheets，仅验证本次权限边界，不代表全站认证。
+
+实际组件 Chromium 演示截图位于 `/root/new-api-backups/task-inputs-ui-20261211/`，使用模拟任务和既有测试图片，不含客户内容；验证图片真实加载、提示词和 URL 展示。视频控件/失败重试由组件测试覆盖，未完成真实视频播放验收。其他证据 `/root/new-api-backups/task-inputs-20261211/`。未发起新的收费生成。
+
+本次业务/测试/翻译/CI 19 文件 +698/-23；相对完整基线累计 255 文件 +25,237/-571，相对固定 rc.52 累计 728 文件 +32,625/-88,061（按业务 SHA，不含本节台账）。完整基线 `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`、固定比较 `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`、14 项回移/49 项未集成不变。本次同步风险低至中，冲突点为任务路由/PAT 映射、详情/媒体卡片与翻译；累计完整合并仍中高。以后部署按既定备份与固定镜像回滚流程，无本次数据迁移或数据库恢复要求。
+
 ## 任务最终扣费展示（2026-12-11，输入快照待确认，未部署）
 
 业务提交 `7f7db91be674875086c20acec3042eeded8b0ac2` 已推送。管理员与客户任务列表、手机卡片和详情统一显示“最终扣费”；未完成显示“待结算”，终态读取任务当前保存的 quota，失败且尚有扣费的记录不会伪装成零。复用现有金额/币种格式及 Dialog，新增 TaskCharge 仅集中任务状态展示；七种语言已补齐。该金额不是新增账务对账结果，异常退款/补扣回写失败需结合使用日志核实。
