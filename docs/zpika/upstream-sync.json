@@ -8,9 +8,9 @@
     "commit": "04dfcbb7128982d78b63a2ecb15f6d20c7305f44",
     "tag": "v1.0.0-rc.52"
   },
-  "release_commit": "53f800582fe55c5f16324e315a8998529fd916ce",
-  "image": "ghcr.io/spacex-3/new-api-zpika:sha-53f8005",
-  "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48757283721",
+  "release_commit": "e80b17e6952b5445788e5e2026a9fb0cdb7beaf5",
+  "image": "ghcr.io/spacex-3/new-api-zpika:sha-e80b17e",
+  "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48921821427",
   "backports": [
     {
       "upstream_commit": "4407b8470f4a7e286247da2b59e674639d158dec",
@@ -366,172 +366,281 @@
   },
   "deployment": {
     "status": "deployed_verified_awaiting_user_confirmation",
-    "deployed_at": "2026-12-11T16:07:34.045690+00:00",
-    "cutover_started_at": "2026-12-11T16:06:53.355639+00:00",
-    "verified_at": "2026-12-11T16:10:50.268103+00:00",
+    "deployed_at": "2026-12-12T03:17:43.594618+00:00",
+    "cutover_started_at": "2026-12-12T03:17:12.873184+00:00",
+    "verified_at": "2026-12-12T03:24:48.613036+00:00",
     "platform": "linux/arm64",
     "compose_project_path": "/root/newapi-vip",
     "service": "new-api-vip",
-    "previous_release": "e60db5cd56a9e298505edd41933d87168ee89eae",
-    "release_commit": "53f800582fe55c5f16324e315a8998529fd916ce",
-    "image": "ghcr.io/spacex-3/new-api-zpika:sha-53f8005",
-    "image_id": "sha256:29c66415ce449f090eb82a0def19c10e8f0b5a5bdf0070a34fa55ed73eb6db0c",
-    "manifest_index_digest": "sha256:b3b35f9affbb96e3eeaf30869adeca21bd6e7c6e19361303a62ca0caecfa786e",
-    "arm64_manifest_digest": "sha256:1c3ee710fa9e6d8271c66754162a11badf8edcc8139523c1c5098e59e255303f",
+    "previous_release": "53f800582fe55c5f16324e315a8998529fd916ce",
+    "release_commit": "e80b17e6952b5445788e5e2026a9fb0cdb7beaf5",
+    "image": "ghcr.io/spacex-3/new-api-zpika:sha-e80b17e",
+    "image_id": "sha256:5e06b1283566a9d80d70164f9560c0646b541ea467e8cf12cebe6cf7e2008302",
+    "manifest_index_digest": "sha256:e586c97b4bbcffc76bc47f93df8a72585f46aa48038208e7313fd410c7076b4f",
+    "arm64_manifest_digest": "sha256:c4538223bb7ed904b3eaa9445cc3843f6719ee16928b4fae02c5bca6bd56247c",
     "backup": {
-      "location": "/root/newapi-vip/backups/release-20261212-53f8005",
-      "database_archive_bytes": 125361006,
-      "database_archive_sha256": "086153cac8fd0a5f72cb00f2309cc3171dea192cd16db170b3553f2c82677e96",
+      "location": "/root/newapi-vip/backups/release-20261212-e80b17e",
+      "database_archive_bytes": 125549792,
+      "database_archive_sha256": "e50f8e9159664fc09fdf5bef647cf9057ae5297217dff6d9410fc65a68d4cc35",
       "archive_toc_verified": true,
       "compose_backed_up": true,
-      "rollback_image_pinned": true,
-      "rollback_comment_present": true,
       "off_host_database_copy_complete": false,
       "off_host_config_and_evidence_copy": true
     },
-    "rollback_image": "ghcr.io/spacex-3/new-api-zpika:rollback-20261211-160349-e60db5c-arm64",
+    "rollback_image": "ghcr.io/spacex-3/new-api-zpika:rollback-20261212-025455-53f8005-arm64",
     "rollback_steps": [
-      "In docker-compose.yml activate the adjacent commented local rollback image and comment the new image.",
-      "In /root/newapi-vip run docker compose up -d --no-build --no-deps --timeout 130 new-api-vip.",
-      "Verify health, plugin readiness and ordinary traffic. Routine image rollback does not require restoring the database."
+      "Activate adjacent old image comment in Compose; comment new image.",
+      "docker compose up -d --no-build --no-deps --timeout 130 new-api-vip",
+      "Verify health and business; no database restore required. Old image does not clean retained input files."
     ],
     "plugin_overrides": [
       {
+        "enabled": true,
+        "active": true,
+        "source_hash": "cc923ae62d8425f3a14e3b0bf672b4d4e2734535a595bfde7fd17f2cafb13247",
+        "runtime_status": "registered",
+        "key": "alibaba",
+        "version": "1.5.0"
+      },
+      {
+        "enabled": false,
+        "active": true,
+        "source_hash": "60be57a64a3bd7e59480ae735d180f3dbb0addeb535d5cba1268804f0c3da53c",
+        "runtime_status": "disabled",
+        "key": "az",
+        "version": "1.1.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "cc594ec654d837fb7d11c349051e960fe870ab80d8494a4033262f20814f74ec",
+        "runtime_status": "registered",
         "key": "cangyuan",
-        "version": "1.1.6",
-        "enabled": true,
-        "source_hash": "cc594ec654d837fb7d11c349051e960fe870ab80d8494a4033262f20814f74ec"
+        "version": "1.1.6"
       },
       {
+        "enabled": false,
+        "active": true,
+        "source_hash": "307928ee0b10ed3e7b0bd7e059b2aa857a375b4ba12b3a148bb86fc94f69b382",
+        "runtime_status": "disabled_fallback",
+        "key": "cangyuan-seedance",
+        "version": "1.0.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "19eaef9932cebbf4bb0068ef84a154d55d23c90d2cb5bdabf134ba83bce7b338",
+        "runtime_status": "registered",
         "key": "doubao",
-        "version": "1.4.3",
-        "enabled": true,
-        "source_hash": "19eaef9932cebbf4bb0068ef84a154d55d23c90d2cb5bdabf134ba83bce7b338"
+        "version": "1.4.3"
       },
       {
+        "enabled": true,
+        "active": true,
+        "source_hash": "deb68290adbda09cf98314260df661439e35d8bd912ec42cd475dab714d00179",
+        "runtime_status": "registered",
+        "key": "google",
+        "version": "1.2.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "f5fed7c4c76d8f8d1a03da22f8a87fa61a28fdba577b613c045ec48e6d48b7d9",
+        "runtime_status": "registered",
+        "key": "hailuo",
+        "version": "1.4.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "ca30e406dcfeea7af6d3cb3e17b9ee7fb1b6d24164ab657489435902d5909682",
+        "runtime_status": "registered",
+        "key": "jimeng",
+        "version": "1.2.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "f4b949679dba31e287d2b21d4b3b4c09980c9bb744da9ede5153f1801cf84240",
+        "runtime_status": "registered",
+        "key": "kling",
+        "version": "1.2.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "959dfd1d1645f340f8906a50beaa8dd1fcad7328746d9379bed422b171e4041f",
+        "runtime_status": "registered",
         "key": "maitoken",
-        "version": "1.1.5",
-        "enabled": true,
-        "source_hash": "959dfd1d1645f340f8906a50beaa8dd1fcad7328746d9379bed422b171e4041f"
+        "version": "1.1.5"
       },
       {
+        "enabled": true,
+        "active": true,
+        "source_hash": "6b629af3c5ffe8e2097d17829940a52adc40f6f9a1f9c8135e96c416d17837ce",
+        "runtime_status": "registered",
         "key": "maitoken-image",
-        "version": "1.1.0",
-        "enabled": true,
-        "source_hash": "6b629af3c5ffe8e2097d17829940a52adc40f6f9a1f9c8135e96c416d17837ce"
+        "version": "1.1.0"
       },
       {
+        "enabled": true,
+        "active": true,
+        "source_hash": "dc504027a0a53d8c37be04d93cf5a6ccfef1702c0edd9fe5408212e6911dad23",
+        "runtime_status": "registered",
         "key": "maitoken-sdj",
-        "version": "1.0.1",
-        "enabled": true,
-        "source_hash": "dc504027a0a53d8c37be04d93cf5a6ccfef1702c0edd9fe5408212e6911dad23"
+        "version": "1.0.1"
       },
       {
+        "enabled": true,
+        "active": true,
+        "source_hash": "afc5c42f897e588e634f33e27269dadb5860d0c0e16679dfa38eca522a06a951",
+        "runtime_status": "registered",
         "key": "seedance-select",
-        "version": "1.0.0",
-        "enabled": true,
-        "source_hash": "afc5c42f897e588e634f33e27269dadb5860d0c0e16679dfa38eca522a06a951"
+        "version": "1.0.0"
       },
       {
+        "enabled": true,
+        "active": true,
+        "source_hash": "0ffd66fdf389c7eff407dede145da9409b185c248e89e93e686c97ac3ba15c4e",
+        "runtime_status": "registered",
+        "key": "sora",
+        "version": "1.1.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "9331f6f5ad8da899eea3b843f049af8615588d33b1fb464671f7e30b0b76b242",
+        "runtime_status": "registered",
         "key": "sourcesdata",
-        "version": "1.0.0",
-        "enabled": true,
-        "source_hash": "9331f6f5ad8da899eea3b843f049af8615588d33b1fb464671f7e30b0b76b242"
+        "version": "1.0.0"
       },
       {
-        "key": "zexi-image",
-        "version": "1.0.2",
         "enabled": true,
-        "source_hash": "fbacf164bd4f861306d819279bc036d7b41d8cdff6a75af4b3c835d65119be3c"
+        "active": true,
+        "source_hash": "a4679364a8a8f119ab993ae5064b727d9e0af91e4075f6d0bb32d9297ef5285a",
+        "runtime_status": "registered",
+        "key": "sunoapi",
+        "version": "1.1.0"
+      },
+      {
+        "enabled": false,
+        "active": true,
+        "source_hash": "fe1fd1bab74ce10c177e9539eaec0d62579637f698840da210c9f6737a92633a",
+        "runtime_status": "disabled_fallback",
+        "key": "ter",
+        "version": "1.0.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "e4e6813db6c5d77fe8f41eee5607b668deb20c6f1d70f3d710ac74260e5f80b7",
+        "runtime_status": "registered",
+        "key": "vertex-ai",
+        "version": "1.3.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "102d2d8e8013870f06fd437bc5d6fb7552840344539c465254fbe90496773919",
+        "runtime_status": "registered",
+        "key": "vidu",
+        "version": "1.2.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "74aa8a13b63f6a9130372bcd6b26aa3cf20e2b01019973315d454666ed915ce4",
+        "runtime_status": "registered",
+        "key": "xai",
+        "version": "1.2.0"
+      },
+      {
+        "enabled": false,
+        "active": true,
+        "source_hash": "1018f2ebe438a29b2f8d4405804e08afb58b6478126f6492d93b4b592d36cb55",
+        "runtime_status": "disabled_fallback",
+        "key": "zerofall",
+        "version": "1.0.0"
+      },
+      {
+        "enabled": true,
+        "active": true,
+        "source_hash": "fbacf164bd4f861306d819279bc036d7b41d8cdff6a75af4b3c835d65119be3c",
+        "runtime_status": "registered",
+        "key": "zexi-image",
+        "version": "1.0.2"
       }
     ],
-    "disabled_plugin_keys": [
-      "az",
-      "cangyuan-seedance",
-      "ter",
-      "zerofall"
-    ],
     "verification": {
-      "container_health": "healthy",
-      "restart_count": 0,
-      "log_audit": {
-        "verified_at": "2026-12-11T16:10:50.268103+00:00",
-        "image": "ghcr.io/spacex-3/new-api-zpika:sha-53f8005",
+      "audit": {
+        "verified_at": "2026-12-12T03:24:48.613036+00:00",
+        "image": "ghcr.io/spacex-3/new-api-zpika:sha-e80b17e",
         "health": "healthy",
         "restarts": 0,
         "config_equal": true,
         "other_containers_equal": true,
-        "log_lines": 334,
+        "log_lines": 674,
         "panic_fatal": 0,
         "plugin_failure": 0,
         "error_lines": 0,
         "no_channel": 0,
-        "new_tasks": [],
-        "unfinished_tasks": 0
-      },
-      "unfinished_tasks_before_cutover": 0,
-      "active_connections_before_cutover": 0,
-      "other_running_containers_unchanged": true,
-      "plugin_records_unchanged": true,
-      "site_options_unchanged": true,
-      "channel_configuration_unchanged": true,
-      "model_metadata_unchanged": true,
-      "schema_column_fingerprint_unchanged": true,
-      "enabled_plugins": 18,
-      "plugin_records": 22,
-      "channel_count": 76,
-      "model_metadata_count": 37,
-      "pricing_count": 79,
-      "admin_identity_http": 200,
-      "login_page_http": 200,
-      "password_login_tested": false,
-      "sync_smoke": {
-        "before": {
-          "http": 200,
-          "model": "gpt-5.6-luna",
-          "elapsed_seconds": 5.0,
-          "has_choices": true,
-          "usage": {
-            "prompt_tokens": 10,
-            "completion_tokens": 5,
-            "total_tokens": 15
-          },
-          "tested_at": 1797005077
-        },
-        "after": {
-          "http": 200,
-          "model": "gpt-5.6-luna",
-          "elapsed_seconds": 1.02,
-          "has_choices": true,
-          "usage": {
-            "prompt_tokens": 10,
-            "completion_tokens": 5,
-            "total_tokens": 15
-          },
-          "tested_at": 1797005283
-        },
-        "billing": [
+        "new_tasks": [
           {
-            "phase": "before",
-            "model_name": "gpt-5.6-luna",
-            "prompt_tokens": 10,
-            "completion_tokens": 5,
-            "quota": 12,
-            "created_at": 1797005077
-          },
-          {
-            "phase": "after",
-            "model_name": "gpt-5.6-luna",
-            "prompt_tokens": 10,
-            "completion_tokens": 5,
-            "quota": 12,
-            "created_at": 1797005283
+            "platform": "maitoken-sdj",
+            "status": "SUCCESS",
+            "count": 1
           }
         ],
-        "log_match": "Exact test user/token, +/-2 second completion window, model and token usage; one log per request. Response X-Request-Id differs from internal log request_id."
+        "unfinished_tasks": 0,
+        "input_directory_exists": true,
+        "input_directory_mode": "0o700",
+        "input_record_files": 1
       },
-      "historical_task_artifacts_read": true,
-      "media_checks": [
+      "api_summary": {
+        "status_ok": true,
+        "identity_ok": true,
+        "enabled_plugins": 18,
+        "models": 37,
+        "channels": 76,
+        "pricing_models": 80,
+        "log_read_ok": true,
+        "pages_http_200": true,
+        "historical_plugin_artifact_reads": 4,
+        "plugins_models_channels_prices_unchanged": true,
+        "pricing_field_differences": [
+          {
+            "model": "gemini-4-neon",
+            "fields": [
+              "pricing_version"
+            ]
+          },
+          {
+            "model": "gpt-image-2.5-sunburst-2k",
+            "fields": [
+              "pricing_version"
+            ]
+          }
+        ],
+        "effective_pricing_unchanged": true
+      },
+      "permissions": [
+        {
+          "http": 403,
+          "admin_pat_rejected": true,
+          "anonymous_http": 401
+        },
+        {
+          "http": 403,
+          "admin_pat_rejected": true,
+          "anonymous_http": 401
+        },
+        {
+          "http": 403,
+          "admin_pat_rejected": true,
+          "anonymous_http": 401
+        }
+      ],
+      "historical_media": [
         {
           "platform": "cangyuan",
           "type": "image",
@@ -559,40 +668,88 @@
           "bytes_sampled": 1024
         }
       ],
-      "task_inputs_permission_checks": [
+      "fresh_input_file": {
+        "status": "SUCCESS",
+        "quota": 3987377,
+        "prompt_matches": true,
+        "reference_url_matches": true,
+        "retention_days": 7,
+        "file_bytes": 474,
+        "file_mode": "0600",
+        "task_input_json_empty": true,
+        "platform": "maitoken-sdj"
+      },
+      "fresh_video_media": [
         {
-          "http": 403,
-          "admin_pat_rejected": true,
-          "anonymous_http": 401
-        },
-        {
-          "http": 403,
-          "admin_pat_rejected": true,
-          "anonymous_http": 401
-        },
-        {
-          "http": 403,
-          "admin_pat_rejected": true,
-          "anonymous_http": 401
+          "type": "video",
+          "http": 206,
+          "content_type": "video/mp4",
+          "bytes_sampled": 65536,
+          "mp4_header": true
         }
       ],
-      "task_quota_field_present": true,
-      "admin_session_input_preview_tested": false,
-      "new_paid_generation_tested": false,
+      "fresh_video_billing": {
+        "quota": 3987377,
+        "status": "SUCCESS",
+        "consume_rows": 1,
+        "consume_quota": 3987377
+      },
+      "sync_billing": [
+        {
+          "phase": "before",
+          "model_name": "gpt-5.6-luna",
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "quota": 12,
+          "created_at": 1797044142
+        },
+        {
+          "phase": "after",
+          "model_name": "gpt-5.6-luna",
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "quota": 12,
+          "created_at": 1797045502
+        }
+      ],
+      "admin_browser_session_tested": false,
+      "new_paid_image_tested": false,
+      "new_paid_video_tested": true,
       "live_failure_refund_tested": false,
-      "schema_changes_introduced": false
+      "schema_changes_introduced": false,
+      "sync_before": {
+        "http": 200,
+        "model": "gpt-5.6-luna",
+        "elapsed_seconds": 4.63,
+        "has_choices": true,
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        },
+        "tested_at": 1797044142
+      },
+      "sync_after": {
+        "http": 200,
+        "model": "gpt-5.6-luna",
+        "elapsed_seconds": 1.49,
+        "has_choices": true,
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 5,
+          "total_tokens": 15
+        },
+        "tested_at": 1797045502
+      }
     },
     "old_images_cleaned": false,
     "user_confirmed_normal": false,
     "notes": [
-      "Only the application was recreated using the verified GitHub arm64 image; no ARM build.",
-      "Cutover deferred until zero active connections and unfinished tasks; single-instance deployment does not guarantee zero downtime.",
-      "All 18 enabled plugins / 22 records preserved, including latest Cangyuan, MAI image and Zexi image uploads.",
-      "Effective prices unchanged; pricing_version is attached to the first unordered row and moved between models on restart (model/pricing.go).",
-      "Historical image and one video range downloads passed; two other old videos expired. No fresh paid image/video or refund test.",
-      "New input endpoint correctly rejects admin PAT (403) and anonymous (401); administrator browser-session input preview was not tested live. Missing historical inputs remain unavailable.",
-      "Verified full database archive stays on ARM; slow off-host database transfer was stopped incomplete. Compose, archive TOC, fingerprints and validation evidence were copied off host.",
-      "No customer/channel/price/plugin/schema migration or application source changes performed in this deployment."
+      "Initial pricing snapshot comparison failed before detailed differences were saved; two subsequent reads showed only existing pricing_version marker placement. Database price/options fingerprints and effective pricing comparison passed.",
+      "Only application replaced with verified GitHub image; no ARM build or other container changes.",
+      "Image test key exhausted: no quota/group/channel changes, no new paid image. Historical image access and local image preview/integration tests passed.",
+      "Fresh reference-image Seedance mini request verifies input capture and generated video. Administrator input API browser-session success tested locally, not with a live production browser login.",
+      "Database remains on ARM; off-host copy contains config and evidence only."
     ]
   },
   "build_status": "success",
@@ -668,7 +825,7 @@
     ],
     "deployment_record": "deployment (2026-12-08); historical validation/build notes remain as recorded"
   },
-  "manifest_index_digest": "sha256:b3b35f9affbb96e3eeaf30869adeca21bd6e7c6e19361303a62ca0caecfa786e",
+  "manifest_index_digest": "sha256:e586c97b4bbcffc76bc47f93df8a72585f46aa48038208e7313fd410c7076b4f",
   "published_platforms": [
     "linux/amd64",
     "linux/arm64"
@@ -1603,6 +1760,237 @@
         "Database archive is verified on ARM; only configuration and verification evidence were copied off host.",
         "Pricing, plugins, model metadata, channel configuration, options and schema fingerprints match. Latest uploaded Cangyuan 1.1.5 and Seedance select 1.0.0 remain active."
       ]
+    },
+    {
+      "status": "deployed_verified_awaiting_user_confirmation",
+      "deployed_at": "2026-12-11T16:07:34.045690+00:00",
+      "cutover_started_at": "2026-12-11T16:06:53.355639+00:00",
+      "verified_at": "2026-12-11T16:10:50.268103+00:00",
+      "platform": "linux/arm64",
+      "compose_project_path": "/root/newapi-vip",
+      "service": "new-api-vip",
+      "previous_release": "e60db5cd56a9e298505edd41933d87168ee89eae",
+      "release_commit": "53f800582fe55c5f16324e315a8998529fd916ce",
+      "image": "ghcr.io/spacex-3/new-api-zpika:sha-53f8005",
+      "image_id": "sha256:29c66415ce449f090eb82a0def19c10e8f0b5a5bdf0070a34fa55ed73eb6db0c",
+      "manifest_index_digest": "sha256:b3b35f9affbb96e3eeaf30869adeca21bd6e7c6e19361303a62ca0caecfa786e",
+      "arm64_manifest_digest": "sha256:1c3ee710fa9e6d8271c66754162a11badf8edcc8139523c1c5098e59e255303f",
+      "backup": {
+        "location": "/root/newapi-vip/backups/release-20261212-53f8005",
+        "database_archive_bytes": 125361006,
+        "database_archive_sha256": "086153cac8fd0a5f72cb00f2309cc3171dea192cd16db170b3553f2c82677e96",
+        "archive_toc_verified": true,
+        "compose_backed_up": true,
+        "rollback_image_pinned": true,
+        "rollback_comment_present": true,
+        "off_host_database_copy_complete": false,
+        "off_host_config_and_evidence_copy": true
+      },
+      "rollback_image": "ghcr.io/spacex-3/new-api-zpika:rollback-20261211-160349-e60db5c-arm64",
+      "rollback_steps": [
+        "In docker-compose.yml activate the adjacent commented local rollback image and comment the new image.",
+        "In /root/newapi-vip run docker compose up -d --no-build --no-deps --timeout 130 new-api-vip.",
+        "Verify health, plugin readiness and ordinary traffic. Routine image rollback does not require restoring the database."
+      ],
+      "plugin_overrides": [
+        {
+          "key": "cangyuan",
+          "version": "1.1.6",
+          "enabled": true,
+          "source_hash": "cc594ec654d837fb7d11c349051e960fe870ab80d8494a4033262f20814f74ec"
+        },
+        {
+          "key": "doubao",
+          "version": "1.4.3",
+          "enabled": true,
+          "source_hash": "19eaef9932cebbf4bb0068ef84a154d55d23c90d2cb5bdabf134ba83bce7b338"
+        },
+        {
+          "key": "maitoken",
+          "version": "1.1.5",
+          "enabled": true,
+          "source_hash": "959dfd1d1645f340f8906a50beaa8dd1fcad7328746d9379bed422b171e4041f"
+        },
+        {
+          "key": "maitoken-image",
+          "version": "1.1.0",
+          "enabled": true,
+          "source_hash": "6b629af3c5ffe8e2097d17829940a52adc40f6f9a1f9c8135e96c416d17837ce"
+        },
+        {
+          "key": "maitoken-sdj",
+          "version": "1.0.1",
+          "enabled": true,
+          "source_hash": "dc504027a0a53d8c37be04d93cf5a6ccfef1702c0edd9fe5408212e6911dad23"
+        },
+        {
+          "key": "seedance-select",
+          "version": "1.0.0",
+          "enabled": true,
+          "source_hash": "afc5c42f897e588e634f33e27269dadb5860d0c0e16679dfa38eca522a06a951"
+        },
+        {
+          "key": "sourcesdata",
+          "version": "1.0.0",
+          "enabled": true,
+          "source_hash": "9331f6f5ad8da899eea3b843f049af8615588d33b1fb464671f7e30b0b76b242"
+        },
+        {
+          "key": "zexi-image",
+          "version": "1.0.2",
+          "enabled": true,
+          "source_hash": "fbacf164bd4f861306d819279bc036d7b41d8cdff6a75af4b3c835d65119be3c"
+        }
+      ],
+      "disabled_plugin_keys": [
+        "az",
+        "cangyuan-seedance",
+        "ter",
+        "zerofall"
+      ],
+      "verification": {
+        "container_health": "healthy",
+        "restart_count": 0,
+        "log_audit": {
+          "verified_at": "2026-12-11T16:10:50.268103+00:00",
+          "image": "ghcr.io/spacex-3/new-api-zpika:sha-53f8005",
+          "health": "healthy",
+          "restarts": 0,
+          "config_equal": true,
+          "other_containers_equal": true,
+          "log_lines": 334,
+          "panic_fatal": 0,
+          "plugin_failure": 0,
+          "error_lines": 0,
+          "no_channel": 0,
+          "new_tasks": [],
+          "unfinished_tasks": 0
+        },
+        "unfinished_tasks_before_cutover": 0,
+        "active_connections_before_cutover": 0,
+        "other_running_containers_unchanged": true,
+        "plugin_records_unchanged": true,
+        "site_options_unchanged": true,
+        "channel_configuration_unchanged": true,
+        "model_metadata_unchanged": true,
+        "schema_column_fingerprint_unchanged": true,
+        "enabled_plugins": 18,
+        "plugin_records": 22,
+        "channel_count": 76,
+        "model_metadata_count": 37,
+        "pricing_count": 79,
+        "admin_identity_http": 200,
+        "login_page_http": 200,
+        "password_login_tested": false,
+        "sync_smoke": {
+          "before": {
+            "http": 200,
+            "model": "gpt-5.6-luna",
+            "elapsed_seconds": 5.0,
+            "has_choices": true,
+            "usage": {
+              "prompt_tokens": 10,
+              "completion_tokens": 5,
+              "total_tokens": 15
+            },
+            "tested_at": 1797005077
+          },
+          "after": {
+            "http": 200,
+            "model": "gpt-5.6-luna",
+            "elapsed_seconds": 1.02,
+            "has_choices": true,
+            "usage": {
+              "prompt_tokens": 10,
+              "completion_tokens": 5,
+              "total_tokens": 15
+            },
+            "tested_at": 1797005283
+          },
+          "billing": [
+            {
+              "phase": "before",
+              "model_name": "gpt-5.6-luna",
+              "prompt_tokens": 10,
+              "completion_tokens": 5,
+              "quota": 12,
+              "created_at": 1797005077
+            },
+            {
+              "phase": "after",
+              "model_name": "gpt-5.6-luna",
+              "prompt_tokens": 10,
+              "completion_tokens": 5,
+              "quota": 12,
+              "created_at": 1797005283
+            }
+          ],
+          "log_match": "Exact test user/token, +/-2 second completion window, model and token usage; one log per request. Response X-Request-Id differs from internal log request_id."
+        },
+        "historical_task_artifacts_read": true,
+        "media_checks": [
+          {
+            "platform": "cangyuan",
+            "type": "image",
+            "http": 206,
+            "content_type": "image/jpeg",
+            "bytes_sampled": 1024
+          },
+          {
+            "platform": "doubao",
+            "type": "video",
+            "http": 410,
+            "error_code": "artifact_expired"
+          },
+          {
+            "platform": "maitoken",
+            "type": "video",
+            "http": 410,
+            "error_code": "artifact_expired"
+          },
+          {
+            "platform": "maitoken-sdj",
+            "type": "video",
+            "http": 206,
+            "content_type": "video/mp4",
+            "bytes_sampled": 1024
+          }
+        ],
+        "task_inputs_permission_checks": [
+          {
+            "http": 403,
+            "admin_pat_rejected": true,
+            "anonymous_http": 401
+          },
+          {
+            "http": 403,
+            "admin_pat_rejected": true,
+            "anonymous_http": 401
+          },
+          {
+            "http": 403,
+            "admin_pat_rejected": true,
+            "anonymous_http": 401
+          }
+        ],
+        "task_quota_field_present": true,
+        "admin_session_input_preview_tested": false,
+        "new_paid_generation_tested": false,
+        "live_failure_refund_tested": false,
+        "schema_changes_introduced": false
+      },
+      "old_images_cleaned": false,
+      "user_confirmed_normal": false,
+      "notes": [
+        "Only the application was recreated using the verified GitHub arm64 image; no ARM build.",
+        "Cutover deferred until zero active connections and unfinished tasks; single-instance deployment does not guarantee zero downtime.",
+        "All 18 enabled plugins / 22 records preserved, including latest Cangyuan, MAI image and Zexi image uploads.",
+        "Effective prices unchanged; pricing_version is attached to the first unordered row and moved between models on restart (model/pricing.go).",
+        "Historical image and one video range downloads passed; two other old videos expired. No fresh paid image/video or refund test.",
+        "New input endpoint correctly rejects admin PAT (403) and anonymous (401); administrator browser-session input preview was not tested live. Missing historical inputs remain unavailable.",
+        "Verified full database archive stays on ARM; slow off-host database transfer was stopped incomplete. Compose, archive TOC, fingerprints and validation evidence were copied off host.",
+        "No customer/channel/price/plugin/schema migration or application source changes performed in this deployment."
+      ]
     }
   ],
   "deployment_updated_on": "2026-12-12",
@@ -1939,8 +2327,8 @@
     "release_commit": "e80b17e6952b5445788e5e2026a9fb0cdb7beaf5",
     "image": "ghcr.io/spacex-3/new-api-zpika:sha-e80b17e",
     "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48921821427",
-    "build_status": "in_progress",
-    "arm_deployed": false,
+    "build_status": "success",
+    "arm_deployed": true,
     "behavior": [
       "New task-plugin input snapshots stored in private local files; task SQL rows and persisted JSON formats unchanged",
       "Default /data/task-inputs in Docker, 7-day retention; startup and hourly cleanup; expired files not served",
@@ -1977,6 +2365,9 @@
       "fixed_rc52_deletions": 88061
     },
     "upstream_baseline_unchanged": true,
-    "merge_risk": "Low-to-medium: independent file module; two task submission hooks, startup hook and existing details/locale changes. Cumulative full-upstream merge remains medium/high."
+    "merge_risk": "Low-to-medium: independent file module; two task submission hooks, startup hook and existing details/locale changes. Cumulative full-upstream merge remains medium/high.",
+    "deployed_at": "2026-12-12T03:17:43.594618+00:00",
+    "manifest_index_digest": "sha256:e586c97b4bbcffc76bc47f93df8a72585f46aa48038208e7313fd410c7076b4f",
+    "arm64_manifest_digest": "sha256:c4538223bb7ed904b3eaa9445cc3843f6719ee16928b4fae02c5bca6bd56247c"
   }
 }
