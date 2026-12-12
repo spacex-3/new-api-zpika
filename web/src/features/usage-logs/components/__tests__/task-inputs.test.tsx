@@ -33,7 +33,7 @@ import { TaskDetailsDialog } from '../dialogs/task-details-dialog'
 
 const log = {
   task_id: 'task-input',
-  status: 'SUCCESS',
+  status: 'IN_PROGRESS',
   quota: 0,
   platform: 'video',
   action: 'GENERATE',
@@ -169,7 +169,86 @@ it('renders long prompts as text and does not navigate to unsafe reference schem
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
   expect(
     screen.getByText(
-      'Some saved input was omitted because it was too large or contained an unsupported URL.'
+      'Only text and web links are retained. Uploaded files, Base64 media and oversized input may be omitted.'
+    )
+  ).toBeVisible()
+})
+
+it('previews generated images and videos inside successful task details without fetching administrator inputs for customers', async () => {
+  const access = 'a'.repeat(43)
+  const base = `https://site.example/v1/tasks/task-input/artifacts`
+  const request = vi.spyOn(api, 'get').mockImplementation(async (url) => {
+    if (String(url).endsWith('/artifacts')) {
+      return {
+        data: {
+          success: true,
+          data: {
+            task_id: 'task-input',
+            artifacts: [
+              {
+                key: 'image-1',
+                type: 'image',
+                content_url: `${base}/image-1/content?access=${access}`,
+              },
+              {
+                key: 'video-1',
+                type: 'video',
+                content_url: `${base}/video-1/content?access=${access}`,
+              },
+            ],
+          },
+        },
+      }
+    }
+    throw new Error('Unexpected input request')
+  })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <TaskDetailsDialog
+        log={{ ...log, status: 'SUCCESS' }}
+        isAdmin={false}
+        isRoot={false}
+        open
+        onOpenChange={() => {}}
+      />
+    </QueryClientProvider>
+  )
+  expect(await screen.findByRole('img')).toHaveAttribute(
+    'src',
+    `${base}/image-1/content?access=${access}`
+  )
+  expect(document.querySelector('video')).toHaveAttribute(
+    'src',
+    `${base}/video-1/content?access=${access}`
+  )
+  expect(document.querySelector('video')).toHaveAttribute('controls')
+  expect(document.querySelector('video')).not.toHaveAttribute('autoplay')
+  expect(request).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('Recorded task inputs')).not.toBeInTheDocument()
+})
+it('explains the configured retention and omitted file uploads', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: {
+      success: true,
+      data: {
+        prompt: 'new prompt',
+        images: ['https://r2.example/reference.png'],
+        videos: [],
+        limited: true,
+        retention_days: 7,
+      },
+    },
+  })
+  renderDetails(true)
+  expect(
+    await screen.findByText(
+      'New task input records are kept for 7 days and then automatically deleted. Reference links may expire earlier.'
+    )
+  ).toBeVisible()
+  expect(
+    screen.getByText(
+      'Only text and web links are retained. Uploaded files, Base64 media and oversized input may be omitted.'
     )
   ).toBeVisible()
 })

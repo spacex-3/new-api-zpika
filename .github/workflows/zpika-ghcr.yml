@@ -85,7 +85,7 @@ jobs:
         # The external engines are used only by the explicit matrix above.
         run: |
           unset TEST_MYSQL_DSN TEST_POSTGRES_DSN
-          go test -count=1 -p 2 ./model ./service ./controller ./middleware ./relay ./relay/common ./relay/helper ./relay/channel/task/jsplugin ./relay/channel/openai ./relay/channel/gemini ./relay/channel/claude ./router ./pkg/perf_metrics ./plugins ./pkg/jsplugin ./setting/system_setting ./common
+          go test -count=1 -p 2 ./model ./service ./controller ./middleware ./relay ./relay/common ./relay/helper ./relay/channel/task/jsplugin ./relay/channel/openai ./relay/channel/gemini ./relay/channel/claude ./router ./pkg/perf_metrics ./pkg/taskinput ./plugins ./pkg/jsplugin ./setting/system_setting ./common
 
       - name: Verify AZ plugin and R2 worker
         run: |

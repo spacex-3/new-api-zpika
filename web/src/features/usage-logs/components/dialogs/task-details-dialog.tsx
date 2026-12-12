@@ -34,6 +34,7 @@ import {
 } from '../../lib/task-details'
 import type { TaskLog } from '../../types'
 import { PluginAuthorLink } from '../plugin-author-link'
+import { TaskDetailsArtifacts } from '../task-artifacts'
 import { TaskCharge } from '../task-charge'
 import { TaskInputs } from '../task-inputs'
 
@@ -185,6 +186,12 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
             />
           ) : null}
         </DetailSection>
+
+        {props.open ? (
+          <DetailSection label={t('Artifacts')}>
+            <TaskDetailsArtifacts log={props.log} />
+          </DetailSection>
+        ) : null}
 
         {props.isAdmin && props.open ? (
           <DetailSection label={t('Recorded task inputs')}>

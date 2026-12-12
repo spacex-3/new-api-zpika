@@ -115,14 +115,19 @@ export function TaskInputs(props: { taskId: string }) {
   return (
     <div className='min-w-0 space-y-3'>
       <p className='text-muted-foreground text-xs'>
-        {t(
-          'Only inputs already saved in this task are shown. Missing inputs cannot be recovered; reference links may expire.'
-        )}
+        {input?.retention_days
+          ? t(
+              'New task input records are kept for {{days}} days and then automatically deleted. Reference links may expire earlier.',
+              { days: input.retention_days }
+            )
+          : t(
+              'Only inputs already saved in this task are shown. Missing inputs cannot be recovered; reference links may expire.'
+            )}
       </p>
       {input?.limited ? (
         <p className='text-muted-foreground text-xs'>
           {t(
-            'Some saved input was omitted because it was too large or contained an unsupported URL.'
+            'Only text and web links are retained. Uploaded files, Base64 media and oversized input may be omitted.'
           )}
         </p>
       ) : null}

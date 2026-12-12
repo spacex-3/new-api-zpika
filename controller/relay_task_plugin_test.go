@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/pkg/taskinput"
 	"github.com/QuantumNous/new-api/relay"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/service"
@@ -742,4 +743,84 @@ func TestExecuteTaskSubmissionRefundsWhenFinalReserveFails(t *testing.T) {
 	assert.Equal(t, []string{"reserve", "refund"}, events)
 	assert.Equal(t, 1, billing.refunds)
 	assert.False(t, c.Writer.Written())
+}
+
+func TestTaskSubmissionInputFilesDoNotChangeBillingOrDatabase(t *testing.T) {
+	for _, mode := range []string{"native", "image-protocol", "multipart", "recording-failure", "insert-failure"} {
+		t.Run(mode, func(t *testing.T) {
+			events := []string{}
+			db := setupTaskSubmissionDatabase(t, mode != "insert-failure", &events)
+			previous, oldLog := taskInputStore, common.LogConsumeEnabled
+			store, err := taskinput.New(t.TempDir(), 7)
+			require.NoError(t, err)
+			taskInputStore = store
+			common.LogConsumeEnabled = false
+			t.Cleanup(func() { taskInputStore = previous; common.LogConsumeEnabled = oldLog; store.Close() })
+			if mode == "recording-failure" {
+				require.NoError(t, store.Close())
+			}
+			c := taskSubmissionTestContext()
+			body := map[string]any{"prompt": "edit the reference", "image": "https://r2.example/reference.png", "reference_video_url": "https://r2.example/reference.mp4", "api_key": "secret-canary"}
+			request := pluginruntime.RouteRequestContext{Body: map[string]any{"kind": "json", "value": body}}
+			if mode == "multipart" {
+				request.Body = map[string]any{"kind": "multipart", "fields": map[string][]string{"prompt": {"edit the reference"}, "image": {"https://r2.example/reference.png"}, "reference_video_url": {"https://r2.example/reference.mp4"}}}
+				request.Files = []map[string]any{{"ref": "request_file:image", "filename": "not-retained.png"}}
+			}
+			if mode == "image-protocol" {
+				c.Set(pluginruntime.ContextKeyProtocolRequest, pluginruntime.ProtocolRequestContext{RouteRequestContext: request})
+			} else {
+				c.Set(pluginruntime.ContextKeyRouteRequest, request)
+			}
+			billing := &taskSubmissionTestBilling{events: &events}
+			info := taskSubmissionRelayInfo(billing)
+			outcome, taskErr := executeTaskSubmissionWith(c, info, func(*gin.Context, *relaycommon.RelayInfo) (*relay.TaskSubmitResult, *dto.TaskError) {
+				// A mapping/adapter rewrite must not replace the captured client input.
+				c.Set(pluginruntime.ContextKeyRouteRequest, pluginruntime.RouteRequestContext{})
+				return &relay.TaskSubmitResult{UpstreamTaskID: "private", Platform: "plugin", TaskData: []byte(`{"output":"result"}`)}, nil
+			})
+			if mode == "insert-failure" {
+				require.NotNil(t, taskErr)
+				assert.Equal(t, 1, billing.refunds)
+				saved, err := store.Read(taskinput.Identity{ID: 1, UserID: 1, TaskID: "task_public"}, time.Now())
+				require.NoError(t, err)
+				assert.Nil(t, saved)
+				return
+			}
+			require.Nil(t, taskErr)
+			require.NotNil(t, outcome)
+			assert.Zero(t, billing.refunds)
+			assert.Equal(t, []string{"reserve", "insert", "settle"}, events)
+			var before, after model.Task
+			require.NoError(t, db.First(&before, outcome.Task.ID).Error)
+			assert.Empty(t, before.Properties.Input)
+			assert.JSONEq(t, `{"output":"result"}`, string(before.Data))
+			assert.NotContains(t, string(before.PrivateData.PluginState), "reference.png")
+			if mode == "recording-failure" {
+				return
+			}
+			ctx, rec := taskInputContext(common.RoleAdminUser, before.TaskID)
+			GetDashboardTaskInputs(ctx)
+			require.Equal(t, 200, rec.Code)
+			var response struct{ Data taskRecordedInputs }
+			require.NoError(t, common.Unmarshal(rec.Body.Bytes(), &response))
+			assert.Equal(t, "edit the reference", response.Data.Prompt)
+			assert.Equal(t, []string{"https://r2.example/reference.png"}, response.Data.Images)
+			assert.Equal(t, []string{"https://r2.example/reference.mp4"}, response.Data.Videos)
+			assert.Equal(t, 7, response.Data.RetentionDays)
+			assert.Equal(t, mode == "multipart", response.Data.Limited)
+			assert.NotContains(t, rec.Body.String(), "secret-canary")
+			assert.Equal(t, "private, no-store", rec.Header().Get("Cache-Control"))
+			require.NoError(t, db.First(&after, outcome.Task.ID).Error)
+			assert.Equal(t, before, after)
+			for _, role := range []int{common.RoleCommonUser, common.RoleAdminUser} {
+				denied, rr := taskInputContext(role, before.TaskID)
+				if role == common.RoleAdminUser {
+					denied.Set("token_id", 123)
+				}
+				GetDashboardTaskInputs(denied)
+				assert.Equal(t, 403, rr.Code)
+				assert.NotContains(t, rr.Body.String(), "reference.png")
+			}
+		})
+	}
 }

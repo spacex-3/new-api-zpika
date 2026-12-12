@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	pluginruntime "github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/pkg/taskinput"
 	"github.com/QuantumNous/new-api/relay"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/service"
@@ -81,6 +82,11 @@ func (b *nativeRouteBilling) Reserve(quota int) error {
 func (*nativeRouteBilling) ReserveBeforeSubmit(int) error { return nil }
 
 func TestKlingNativeRouteSubmitPollSettleAndQuery(t *testing.T) {
+	previousInputs := taskInputStore
+	inputStore, inputErr := taskinput.New(t.TempDir(), 7)
+	require.NoError(t, inputErr)
+	taskInputStore = inputStore
+	t.Cleanup(func() { taskInputStore = previousInputs; inputStore.Close() })
 	gin.SetMode(gin.TestMode)
 	service.InitHttpClient()
 
@@ -233,6 +239,12 @@ func TestKlingNativeRouteSubmitPollSettleAndQuery(t *testing.T) {
 	assert.Equal(t, "100%", persisted.Progress)
 	assert.Equal(t, 1, persisted.Quota)
 	assert.Equal(t, int32(1), queryCalls.Load())
+	savedInputs, inputErr := inputStore.Read(taskInputIdentity(&persisted), time.Now())
+	require.NoError(t, inputErr)
+	require.NotNil(t, savedInputs)
+	assert.Equal(t, "a lighthouse", savedInputs.Prompt, "real native preparation, submit, poll and settlement must retain the client prompt outside the task row")
+	assert.Empty(t, persisted.Properties.Input)
+
 	var settledUser model.User
 	require.NoError(t, database.First(&settledUser, 7).Error)
 	assert.Equal(t, 999_999, settledUser.Quota)

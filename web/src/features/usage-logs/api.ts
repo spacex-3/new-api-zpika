@@ -190,6 +190,7 @@ export interface TaskRecordedInputs {
   images: string[]
   videos: string[]
   limited: boolean
+  retention_days?: number
 }
 
 export async function getTaskInputs(taskId: string) {

@@ -6,12 +6,14 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/pkg/taskinput"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -274,6 +276,20 @@ func TestTaskRequestModelDatabaseMatrix(t *testing.T) {
 				GetDashboardTaskInputs(ctx)
 				assert.Equal(t, 404, recorder.Code)
 			}
+			previousStore := taskInputStore
+			files, err := taskinput.New(t.TempDir(), 7)
+			require.NoError(t, err)
+			taskInputStore = files
+			t.Cleanup(func() { taskInputStore = previousStore; files.Close() })
+			require.NoError(t, files.Save(taskInputIdentity(&saved), taskinput.Extract(map[string]any{"prompt": "file prompt", "image": "https://r2.example/ref.png"}, false), time.Now()))
+			ctx, recorder = taskInputContext(common.RoleAdminUser, saved.TaskID)
+			GetDashboardTaskInputs(ctx)
+			require.Equal(t, 200, recorder.Code)
+			require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+			assert.Equal(t, "file prompt", response.Data.Prompt)
+			assert.Equal(t, []string{"https://r2.example/ref.png"}, response.Data.Images)
+			require.NoError(t, db.First(&after, saved.ID).Error)
+			assert.Equal(t, before, after)
 			// Ambiguous historical IDs fail closed instead of returning another row.
 			saved.ID = 0
 			require.NoError(t, db.Create(&saved).Error)

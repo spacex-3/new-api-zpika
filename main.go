@@ -111,6 +111,9 @@ func main() {
 	// endpoint inference can read cached route settings on first request.
 	model.GetPricing()
 
+	stopTaskInputRetention := controller.StartTaskInputRetention()
+	defer stopTaskInputRetention()
+
 	service.InitUserMail()
 
 	// 热更新配置

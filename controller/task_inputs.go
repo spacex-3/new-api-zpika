@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
@@ -15,10 +16,11 @@ import (
 // This read-only projection deliberately excludes private_data and output URLs.
 // It never records requests or fetches upstream resources to reconstruct inputs.
 type taskRecordedInputs struct {
-	Prompt  string   `json:"prompt"`
-	Images  []string `json:"images"`
-	Videos  []string `json:"videos"`
-	Limited bool     `json:"limited"`
+	Prompt        string   `json:"prompt"`
+	Images        []string `json:"images"`
+	Videos        []string `json:"videos"`
+	Limited       bool     `json:"limited"`
+	RetentionDays int      `json:"retention_days,omitempty"`
 }
 
 func GetDashboardTaskInputs(c *gin.Context) {
@@ -36,7 +38,19 @@ func GetDashboardTaskInputs(c *gin.Context) {
 		common.ApiErrorStatus(c, http.StatusNotFound, common.NewMessage("Task not found"))
 		return
 	}
-	common.ApiSuccess(c, recordedTaskInputs(task))
+	input := recordedTaskInputs(task)
+	if taskInputStore != nil {
+		input.RetentionDays = taskInputStore.Days
+		saved, readErr := taskInputStore.Read(taskInputIdentity(task), time.Now())
+		if readErr != nil {
+			common.ApiErrorStatus(c, http.StatusInternalServerError, common.NewMessage("Failed to load task inputs"))
+			return
+		}
+		if saved != nil {
+			input.Prompt, input.Images, input.Videos, input.Limited = saved.Prompt, saved.Images, saved.Videos, saved.Limited
+		}
+	}
+	common.ApiSuccess(c, input)
 }
 
 func recordedTaskInputs(task *model.Task) taskRecordedInputs {

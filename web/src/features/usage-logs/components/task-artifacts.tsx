@@ -404,6 +404,30 @@ function LegacyTaskArtifacts(props: { legacyContentUrl?: string }) {
   return <EmptyTaskArtifacts />
 }
 
+// Reuse the same fetch, media, retry and download behavior inside task details.
+export function TaskDetailsArtifacts(props: { log: TaskLog }) {
+  const { t } = useTranslation()
+  if (props.log.result_discarded) {
+    return (
+      <p className='text-muted-foreground text-xs'>
+        {t(
+          'The result was returned in the API response and was not saved as an artifact'
+        )}
+      </p>
+    )
+  }
+  if (!shouldLoadTaskArtifacts(props.log, true)) return <EmptyTaskArtifacts />
+  return (
+    <TaskArtifacts
+      taskId={props.log.task_id}
+      enabled
+      emptyContent={(legacyContentUrl) => (
+        <LegacyTaskArtifacts legacyContentUrl={legacyContentUrl} />
+      )}
+    />
+  )
+}
+
 export function TaskArtifactsCell(props: { log: TaskLog }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
