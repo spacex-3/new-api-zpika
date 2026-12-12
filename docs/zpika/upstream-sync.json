@@ -1933,5 +1933,50 @@
     "screenshots": "/root/new-api-backups/task-inputs-ui-20261211",
     "deployed_in_release": "53f800582fe55c5f16324e315a8998529fd916ce",
     "deployed_at": "2026-12-11T16:07:34.045690+00:00"
+  },
+  "task_input_files_20261212": {
+    "date": "2026-12-12",
+    "release_commit": "e80b17e6952b5445788e5e2026a9fb0cdb7beaf5",
+    "image": "ghcr.io/spacex-3/new-api-zpika:sha-e80b17e",
+    "build_run": "https://github.com/spacex-3/new-api-zpika/actions/runs/48921821427",
+    "build_status": "in_progress",
+    "arm_deployed": false,
+    "behavior": [
+      "New task-plugin input snapshots stored in private local files; task SQL rows and persisted JSON formats unchanged",
+      "Default /data/task-inputs in Docker, 7-day retention; startup and hourly cleanup; expired files not served",
+      "TASK_INPUT_DIR configures directory; TASK_INPUT_RETENTION_DAYS 1-30, 0 disables collection/reads but continues expired-file cleanup",
+      "Whitelist client prompt and HTTP(S) image/video reference URLs; no credentials, full body, Base64 bytes or uploaded file content",
+      "R2 links recorded when already present in client input; this change does not upload Base64 references to R2",
+      "Inputs remain administrator-session only; task details embed existing artifact image/video previews for authorized task viewers"
+    ],
+    "limits": [
+      "Prompt at most 8192 UTF-8 bytes; each URL at most 2048 bytes, 16 per media kind and 12 KiB aggregate; file at most 128 KiB",
+      "Input file write failure logs a generic warning but never changes task submission, billing or refunds",
+      "Old missing inputs cannot be reconstructed; no input snapshot for requests that never create a task row",
+      "Local files must use a persistent volume; multi-node deployments need a shared private directory",
+      "Deleting input records does not delete R2 reference objects or generated artifacts; their lifecycle stays separate"
+    ],
+    "validation": [
+      "Input extraction/files/expiry/path traversal/symlink/row ownership and race checks passed",
+      "Controller integration: native and image protocol inputs, multipart omission, insert failure and file failure; read never mutates task row",
+      "Real Kling native submission, polling and settlement retains prompt outside SQL",
+      "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20: task query/input read + immediate settlement database fixtures passed",
+      "Backend controller/middleware/router/relay/service/OpenAI/Gemini/Claude/task-plugin regressions passed; CGO_ENABLED=0 root build passed",
+      "Bun1.4.4 typecheck; scoped lint/format, seven-locale sync and frontend production build passed; 26 usage-log test files/469 tests passed",
+      "Browser desktop/mobile mocked APIs: real image decode and generated WebM playback, no page errors or horizontal overflow"
+    ],
+    "diff": {
+      "files": 25,
+      "insertions": 895,
+      "deletions": 12,
+      "full_base_files": 261,
+      "full_base_insertions": 26452,
+      "full_base_deletions": 571,
+      "fixed_rc52_files": 732,
+      "fixed_rc52_insertions": 33840,
+      "fixed_rc52_deletions": 88061
+    },
+    "upstream_baseline_unchanged": true,
+    "merge_risk": "Low-to-medium: independent file module; two task submission hooks, startup hook and existing details/locale changes. Cumulative full-upstream merge remains medium/high."
   }
 }

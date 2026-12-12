@@ -2,6 +2,19 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## 新任务输入文件留存与详情制品预览（2026-12-12）
+
+业务提交 `e80b17e6952b5445788e5e2026a9fb0cdb7beaf5` 已推送，[镜像工作流 48921821427](https://github.com/spacex-3/new-api-zpika/actions/runs/48921821427) 构建中；候选 `sha-e80b17e`，此记录写入时 ARM 尚未切换。此前 `53f8005` 仅展示已有输入，不能保证新任务有记录；本次补齐提交时留存。
+
+- 复用任务插件已经解析的客户端输入，在任务落库后另存独立 JSON 文件，不新增或修改数据库字段/JSON。默认容器 `/data/task-inputs`（现有持久化卷内），目录0700、文件0600；文件名哈希绑定任务行ID/用户ID/公开任务ID/提交时间，拒绝身份不匹配和符号链接读取。文件写入失败只记录无敏感内容的警告，不改变任务/计费/退款流程。
+- 默认保留7天，启动及每小时清理；到期即停止读取，物理删除最迟等到下一轮清理。`TASK_INPUT_DIR` 可配置路径，`TASK_INPUT_RETENTION_DAYS` 为1–30，0关闭新增留存/读取但继续清理已到期文件。清理仅作用本目录合法命名的普通文件及遗留临时文件，不删除数据库、日志、R2或生成制品。多节点必须使用共享私有目录；镜像回滚无需恢复数据库，旧镜像停止新功能和清理，文件需继续按保留策略管理。
+- 仅保留提示词和已存在的HTTP(S)参考图/视频URL；不存请求头、密钥、整包请求、Base64或上传文件本体。prompt最多8192字节、每URL2048字节、每种媒体16条、URL合计12KiB、单文件128KiB硬上限；超限/文件输入有提示。已有R2输入链接可直接保存，但本次未增加Base64上传R2或事后从外部代理查找映射。旧缺失输入不可补回，未创建任务的失败请求没有对应记录。
+- 输入仍仅管理员控制台会话可见；任务详情复用现有 TaskArtifacts / TaskArtifactCard 加载图片/视频预览，任务所有者仍遵循原制品权限，不暴露管理员输入。图片懒加载，视频metadata预加载、不自动播放；参考素材点击后才预览。复用原Dialog、复制、错误/重试、下载，无新组件依赖。
+
+实际验证：`go test -count=1 -p 2 ./pkg/taskinput ./controller ./middleware ./router ./relay ./service ./relay/channel/openai ./relay/channel/gemini ./relay/channel/claude ./relay/channel/task/jsplugin`通过；独立文件模块`-race`通过；补充真实Kling提交→轮询→结算后读回输入、native/image/multipart输入、落库失败退款与文件写入失败不影响结算。`TestTaskRequestModelDatabaseMatrix`和`TestImmediateTaskSettlementDatabase`分别实测SQLite3.50.4/MySQL8.0.46/PostgreSQL15.20通过，查看前后任务行一致。CGO_ENABLED=0根构建通过。Bun1.4.4类型、scoped lint/format、i18n同步和生产构建通过；日志26文件/469测试通过（新增两项UI测试先验证旧代码失败，再修改通过）。Chromium中文桌面/390px手机演示用模拟API：图片真实解码、生成的WebM实际播放，零页面异常/横向溢出；不是生产生成验收。证据 `/root/new-api-backups/task-input-files-20261212/`。
+
+本次25文件 +895/-12；相对完整基线累计261文件 +26,452/-571，相对固定rc.52累计732文件 +33,840/-88,061（按业务SHA）。完整基线`bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`、固定比较`04dfcbb7128982d78b63a2ecb15f6d20c7305f44`、14项回移/49项未集成不变。本次后续同步风险低至中，冲突点集中controller/relay.go两个调用点、启动入口、输入详情/媒体组件和翻译；累计完整合并仍中高。
+
 ## ARM 发布记录：2026-12-12（当前运行版本）
 
 北京时间 **00:07:34** 已将 `/root/newapi-vip` 的 `new-api-vip` 从 `sha-e60db5c` 升至 **`ghcr.io/spacex-3/new-api-zpika:sha-53f8005`**，业务 revision `53f800582fe55c5f16324e315a8998529fd916ce`。[GitHub 工作流 48757283721](https://github.com/spacex-3/new-api-zpika/actions/runs/48757283721) 全部成功，拉取后再次核对 ARM64 和完整 revision/digest；index `sha256:b3b35f9affbb96e3eeaf30869adeca21bd6e7c6e19361303a62ca0caecfa786e`，arm64 manifest `sha256:1c3ee710fa9e6d8271c66754162a11badf8edcc8139523c1c5098e59e255303f`。本节与 JSON 顶层 deployment/release 为当前状态，下文“未部署”“构建中”等为历史记录。本次仅部署已发布业务代码并更新台账。
