@@ -51,8 +51,8 @@ func GetTask(c *gin.Context) {
 	if createdAt == 0 {
 		createdAt = task.SubmitTime
 	}
-	failReason := task.FailReason
-	if task.Status == model.TaskStatusSuccess && taskFailReasonIsLegacyResultURL(task.FailReason) {
+	failReason := task.PublicFailReason()
+	if task.Status == model.TaskStatusSuccess && task.HasLegacyResultURL() {
 		failReason = ""
 	} else if task.Status == model.TaskStatusFailure {
 		failReason, _ = service.PublicTaskFailureReason(task.FailReason, i18n.StatedLang(c))
@@ -508,7 +508,7 @@ func tasksToDto(tasks []*model.Task, fillUser bool, viewerRole int, language ...
 		item.ResultDiscarded = task.PrivateData.ResultDiscarded
 		if task.Status == model.TaskStatusSuccess {
 			item.ResultURL = ""
-			if taskFailReasonIsLegacyResultURL(task.FailReason) {
+			if task.HasLegacyResultURL() {
 				item.FailReason = ""
 			}
 		}
@@ -564,11 +564,4 @@ func tasksToDto(tasks []*model.Task, fillUser bool, viewerRole int, language ...
 		result[i] = item
 	}
 	return result
-}
-
-func taskFailReasonIsLegacyResultURL(value string) bool {
-	value = strings.TrimSpace(value)
-	return len(value) >= len("https://") && strings.EqualFold(value[:len("https://")], "https://") ||
-		len(value) >= len("http://") && strings.EqualFold(value[:len("http://")], "http://") ||
-		len(value) >= len("data:") && strings.EqualFold(value[:len("data:")], "data:")
 }

@@ -1296,7 +1296,7 @@ func respondPluginProtocolError(c *gin.Context, status int, code, message string
 	}
 	c.JSON(status, gin.H{
 		"error": gin.H{
-			"message": message,
+			"message": common.PublicErrorText(message),
 			"type":    errorType,
 			"code":    code,
 		},

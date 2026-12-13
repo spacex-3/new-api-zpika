@@ -1588,7 +1588,7 @@ func RespondTaskPluginError(c *gin.Context, taskErr *dto.TaskError) bool {
 	if taskErr.Code == string(service.UpstreamUnavailableErrorCode) && taskErr.StatusCode == http.StatusServiceUnavailable {
 		sanitized = dto.TaskPluginError{
 			Code:       taskErr.Code,
-			Message:    taskErr.Message,
+			Message:    common.PublicErrorText(taskErr.Message),
 			HTTPStatus: taskErr.StatusCode,
 			Retryable:  true,
 		}
@@ -1692,7 +1692,7 @@ func sanitizedTaskPluginError(status int, detail string) dto.TaskPluginError {
 		}
 	}
 	if detail != "" && taskErr.HTTPStatus < 500 {
-		taskErr.Message = detail
+		taskErr.Message = common.PublicErrorText(detail)
 	}
 	return taskErr
 }

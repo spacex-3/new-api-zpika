@@ -27,7 +27,7 @@ func BuildTaskPluginView(task *model.Task, language ...string) (dto.TaskView, er
 		Platform:   string(task.Platform),
 		Status:     string(task.Status),
 		Progress:   task.Progress,
-		FailReason: failReason,
+		FailReason: common.PublicErrorText(failReason),
 		CreatedAt:  createdAt,
 		UpdatedAt:  task.UpdatedAt,
 		FinishedAt: task.FinishTime,
@@ -39,7 +39,7 @@ func BuildTaskPluginView(task *model.Task, language ...string) (dto.TaskView, er
 		if publicQuotaFailure {
 			return view, nil
 		}
-		if err := common.Unmarshal(task.Data, &view.Data); err != nil {
+		if err := common.Unmarshal(task.PublicData(), &view.Data); err != nil {
 			return dto.TaskView{}, err
 		}
 		view.Data = replacePrivateTaskID(view.Data, task.PrivateData.UpstreamTaskID, task.TaskID)
