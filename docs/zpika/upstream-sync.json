@@ -1,5 +1,25 @@
 {
   "schema_version": 1,
+  "prompt_exceptions_and_log_suggestions_20261216": {
+    "business_commit": "461783e744cb545dc21c527c9267be3219b4b6e5",
+    "workflow": "https://github.com/spacex-3/new-api-zpika/actions/runs/49703856007",
+    "checks": "passed",
+    "image_status": "triggered",
+    "arm_changed": false,
+    "arm_image": "sha-e80b17e",
+    "schema_changed": false,
+    "upstream_tracking_unchanged": true,
+    "comparison_only": "65e80c796ab47c42e0e37a27fddf6bf21c6f6b11",
+    "tests": [
+      "SQLite 3.50.4",
+      "MySQL 8.0.46",
+      "PostgreSQL 15.20",
+      "Go model controller relay service router middleware",
+      "Vitest 65",
+      "Bun check, lint, format, build",
+      "isolated SQLite API checks"
+    ]
+  },
   "checked_on": "2026-12-12",
   "upstream_repository": "https://github.com/QuantumNous/new-api",
   "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
