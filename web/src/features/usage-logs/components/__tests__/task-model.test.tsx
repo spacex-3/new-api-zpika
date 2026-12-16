@@ -119,7 +119,7 @@ it.each([false, true])(
     if (mobile) {
       await userEvent.click(screen.getByRole('button', { name: /^Filter/ }))
     }
-    const input = await screen.findByRole('textbox', { name: 'Request Model' })
+    const input = await screen.findByRole('combobox', { name: 'Request Model' })
     expect(input).toHaveValue('retired')
     await userEvent.clear(input)
     await userEvent.type(input, '  doubao-seedance-2-0-mini-260615  ')
@@ -140,10 +140,44 @@ it.each([false, true])(
     )
   }
 )
+it('looks up token names within the selected interval and applies a selected name', async () => {
+  useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 10 })
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: { success: true, data: ['daily-backup'] },
+  })
+  const router = await renderFilter(
+    '/usage-logs/task?startTime=1700000000000&endTime=1700003600000'
+  )
+  expect(api.get).not.toHaveBeenCalled()
+  const input = screen.getByRole('combobox', { name: 'Token Name' })
+  await userEvent.type(input, 'back')
+  await userEvent.click(
+    await screen.findByRole('option', { name: 'daily-backup' })
+  )
+  expect(api.get).toHaveBeenCalledWith(
+    '/api/task/suggestions',
+    expect.objectContaining({
+      params: {
+        field: 'token_name',
+        q: 'back',
+        start_timestamp: 1700000000,
+        end_timestamp: 1700003600,
+      },
+    })
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Search' }))
+  await waitFor(() =>
+    expect(router.state.location.search).toMatchObject({
+      token: 'daily-backup',
+      page: 1,
+    })
+  )
+})
+
 it('does not show the administrator model filter in personal logs', async () => {
   await renderFilter()
   expect(
-    screen.queryByRole('textbox', { name: 'Request Model' })
+    screen.queryByRole('combobox', { name: 'Request Model' })
   ).not.toBeInTheDocument()
 })
 it.each([true, false])(

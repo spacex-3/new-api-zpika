@@ -5070,6 +5070,8 @@
     "Prompt caching": "Bộ nhớ đệm lời nhắc",
     "Prompt Caching": "Bộ đệm lời nhắc",
     "Prompt Details": "Chi tiết lời nhắc",
+    "Prompt filter exception": "Miễn lọc lời nhắc",
+    "Prompt filter exceptions": "Ngoại lệ lọc lời nhắc",
     "Prompt price ($/1M tokens)": "Giá prompt ($/1 triệu token)",
     "Prompt text filtering is active with the current form values.": "Với giá trị biểu mẫu hiện tại, lọc văn bản lời nhắc đang hoạt động.",
     "Prompt text filtering needs both switches enabled and a non-empty keyword list.": "Lọc văn bản lời nhắc cần bật cả hai công tắc và có danh sách từ khóa không trống.",

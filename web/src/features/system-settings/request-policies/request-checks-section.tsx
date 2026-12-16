@@ -45,12 +45,14 @@ import {
 } from '../components/settings-form-layout'
 import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
+import { PromptExceptions } from './prompt-exceptions'
 import { useSavePolicy } from './use-save-policy'
 
 const sensitiveSchema = z.object({
   CheckSensitiveEnabled: z.boolean(),
   CheckSensitiveOnPromptEnabled: z.boolean(),
   SensitiveWords: z.string().optional(),
+  SensitiveExceptions: z.string(),
 })
 
 type SensitiveFormValues = z.infer<typeof sensitiveSchema>
@@ -174,6 +176,13 @@ export function RequestChecksSection({
             </SettingsControlChildren>
           </SettingsControlGroup>
 
+          <FormField
+            control={form.control}
+            name='SensitiveExceptions'
+            render={({ field }) => (
+              <PromptExceptions value={field.value} onChange={field.onChange} />
+            )}
+          />
           <FormField
             control={form.control}
             name='SensitiveWords'

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,8 +30,20 @@ type RequestPolicySnapshot struct {
 	DisableKeywords []string
 	CheckText       bool
 	TextKeywords    []string
+	TextExceptions  map[int]TextException
 	AutoDisable     bool
 	Options         map[string]string
+}
+
+type TextException struct {
+	ChannelID int      `json:"channel_id"`
+	AllGroups bool     `json:"all_groups"`
+	Groups    []string `json:"groups"`
+}
+
+func (s *RequestPolicySnapshot) SkipPromptCheck(channelID int, group string) bool {
+	rule, ok := s.TextExceptions[channelID]
+	return ok && (rule.AllGroups || slices.Contains(rule.Groups, group))
 }
 
 var requestPolicySnapshot atomic.Pointer[RequestPolicySnapshot]
@@ -59,6 +72,7 @@ func requestPolicyDefaultOptions() map[string]string {
 	defaults["CheckSensitiveEnabled"] = strconv.FormatBool(setting.CheckSensitiveEnabled)
 	defaults["CheckSensitiveOnPromptEnabled"] = strconv.FormatBool(setting.CheckSensitiveOnPromptEnabled)
 	defaults["SensitiveWords"] = setting.SensitiveWordsToString()
+	defaults["SensitiveExceptions"] = "[]"
 	defaults["AutomaticEnableChannelEnabled"] = strconv.FormatBool(common.AutomaticEnableChannelEnabled)
 	defaults["ChannelDisableThreshold"] = strconv.FormatFloat(common.ChannelDisableThreshold, 'f', -1, 64)
 	return defaults
@@ -69,6 +83,8 @@ func IsRequestPolicyOption(key string) bool {
 		return true
 	}
 	switch key {
+	case "SensitiveExceptions":
+		return true
 	case "CheckSensitiveEnabled", "CheckSensitiveOnPromptEnabled", "SensitiveWords", "AutomaticEnableChannelEnabled", "ChannelDisableThreshold", "monitor_setting.auto_test_channel_enabled", "monitor_setting.auto_test_channel_minutes", "monitor_setting.channel_test_concurrency", "monitor_setting.channel_error_alert_threshold", "monitor_setting.channel_test_mode", "RetryTimes", "AutomaticRetryStatusCodes", "AutomaticDisableChannelEnabled", "AutomaticDisableStatusCodes", "AutomaticDisableKeywords":
 		return true
 	}
@@ -149,6 +165,23 @@ func BuildRequestPolicy(options map[string]string) (*RequestPolicySnapshot, erro
 		}
 	}
 	snapshot.CheckText = raw["CheckSensitiveEnabled"] == "true" && raw["CheckSensitiveOnPromptEnabled"] == "true"
+	var exceptions []TextException
+	if err := common.UnmarshalJsonStr(raw["SensitiveExceptions"], &exceptions); err != nil || exceptions == nil {
+		return nil, fmt.Errorf("invalid filtering exceptions")
+	}
+	snapshot.TextExceptions = make(map[int]TextException, len(exceptions))
+	for _, rule := range exceptions {
+		_, duplicate := snapshot.TextExceptions[rule.ChannelID]
+		if duplicate || rule.ChannelID <= 0 || rule.AllGroups != (len(rule.Groups) == 0) {
+			return nil, fmt.Errorf("invalid filtering exception for channel %d", rule.ChannelID)
+		}
+		for _, group := range rule.Groups {
+			if group == "" || group == "auto" || strings.TrimSpace(group) != group || strings.Contains(group, ",") {
+				return nil, fmt.Errorf("invalid filtering group for channel %d", rule.ChannelID)
+			}
+		}
+		snapshot.TextExceptions[rule.ChannelID] = rule
+	}
 	for word := range strings.SplitSeq(raw["SensitiveWords"], "\n") {
 		if word = strings.TrimSpace(word); word != "" {
 			snapshot.TextKeywords = append(snapshot.TextKeywords, word)

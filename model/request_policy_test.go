@@ -74,6 +74,14 @@ func TestRequestPolicyDatabaseMatrix(t *testing.T) {
 			}
 			require.NoError(t, db.Raw(query).Scan(&version).Error)
 			t.Logf("database version: %s", version)
+			require.NoError(t, UpdateOption("SensitiveExceptions", `[{"channel_id":12,"groups":["test"]},{"channel_id":13,"all_groups":true}]`))
+			loadOptionsFromDatabase()
+			assert.True(t, CurrentRequestPolicy().SkipPromptCheck(12, "test"))
+			assert.False(t, CurrentRequestPolicy().SkipPromptCheck(12, "other"))
+			assert.True(t, CurrentRequestPolicy().SkipPromptCheck(13, "other"))
+			assert.Error(t, UpdateOption("SensitiveExceptions", `[{"channel_id":12,"groups":[]}]`))
+			assert.Error(t, UpdateOption("SensitiveExceptions", `[{"channel_id":12,"all_groups":true,"groups":["test"]}]`))
+			assert.False(t, CurrentRequestPolicy().SkipPromptCheck(12, "other"))
 			rules := `[{"name":"session","model_regex":[".*"],"key_sources":[{"type":"request_header","key":"X-Session"}],"ttl_seconds":0,"skip_retry_on_failure":false,"include_using_group":false,"param_override_template":{"temperature":0},"future_field":{"enabled":false}}]`
 			require.NoError(t, UpdateRequestPolicyOptions(map[string]string{"RetryTimes": "2", "channel_affinity_setting.rules": rules}))
 			assert.Equal(t, 2, CurrentRequestPolicy().RetryTimes)

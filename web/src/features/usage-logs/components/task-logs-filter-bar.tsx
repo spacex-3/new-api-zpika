@@ -26,6 +26,7 @@ import { buildSearchParams } from '../lib/filter'
 import { getDefaultTimeRange } from '../lib/utils'
 import type { DrawingLogFilters, LogCategory, TaskLogFilters } from '../types'
 import { CompactDateTimeRangePicker } from './compact-date-time-range-picker'
+import { LogNameFilter } from './log-name-filter'
 import {
   LogsFilterField,
   LogsFilterInput,
@@ -97,6 +98,10 @@ export function TaskLogsFilterBar<TData>(props: TaskLogsFilterBarProps<TData>) {
         : {
             ...baseFilters,
             ...(searchParams.filter ? { taskId: searchParams.filter } : {}),
+            ...(isAdmin && {
+              username: searchParams.username,
+              token: searchParams.token,
+            }),
             ...(isAdmin && searchParams.model
               ? { model: searchParams.model }
               : {}),
@@ -107,6 +112,8 @@ export function TaskLogsFilterBar<TData>(props: TaskLogsFilterBarProps<TData>) {
     props.logCategory,
     isAdmin,
     searchParams.model,
+    searchParams.username,
+    searchParams.token,
     searchParams.startTime,
     searchParams.endTime,
     searchParams.channel,
@@ -176,8 +183,14 @@ export function TaskLogsFilterBar<TData>(props: TaskLogsFilterBarProps<TData>) {
     props.logCategory === 'task' && isAdmin
       ? (filters as TaskLogFilters).model || ''
       : ''
-  const hasAdditionalFilters =
-    !!filterValue || !!filters.channel || !!modelValue
+  const task = filters as TaskLogFilters
+  const count = [
+    filterValue,
+    filters.channel,
+    modelValue,
+    task.username,
+    task.token,
+  ].filter(Boolean).length
   const dateRangeFilter = (
     <LogsFilterField wide>
       <CompactDateTimeRangePicker
@@ -203,15 +216,28 @@ export function TaskLogsFilterBar<TData>(props: TaskLogsFilterBarProps<TData>) {
   )
   const modelFilter =
     props.logCategory === 'task' && isAdmin ? (
-      <LogsFilterField>
-        <LogsFilterInput
-          aria-label={t('Request Model')}
-          placeholder={t('Exact request model name')}
-          value={modelValue}
-          onChange={(e) => handleChange('model', e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-      </LogsFilterField>
+      <>
+        {(['model', 'username', 'token'] as const).map((key) => (
+          <LogsFilterField key={key}>
+            <LogNameFilter
+              task
+              range={filters}
+              field={
+                (
+                  {
+                    model: 'model_name',
+                    username: 'username',
+                    token: 'token_name',
+                  } as const
+                )[key]
+              }
+              value={task[key]}
+              onChange={(value) => handleChange(key, value)}
+              onKeyDown={handleKeyDown}
+            />
+          </LogsFilterField>
+        ))}
+      </>
     ) : null
   const channelFilter = isAdmin ? (
     <LogsFilterField>
@@ -243,10 +269,8 @@ export function TaskLogsFilterBar<TData>(props: TaskLogsFilterBarProps<TData>) {
           {channelFilter}
         </>
       }
-      mobileFilterCount={
-        [filterValue, filters.channel, modelValue].filter(Boolean).length
-      }
-      hasActiveFilters={hasAdditionalFilters}
+      mobileFilterCount={count}
+      hasActiveFilters={count > 0}
       onSearch={handleApply}
       searchLoading={fetchingLogs > 0}
       onReset={handleReset}

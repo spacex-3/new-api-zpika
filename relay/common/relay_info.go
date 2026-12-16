@@ -81,6 +81,8 @@ type TokenCountMeta struct {
 }
 
 type RelayInfo struct {
+	PendingPromptCheck func(*gin.Context, int, string) *types.NewAPIError `json:"-"`
+
 	TokenId           int
 	TokenKey          string
 	TokenGroup        string

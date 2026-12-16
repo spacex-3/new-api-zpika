@@ -152,6 +152,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	// router/api-router.go: /api/option
 	"GET /api/option/":                                           accessTokenScopeRule("option:read"),
 	"GET /api/option/request_policy":                             accessTokenScopeRule("option:read"),
+	"GET /api/option/request_policy/channels":                    accessTokenScopeRule(service.AccessTokenScopeOf(authz.ChannelRead)),
 	"PATCH /api/option/request_policy":                           accessTokenScopeRule("option:write"),
 	"PUT /api/option/":                                           accessTokenScopeRule("option:write"),
 	"PUT /api/option/passkey/domains":                            accessTokenScopeRule("option:write"),
@@ -242,6 +243,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	// router/api-router.go: /api/audit, /api/log, /api/data
 	"GET /api/audit/self":                       accessTokenScopeRule("usage:read"),
 	"GET /api/log/":                             accessTokenScopeRule("log:read"),
+	"GET /api/log/suggestions":                  accessTokenScopeRule("log:read"),
+	"GET /api/log/self/suggestions":             accessTokenScopeRule("usage:read"),
 	"GET /api/log/stat":                         accessTokenScopeRule("log:read"),
 	"GET /api/log/self/stat":                    accessTokenScopeRule("usage:read"),
 	"GET /api/log/channel_affinity_usage_cache": accessTokenScopeRule("log:read"),
@@ -269,6 +272,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/mj/":                     accessTokenScopeRule("log:read"),
 	"GET /api/task/self":               accessTokenScopeRule("usage:read"),
 	"GET /api/task":                    accessTokenScopeRule("log:read"),
+	"GET /api/task/suggestions":        accessTokenScopeRule("log:read"),
 	"GET /api/task/:task_id/artifacts": accessTokenScopeRule("usage:read"),
 	"GET /api/task/:task_id/inputs":    accessTokenSessionRule,
 

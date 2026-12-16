@@ -43,6 +43,8 @@ interface ComboboxInputProps {
   id?: string
   allowCustomValue?: boolean
   openOnFocus?: boolean
+  submitCustomValue?: boolean
+  onOpenChange?: (open: boolean) => void
   disabled?: boolean
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>
   'aria-label'?: string
@@ -61,6 +63,8 @@ export function ComboboxInput({
   id,
   allowCustomValue = false,
   openOnFocus = true,
+  submitCustomValue = false,
+  onOpenChange,
   disabled = false,
   onKeyDown,
   'aria-label': ariaLabel,
@@ -70,6 +74,7 @@ export function ComboboxInput({
   const { t } = useTranslation()
   const listId = React.useId()
   const [open, setOpen] = React.useState(false)
+  React.useEffect(() => onOpenChange?.(open), [open, onOpenChange])
   const [searchValue, setSearchValue] = React.useState('')
   const [searchChanged, setSearchChanged] = React.useState(false)
   const [highlightedIndex, setHighlightedIndex] = React.useState(-1)
@@ -192,7 +197,7 @@ export function ComboboxInput({
           e.preventDefault()
           handleSelect(filteredOptions[highlightedIndex].value)
         } else if (allowCustomValue && searchValue.trim()) {
-          e.preventDefault()
+          if (!submitCustomValue || !onKeyDown) e.preventDefault()
           handleSelect(searchValue.trim())
         } else {
           if (!onKeyDown) e.preventDefault()

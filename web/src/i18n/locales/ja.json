@@ -5070,6 +5070,8 @@
     "Prompt caching": "プロンプトキャッシュ",
     "Prompt Caching": "プロンプトキャッシング",
     "Prompt Details": "プロンプトの詳細",
+    "Prompt filter exception": "プロンプト検査対象外",
+    "Prompt filter exceptions": "プロンプト検査の例外",
     "Prompt price ($/1M tokens)": "プロンプト価格 (100万トークンあたり$)",
     "Prompt text filtering is active with the current form values.": "現在のフォーム設定ではプロンプトのテキストフィルターが有効です。",
     "Prompt text filtering needs both switches enabled and a non-empty keyword list.": "プロンプトのテキストフィルターには、両方のスイッチと空でないキーワード一覧が必要です。",

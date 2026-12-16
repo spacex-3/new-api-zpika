@@ -72,6 +72,8 @@ export function buildSearchParams(
       return {
         ...baseParams,
         ...(taskFilters.taskId && { filter: taskFilters.taskId }),
+        ...(taskFilters.username && { username: taskFilters.username }),
+        ...(taskFilters.token && { token: taskFilters.token }),
         ...(taskFilters.model?.trim() && { model: taskFilters.model.trim() }),
       }
     }

@@ -68,6 +68,8 @@ export interface DrawingLogFilters extends CommonFilters {
  * Task logs specific filters
  */
 export interface TaskLogFilters extends CommonFilters {
+  username?: string
+  token?: string
   model?: string
   taskId?: string
 }
@@ -499,6 +501,8 @@ export interface GetMidjourneyLogsParams {
 // ============================================================================
 
 export interface GetTaskLogsParams {
+  username?: string
+  token_name?: string
   model_name?: string
   p?: number
   page_size?: number

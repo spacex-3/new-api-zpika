@@ -35,6 +35,9 @@ export const channelInfoSchema = z.object({
 export type ChannelInfo = z.infer<typeof channelInfoSchema>
 
 export const channelSchema = z.object({
+  prompt_check_exception: z
+    .object({ all_groups: z.boolean(), groups: z.array(z.string()).nullish() })
+    .optional(),
   id: z.number(),
   type: z.number(),
   key: z.string(),

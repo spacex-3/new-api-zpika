@@ -5070,6 +5070,8 @@
     "Prompt caching": "提示词缓存",
     "Prompt Caching": "提示词缓存",
     "Prompt Details": "提示词详情",
+    "Prompt filter exception": "敏感词免检",
+    "Prompt filter exceptions": "敏感词免检渠道",
     "Prompt price ($/1M tokens)": "提示词价格（美元/100 万 token）",
     "Prompt text filtering is active with the current form values.": "按当前表单设置，提示词文本过滤已生效。",
     "Prompt text filtering needs both switches enabled and a non-empty keyword list.": "提示词文本过滤需要同时开启两个开关，并配置非空的敏感词列表。",

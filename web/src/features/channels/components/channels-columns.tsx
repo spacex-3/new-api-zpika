@@ -739,6 +739,14 @@ export function useChannelsColumns(
                     className='font-medium'
                     maxWidth='max-w-full'
                   />
+                  {channel.prompt_check_exception && (
+                    <StatusBadge
+                      variant='blue'
+                      size='sm'
+                      copyable={false}
+                      label={t('Prompt filter exception')}
+                    />
+                  )}
                   {isPassThrough && (
                     <TooltipProvider delay={100}>
                       <Tooltip>

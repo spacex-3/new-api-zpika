@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -146,6 +148,7 @@ func TestUnfinishedTaskQueriesDatabaseMatrix(t *testing.T) {
 			}
 			require.NoError(t, db.Raw(versionQuery).Scan(&version).Error)
 			t.Logf("database version: %s", version)
+			t.Run("log filters", func(t *testing.T) { testLogSuggestions(t, db) })
 			assert.False(t, HasUnfinishedSyncTasks())
 
 			const cutoff int64 = 1_800_000_000
@@ -174,6 +177,48 @@ func TestUnfinishedTaskQueriesDatabaseMatrix(t *testing.T) {
 			}
 		})
 	}
+}
+
+func testLogSuggestions(t *testing.T, db *gorm.DB) {
+	previous := LOG_DB
+	LOG_DB = db
+	t.Cleanup(func() {
+		LOG_DB = previous
+		require.NoError(t, db.Migrator().DropTable(&Log{}, &Token{}, &User{}))
+	})
+	require.NoError(t, db.AutoMigrate(&Log{}, &Token{}, &User{}))
+	require.NoError(t, db.Create(&User{Id: 1, Username: "alice"}).Error)
+	require.NoError(t, db.Create(&Token{Id: 2, UserId: 1, Name: "work_%"}).Error)
+	task := &Task{UserId: 1, TaskID: "first", SubmitTime: 120, Properties: Properties{OriginModelName: "Image-A"}, PrivateData: TaskPrivateData{TokenId: 2}}
+	insertTask(t, task)
+	t.Cleanup(func() { require.NoError(t, db.Delete(task).Error) })
+	for field, want := range map[string]string{"username": "alice", "model_name": "Image-A", "token_name": "work_%"} {
+		got, err := LogSuggestions(t.Context(), true, 0, field, strings.ToLower(want[:4]), 120, 121)
+		require.NoError(t, err)
+		assert.Equal(t, []string{want}, got)
+	}
+	params := SyncTaskQueryParams{ModelName: "Image-A", Username: "alice", TokenName: "work_%"}
+	require.Len(t, TaskGetAllTasks(0, 10, params), 1)
+	assert.EqualValues(t, 1, TaskCountAllTasks(params))
+	params.TokenName = "other"
+	assert.Zero(t, TaskCountAllTasks(params))
+	logs := []Log{{UserId: 2, CreatedAt: 122, TokenName: "work_other"}, {UserId: 1, CreatedAt: 119, TokenName: "outside"}}
+	for i := range 101 {
+		logs = append(logs, Log{UserId: 1, CreatedAt: int64(120 + i), TokenName: "work_%" + strconv.Itoa(i)})
+	}
+	require.NoError(t, db.Create(&logs).Error)
+	got, err := LogSuggestions(t.Context(), false, 1, "token_name", "", 120, 220)
+	require.NoError(t, err)
+	require.Len(t, got, 100)
+	assert.Equal(t, "work_%100", got[0])
+	assert.NotContains(t, got, "work_other")
+	got, err = LogSuggestions(t.Context(), false, 0, "token_name", "_%0", 120, 220)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"work_%0"}, got)
+	_, err = LogSuggestions(t.Context(), false, 1, "username", "", 120, 220)
+	assert.Error(t, err)
+	_, err = LogSuggestions(t.Context(), false, 0, "other", "", 120, 220)
+	assert.Error(t, err)
 }
 
 func TestGetTaskForProtocolObservationScopesOwnerAndPlatform(t *testing.T) {

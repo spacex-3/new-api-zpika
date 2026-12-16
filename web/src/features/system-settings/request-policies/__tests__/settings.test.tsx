@@ -148,6 +148,14 @@ beforeEach(() => {
     },
   })
   vi.spyOn(api, 'get').mockImplementation(async (url) => {
+    if (url === '/api/option/request_policy/channels') {
+      return {
+        data: {
+          success: true,
+          data: [{ id: 4, name: 'Shared', group: 'special,normal' }],
+        },
+      }
+    }
     if (url === '/api/option/') return { data: optionsResponse() }
     if (url === '/api/option/request_policy') {
       return {
@@ -237,6 +245,27 @@ describe('request policy settings', () => {
       )
     }
   )
+
+  it('limits a new exception to the current groups unless all groups is selected', async () => {
+    await renderPolicies('/system-settings/request-policies/filtering')
+    const picker = await screen.findByRole('combobox', { name: 'Channels' })
+    await userEvent.click(picker)
+    await userEvent.click(await screen.findByRole('option', { name: /Shared/ }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('switch', { name: 'All Groups' })).not.toBeChecked()
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Save sensitive words' })
+    )
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith('/api/option/request_policy', {
+        options: {
+          SensitiveExceptions: JSON.stringify([
+            { channel_id: 4, groups: ['special', 'normal'], all_groups: false },
+          ]),
+        },
+      })
+    )
+  })
 
   it('turning filtering off preserves the prompt switch and keyword list', async () => {
     await renderPolicies('/system-settings/request-policies/filtering')

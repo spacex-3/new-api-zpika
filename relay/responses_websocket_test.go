@@ -41,6 +41,23 @@ func normalizeResponsesWSTestMessage(message []byte) (responsesWSCreateRequest, 
 	return create, envelope.EventID, err
 }
 
+func TestPromptCheckFollowsRetryGroup(t *testing.T) {
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+	policy, err := model.BuildRequestPolicy(map[string]string{"SensitiveWords": "blocked", "SensitiveExceptions": `[{"channel_id":7,"groups":["special"]}]`})
+	require.NoError(t, err)
+	info := &relaycommon.RelayInfo{UsingGroup: "auto"}
+	info.PendingPromptCheck = promptCheck(info, policy, "BLOCKED")
+	c.Set("channel_id", 7)
+	common.SetContextKey(c, constant.ContextKeyAutoGroup, "special")
+	require.Nil(t, CheckSelectedPrompt(c, info))
+	common.SetContextKey(c, constant.ContextKeyAutoGroup, "standard")
+	rejection := CheckSelectedPrompt(c, info)
+	require.NotNil(t, rejection)
+	assert.Equal(t, types.ErrorCodeSensitiveWordsDetected, rejection.GetErrorCode())
+	assert.True(t, types.IsSkipRetryError(rejection))
+}
+
 func TestNormalizeResponsesWSMaxOutputTokens(t *testing.T) {
 	for _, tc := range []struct {
 		value string

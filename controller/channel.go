@@ -67,6 +67,11 @@ func parseStatusFilter(statusParam string) int {
 }
 
 func clearChannelInfo(channel *model.Channel) {
+	if rule, ok := model.CurrentRequestPolicy().TextExceptions[channel.Id]; ok {
+		channel.PromptCheckException = &rule
+	} else {
+		channel.PromptCheckException = nil
+	}
 	if channel.ChannelInfo.IsMultiKey {
 		channel.ChannelInfo.MultiKeyDisabledReason = nil
 		channel.ChannelInfo.MultiKeyDisabledTime = nil

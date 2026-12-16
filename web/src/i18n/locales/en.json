@@ -5070,6 +5070,8 @@
     "Prompt caching": "Prompt caching",
     "Prompt Caching": "Prompt Caching",
     "Prompt Details": "Prompt Details",
+    "Prompt filter exception": "Prompt filter exception",
+    "Prompt filter exceptions": "Prompt filter exceptions",
     "Prompt price ($/1M tokens)": "Prompt price ($/1M tokens)",
     "Prompt text filtering is active with the current form values.": "Prompt text filtering is active with the current form values.",
     "Prompt text filtering needs both switches enabled and a non-empty keyword list.": "Prompt text filtering needs both switches enabled and a non-empty keyword list.",

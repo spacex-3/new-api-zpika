@@ -51,6 +51,7 @@ import type { CommonLogFilters } from '../types'
 import { CommonLogsStats } from './common-logs-stats'
 import { CompactDateTimeRangePicker } from './compact-date-time-range-picker'
 import { ExportLogsDialog } from './dialogs/export-logs-dialog'
+import { LogNameFilter } from './log-name-filter'
 import {
   LogsFilterField,
   LogsFilterInput,
@@ -336,10 +337,11 @@ export function CommonLogsFilterBar<TData>(
   )
   const modelFilter = (
     <LogsFilterField>
-      <LogsFilterInput
-        placeholder={t('Model Name')}
-        value={filters.model || ''}
-        onChange={(e) => handleChange('model', e.target.value)}
+      <LogNameFilter
+        range={filters}
+        field='model_name'
+        value={filters.model}
+        onChange={(value) => handleChange('model', value)}
         onKeyDown={handleKeyDown}
       />
     </LogsFilterField>
@@ -436,21 +438,21 @@ export function CommonLogsFilterBar<TData>(
   const advancedFilters = (
     <>
       <LogsFilterField>
-        <LogsFilterInput
-          placeholder={t('Token Name')}
-          className={sensitiveInputClass}
-          value={filters.token || ''}
-          onChange={(e) => handleChange('token', e.target.value)}
+        <LogNameFilter
+          range={filters}
+          field='token_name'
+          value={filters.token}
+          onChange={(value) => handleChange('token', value)}
           onKeyDown={handleKeyDown}
         />
       </LogsFilterField>
       {isAdmin && (
         <LogsFilterField>
-          <LogsFilterInput
-            placeholder={t('Username')}
-            className={sensitiveInputClass}
-            value={filters.username || ''}
-            onChange={(e) => handleChange('username', e.target.value)}
+          <LogNameFilter
+            range={filters}
+            field='username'
+            value={filters.username}
+            onChange={(value) => handleChange('username', value)}
             onKeyDown={handleKeyDown}
           />
         </LogsFilterField>

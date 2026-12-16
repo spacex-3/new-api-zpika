@@ -5070,6 +5070,8 @@
     "Prompt caching": "Cache d'invites",
     "Prompt Caching": "Mise en cache des invites",
     "Prompt Details": "Détails de l'invite",
+    "Prompt filter exception": "Exemption de filtrage",
+    "Prompt filter exceptions": "Exceptions au filtrage des prompts",
     "Prompt price ($/1M tokens)": "Prix du prompt ($/1M de jetons)",
     "Prompt text filtering is active with the current form values.": "Le filtrage des prompts est actif avec les valeurs du formulaire.",
     "Prompt text filtering needs both switches enabled and a non-empty keyword list.": "Le filtrage nécessite les deux options activées et une liste de mots-clés non vide.",

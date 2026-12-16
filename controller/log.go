@@ -1,8 +1,10 @@
 package controller
 
 import (
+	"context"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
@@ -52,6 +54,35 @@ func limitLogTimeRange(startTimestamp int64, endTimestamp int64) (int64, error) 
 		return 0, common.NewMessage("The time range cannot exceed {{days}} days", map[string]any{"days": maxRange / (24 * 60 * 60)})
 	}
 	return startTimestamp, nil
+}
+
+func LogSuggestions(task, personal bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		start, _ := strconv.ParseInt(c.Query("start_timestamp"), 10, 64)
+		end, _ := strconv.ParseInt(c.Query("end_timestamp"), 10, 64)
+		owner := 0
+		if personal {
+			owner = c.GetInt("id")
+			if owner <= 0 {
+				c.AbortWithStatus(http.StatusForbidden)
+				return
+			}
+			if c.GetInt("role") < common.RoleAdminUser {
+				if _, err := limitLogTimeRange(start, end); err != nil {
+					common.ApiError(c, err)
+					return
+				}
+			}
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 4*time.Second)
+		defer cancel()
+		names, err := model.LogSuggestions(ctx, task, owner, c.Query("field"), c.Query("q"), start, end)
+		if err != nil {
+			common.ApiErrorT(c, "Failed to query logs")
+			return
+		}
+		common.ApiSuccess(c, names)
+	}
 }
 
 func GetAllLogs(c *gin.Context) {

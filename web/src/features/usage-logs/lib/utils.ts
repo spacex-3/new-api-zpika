@@ -275,6 +275,8 @@ export async function fetchLogsByCategory(
           task_id: searchParams.filter as string | undefined,
           ...(isAdmin && {
             model_name: searchParams.model as string | undefined,
+            username: searchParams.username as string | undefined,
+            token_name: searchParams.token as string | undefined,
           }),
         }
       : {}),

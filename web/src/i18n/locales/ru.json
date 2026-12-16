@@ -5070,6 +5070,8 @@
     "Prompt caching": "Кэширование промптов",
     "Prompt Caching": "Кэширование промптов",
     "Prompt Details": "Детали промпта",
+    "Prompt filter exception": "Исключение из фильтра",
+    "Prompt filter exceptions": "Исключения фильтра запросов",
     "Prompt price ($/1M tokens)": "Цена промпта ($/1 млн токенов)",
     "Prompt text filtering is active with the current form values.": "При текущих значениях формы фильтрация текста промптов включена.",
     "Prompt text filtering needs both switches enabled and a non-empty keyword list.": "Для фильтрации промптов включите оба переключателя и задайте непустой список ключевых слов.",

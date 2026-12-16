@@ -229,6 +229,8 @@ func (p TaskPrivateData) Value() (driver.Value, error) {
 // SyncTaskQueryParams 用于包含所有搜索条件的结构体，可以根据需求添加更多字段
 type SyncTaskQueryParams struct {
 	ModelName      string
+	Username       string
+	TokenName      string
 	Platform       constant.TaskPlatform
 	ChannelID      string
 	TaskID         string
@@ -320,19 +322,15 @@ func TaskGetAllUserTask(userId int, startIdx int, num int, queryParams SyncTaskQ
 	return tasks
 }
 
-// filterTaskRequestModel matches the public model stored at submission time.
-// Keep list and count identical without schema changes or loading task payloads.
-func filterTaskRequestModel(query *gorm.DB, name string) *gorm.DB {
-	if name == "" {
-		return query
-	}
+// Use the public model stored at submission time for suggestions and filters.
+func taskRequestModelColumn(query *gorm.DB) string {
 	switch query.Dialector.Name() {
 	case "postgres":
-		return query.Where("properties->>'origin_model_name' = ?", name)
+		return "properties->>'origin_model_name'"
 	case "mysql":
-		return query.Where("BINARY JSON_UNQUOTE(JSON_EXTRACT(properties, '$.origin_model_name')) = ?", name)
-	default: // SQLite
-		return query.Where("json_extract(properties, '$.origin_model_name') = ?", name)
+		return "JSON_UNQUOTE(JSON_EXTRACT(properties, '$.origin_model_name'))"
+	default:
+		return "json_extract(properties, '$.origin_model_name')"
 	}
 }
 
@@ -341,7 +339,7 @@ func TaskGetAllTasks(startIdx int, num int, queryParams SyncTaskQueryParams) []*
 	var err error
 
 	// 初始化查询构建器
-	query := filterTaskRequestModel(DB, queryParams.ModelName)
+	query := filterTaskNames(DB, queryParams)
 
 	// 添加过滤条件
 	if queryParams.ChannelID != "" {
@@ -600,7 +598,7 @@ type TaskQuotaUsage struct {
 // TaskCountAllTasks returns total tasks that match the given query params (admin usage)
 func TaskCountAllTasks(queryParams SyncTaskQueryParams) int64 {
 	var total int64
-	query := filterTaskRequestModel(DB.Model(&Task{}), queryParams.ModelName)
+	query := filterTaskNames(DB.Model(&Task{}), queryParams)
 	if queryParams.ChannelID != "" {
 		query = query.Where("channel_id = ?", queryParams.ChannelID)
 	}
