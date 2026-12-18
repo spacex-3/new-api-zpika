@@ -68,7 +68,9 @@ export type VerificationOperation =
     }
   | {
       scope: 'admin.user.manage'
-      context: { user_id: number; action: AdminUserManageAction }
+      context:
+        | { user_id: number; action: AdminUserManageAction }
+        | { action: 'batch_disable'; digest: string }
     }
   | {
       scope: 'admin.user.binding.clear'

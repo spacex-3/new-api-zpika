@@ -24,6 +24,9 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { formatDateTimeObject } from '@/lib/time'
 
 interface AnnouncementDetailModalProps {
+  footer?: React.ReactNode
+  title?: React.ReactNode
+  itemKey?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   announcement: {
@@ -39,13 +42,17 @@ export function AnnouncementDetailModal({
   open,
   onOpenChange,
   announcement,
+  footer,
+  title,
+  itemKey,
 }: AnnouncementDetailModalProps) {
   const { t } = useTranslation()
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={t('Announcement Details')}
+      title={title ?? t('Announcement Details')}
+      footer={footer}
       description={
         announcement?.publishDate
           ? `${t('Published:')} ${formatDateTimeObject(new Date(announcement.publishDate))}`
@@ -55,7 +62,7 @@ export function AnnouncementDetailModal({
       contentHeight='auto'
       bodyClassName='space-y-4'
     >
-      <ScrollArea className='max-h-[min(58vh,520px)] pr-4'>
+      <ScrollArea key={itemKey} className='max-h-[min(58vh,520px)] pr-4'>
         <div className='space-y-4'>
           {announcement?.content && (
             <div>

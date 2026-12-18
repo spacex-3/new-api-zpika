@@ -24,6 +24,7 @@ import { DataTableBulkActions as BulkActionsToolbar } from '@/components/data-ta
 import { Button } from '@/components/ui/button'
 
 import type { User } from '../types'
+import { DisableUsersButton } from './disable-users-button'
 import { UserGroupDialog } from './user-group-dialog'
 import { UserMailDialog } from './user-mail-dialog'
 import { useUsers } from './users-provider'
@@ -42,7 +43,7 @@ export function DataTableBulkActions(props: { table: Table<User> }) {
     <>
       <BulkActionsToolbar
         table={props.table}
-        entityName='user'
+        entityName={t('User')}
         selectedCount={ids.length}
       >
         <Button
@@ -60,6 +61,10 @@ export function DataTableBulkActions(props: { table: Table<User> }) {
         >
           {t('Email notification')}
         </Button>
+        <DisableUsersButton
+          audience={{ mode: 'selected', ids }}
+          onSuccess={() => props.table.resetRowSelection()}
+        />
       </BulkActionsToolbar>
       {action?.mode === 'group' && (
         <UserGroupDialog

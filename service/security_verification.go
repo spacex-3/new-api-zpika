@@ -91,6 +91,11 @@ type AdminUserManageContext struct {
 	Action string `json:"action"`
 }
 
+type BatchDisableContext struct {
+	Action string `json:"action"`
+	Digest string `json:"digest"`
+}
+
 // AdminUserBindingContext names exactly one binding: a built-in binding type
 // or a custom OAuth provider ID.
 type AdminUserBindingContext struct {
@@ -205,6 +210,14 @@ func BindVerificationOperation(operation VerificationOperation) (VerificationBin
 		}
 		normalized = context
 	case VerificationScopeAdminUserManage:
+		if fields["digest"] != nil {
+			var batch BatchDisableContext
+			if len(fields) != 2 || common.Unmarshal(operation.Context, &batch) != nil || batch.Action != "batch_disable" || len(batch.Digest) != 64 || strings.Trim(batch.Digest, "0123456789abcdef") != "" {
+				return VerificationBinding{}, ErrVerificationContextInvalid
+			}
+			normalized = batch
+			break
+		}
 		var context AdminUserManageContext
 		if len(fields) != 2 || common.Unmarshal(operation.Context, &context) != nil || context.UserID <= 0 || !slices.Contains(adminUserManageActions, context.Action) {
 			return VerificationBinding{}, ErrVerificationContextInvalid

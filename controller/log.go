@@ -76,6 +76,19 @@ func LogSuggestions(task, personal bool) gin.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 4*time.Second)
 		defer cancel()
+		if c.Query("field") == "channel" {
+			if personal || c.GetInt("role") < common.RoleAdminUser {
+				c.AbortWithStatus(http.StatusForbidden)
+				return
+			}
+			channels, err := model.LogChannelSuggestions(ctx, task, start, end)
+			if err != nil {
+				common.ApiErrorT(c, "Failed to query logs")
+				return
+			}
+			common.ApiSuccess(c, channels)
+			return
+		}
 		names, err := model.LogSuggestions(ctx, task, owner, c.Query("field"), c.Query("q"), start, end)
 		if err != nil {
 			common.ApiErrorT(c, "Failed to query logs")

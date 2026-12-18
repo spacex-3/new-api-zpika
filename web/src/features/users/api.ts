@@ -23,6 +23,7 @@ import { api } from '@/lib/api'
 import type { CustomOAuthBinding } from '@/lib/oauth'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
+import type { MailAudience } from './bulk-api'
 import type {
   User,
   GetUsersParams,
@@ -33,6 +34,28 @@ import type {
   ManageUserQuotaPayload,
   ApiResponse,
 } from './types'
+
+export async function previewDisableUsers(
+  audience: MailAudience
+): Promise<{ count: number; digest: string }> {
+  const { data } = await api.post('/api/user/batch/disable/preview', {
+    audience,
+  })
+  return requireServerSuccess(data).data
+}
+
+export async function disableUsers(
+  audience: MailAudience,
+  digest: string,
+  proofToken: string
+): Promise<{ count: number; sync_failed: number }> {
+  const { data } = await api.post(
+    '/api/user/batch/disable',
+    { audience, digest },
+    securityProofConfig(proofToken)
+  )
+  return requireServerSuccess(data).data
+}
 
 // A step-up proof is single-use, so the request carrying it must never be
 // replayed by the auth-refresh interceptor; it refreshes first instead.

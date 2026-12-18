@@ -21,6 +21,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/QuantumNous/new-api/setting/console_setting"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/go-redis/redis/v8"
 
@@ -736,6 +737,144 @@ func TestUpdateUserSettingKeepsWhatTheRequestLeavesOut(t *testing.T) {
 			require.NoError(t, db.First(&user, user.Id).Error)
 			assert.Equal(t, tc.want, user.GetSetting())
 		})
+	}
+}
+
+func TestOverviewReadReceipts(t *testing.T) {
+	t.Setenv("ANNOUNCEMENT_READ_DIR", t.TempDir())
+	settings := console_setting.GetConsoleSetting()
+	previous := *settings
+	t.Cleanup(func() { *settings = previous })
+	settings.AnnouncementsEnabled = true
+	var list []map[string]any
+	publish := func(i int) {
+		list = append(list, map[string]any{"content": strconv.Itoa(i), "publishDate": fmt.Sprintf("2026-12-%02dT00:00:00Z", i)})
+		raw, err := common.Marshal(list)
+		require.NoError(t, err)
+		settings.Announcements = string(raw)
+	}
+	for i := 1; i <= 6; i++ {
+		publish(i)
+	}
+	type receipt struct {
+		Key  string
+		Item struct{ Content string }
+	}
+	request := func(user int, key string) []receipt {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Set("id", user)
+		if key == "" {
+			c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+			UnreadAnnouncements(c)
+		} else {
+			c.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(fmt.Sprintf(`{"key":"%s"}`, key)))
+			MarkAnnouncementRead(c)
+		}
+		var result struct {
+			Success bool
+			Data    []receipt
+		}
+		require.NoError(t, common.Unmarshal(w.Body.Bytes(), &result))
+		require.True(t, result.Success)
+		return result.Data
+	}
+	initial := request(11, "")
+	require.Len(t, initial, 5)
+	assert.Equal(t, "6", initial[0].Item.Content)
+	for i, entry := range initial {
+		assert.Len(t, request(11, entry.Key), 4-i)
+	}
+	assert.Empty(t, request(11, ""))
+	assert.Len(t, request(12, ""), 5)
+	publish(7)
+	next := request(11, "")
+	require.Len(t, next, 1)
+	assert.Equal(t, "7", next[0].Item.Content)
+	settings.AnnouncementsEnabled = false
+	assert.Empty(t, request(12, ""))
+}
+
+func TestDisableUsersAndChannelOptions(t *testing.T) {
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.Channel{}, &model.Task{}))
+	for i := 1; i <= 6; i++ {
+		u := model.User{Id: 100 + i, Username: fmt.Sprintf("member%d", i), AffCode: fmt.Sprintf("aff%d", i), Group: "MVP", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, AuthVersion: 1}
+		if i == 3 {
+			u.Role = common.RoleAdminUser
+		}
+		if i == 4 {
+			u.Status = common.UserStatusDisabled
+		}
+		if i == 5 {
+			u.Group = "default"
+		}
+		require.NoError(t, db.Create(&u).Error)
+	}
+	require.NoError(t, db.Delete(&model.User{}, 106).Error)
+	now := time.Now().Unix()
+	require.NoError(t, db.Create(&model.UserSession{
+		SID: "batch-active", UserID: 101, Version: 1, UserAuthVersion: 1,
+		Status: model.UserSessionStatusActive, RefreshHash: "batch-refresh", LoginMethod: "password",
+		LastActiveAt: now, ExpiresAt: now + 3600,
+	}).Error)
+	a := model.UserMailAudience{Mode: "filtered", Group: "MVP"}
+	ids, digest, err := model.DisableTargets(db, 9999, a, false)
+	require.NoError(t, err)
+	require.Equal(t, []int{101, 102}, ids)
+	_, _, err = model.DisableTargets(db, 9999, model.UserMailAudience{Mode: "filtered"}, false)
+	require.Error(t, err)
+	ids, _, err = model.DisableTargets(db, 101, model.UserMailAudience{Mode: "selected", IDs: []int{101, 102, 102, 103}}, false)
+	require.NoError(t, err)
+	assert.Equal(t, []int{102}, ids)
+	require.NoError(t, db.Model(&model.User{}).Where("id = ?", 102).Update("group", "default").Error)
+	_, err = model.DisableUsers(t.Context(), 9999, a, digest)
+	require.Error(t, err)
+	require.NoError(t, db.Model(&model.User{}).Where("id = ?", 102).Update("group", "MVP").Error)
+	identity, proof := manageUserProof(t, db, service.VerificationOperation{Scope: service.VerificationScopeAdminUserManage, Context: []byte(fmt.Sprintf(`{"action":"batch_disable","digest":"%s"}`, digest))})
+	require.Equal(t, 9999, identity.UserID)
+	call := func(token string) string {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/user/batch/disable", strings.NewReader(fmt.Sprintf(`{"audience":{"mode":"filtered","group":"MVP"},"digest":"%s"}`, digest)))
+		c.Request.Header.Set("X-Security-Proof", token)
+		c.Set("id", identity.UserID)
+		c.Set("role", common.RoleRootUser)
+		c.Set("session_id", identity.SessionID)
+		c.Set("auth_version", identity.UserAuthVersion)
+		c.Set("session_version", identity.SessionVersion)
+		DisableUsers(c)
+		return w.Body.String()
+	}
+	assert.NotContains(t, call(""), `"success":true`)
+	require.Contains(t, call(proof), `"count":2`)
+	assert.NotContains(t, call(proof), `"success":true`)
+	var user model.User
+	require.NoError(t, db.First(&user, 101).Error)
+	assert.Equal(t, common.UserStatusDisabled, user.Status)
+	assert.EqualValues(t, 2, user.AuthVersion)
+	var session model.UserSession
+	require.NoError(t, db.First(&session, "sid = ?", "batch-active").Error)
+	assert.Equal(t, model.UserSessionStatusRevoked, session.Status)
+	require.NoError(t, db.Create(&model.Channel{Id: 12, Name: "East"}).Error)
+	require.NoError(t, model.LOG_DB.Create(&model.Log{ChannelId: 12, CreatedAt: 150}).Error)
+	require.NoError(t, db.Create(&model.Task{ChannelId: 12, SubmitTime: 150}).Error)
+	for _, personal := range []bool{true, false} {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodGet, "/?field=channel&start_timestamp=100&end_timestamp=200", nil)
+		c.Set("id", 101)
+		c.Set("role", common.RoleCommonUser)
+		LogSuggestions(false, personal)(c)
+		assert.Equal(t, http.StatusForbidden, w.Code)
+	}
+	for _, task := range []bool{false, true} {
+		options, err := model.LogChannelSuggestions(t.Context(), task, 100, 200)
+		require.NoError(t, err)
+		assert.Equal(t, []model.LogChannelOption{{ID: 12, Name: "East"}}, options)
+		options, err = model.LogChannelSuggestions(t.Context(), task, 200, 300)
+		require.NoError(t, err)
+		assert.Empty(t, options)
 	}
 }
 

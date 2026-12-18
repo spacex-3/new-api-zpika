@@ -41,7 +41,7 @@ interface ComboboxInputProps {
   className?: string
   popupClassName?: string
   id?: string
-  allowCustomValue?: boolean
+  allowCustomValue?: boolean | ((value: string) => boolean)
   openOnFocus?: boolean
   submitCustomValue?: boolean
   onOpenChange?: (open: boolean) => void
@@ -97,6 +97,10 @@ export function ComboboxInput({
     [options, value]
   )
   const displayValue = open ? searchValue : (selectedOption?.label ?? value)
+  const acceptsCustom = (text: string) =>
+    typeof allowCustomValue === 'function'
+      ? allowCustomValue(text)
+      : allowCustomValue
 
   const filteredOptions = React.useMemo(() => {
     if (!searchChanged || !searchValue.trim()) return options
@@ -196,6 +200,14 @@ export function ComboboxInput({
         if (highlightedIndex >= 0 && filteredOptions[highlightedIndex]) {
           e.preventDefault()
           handleSelect(filteredOptions[highlightedIndex].value)
+        } else if (
+          typeof allowCustomValue === 'function' &&
+          searchValue.trim() &&
+          !acceptsCustom(searchValue.trim())
+        ) {
+          e.preventDefault()
+          if (filteredOptions.length === 1)
+            handleSelect(filteredOptions[0].value)
         } else if (allowCustomValue && searchValue.trim()) {
           if (!submitCustomValue || !onKeyDown) e.preventDefault()
           handleSelect(searchValue.trim())
@@ -256,7 +268,7 @@ export function ComboboxInput({
           const nextValue = e.target.value
           setSearchValue(nextValue)
           setSearchChanged(true)
-          if (allowCustomValue) {
+          if (acceptsCustom(nextValue)) {
             onValueChange(nextValue)
           }
           if (!open) setOpen(true)
@@ -345,7 +357,7 @@ export function ComboboxInput({
             ) : (
               <div className='px-2 py-6 text-center text-sm'>
                 {t(emptyText)}
-                {allowCustomValue && searchValue.trim() && (
+                {acceptsCustom(searchValue.trim()) && searchValue.trim() && (
                   <div className='text-muted-foreground mt-1 text-xs'>
                     {t('Press Enter to use "{{value}}"', {
                       value: searchValue.trim(),

@@ -241,12 +241,23 @@ export function TaskLogsFilterBar<TData>(props: TaskLogsFilterBarProps<TData>) {
     ) : null
   const channelFilter = isAdmin ? (
     <LogsFilterField>
-      <LogsFilterInput
-        placeholder={t('Channel ID')}
-        value={filters.channel || ''}
-        onChange={(e) => handleChange('channel', e.target.value)}
-        onKeyDown={handleKeyDown}
-      />
+      {props.logCategory === 'task' ? (
+        <LogNameFilter
+          task
+          field='channel'
+          range={filters}
+          value={filters.channel || ''}
+          onChange={(value) => handleChange('channel', value)}
+          onKeyDown={handleKeyDown}
+        />
+      ) : (
+        <LogsFilterInput
+          placeholder={t('Channel ID')}
+          value={filters.channel || ''}
+          onChange={(e) => handleChange('channel', e.target.value)}
+          onKeyDown={handleKeyDown}
+        />
+      )}
     </LogsFilterField>
   ) : null
 

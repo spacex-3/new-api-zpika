@@ -8,6 +8,43 @@ import (
 	"gorm.io/gorm"
 )
 
+type LogChannelOption struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+// Resolve names separately because logs can live on another database.
+func LogChannelSuggestions(ctx context.Context, task bool, start, end int64) ([]LogChannelOption, error) {
+	if start <= 0 || end < start {
+		return nil, errors.New("invalid log interval")
+	}
+	query := LOG_DB.WithContext(ctx).Model(&Log{})
+	ts := "created_at"
+	if task {
+		query = DB.WithContext(ctx).Model(&Task{})
+		ts = "submit_time"
+	}
+	var ids []int
+	if err := query.Where(ts+" BETWEEN ? AND ?", start, end).Where("channel_id > 0").Group("channel_id").Order("MAX("+ts+") DESC, channel_id ASC").Pluck("channel_id", &ids).Error; err != nil {
+		return nil, err
+	}
+	names := map[int]string{}
+	for i := 0; i < len(ids); i += 500 {
+		var rows []LogChannelOption
+		if err := DB.WithContext(ctx).Model(&Channel{}).Select("id", "name").Where("id IN ?", ids[i:min(i+500, len(ids))]).Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			names[r.ID] = r.Name
+		}
+	}
+	options := make([]LogChannelOption, 0, len(ids))
+	for _, id := range ids {
+		options = append(options, LogChannelOption{ID: id, Name: names[id]})
+	}
+	return options, nil
+}
+
 func taskTokenID(db *gorm.DB) string {
 	switch db.Dialector.Name() {
 	case "postgres":

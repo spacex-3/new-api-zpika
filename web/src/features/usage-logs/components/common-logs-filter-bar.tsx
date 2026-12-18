@@ -459,10 +459,11 @@ export function CommonLogsFilterBar<TData>(
       )}
       {isAdmin && (
         <LogsFilterField>
-          <LogsFilterInput
-            placeholder={t('Channel ID')}
+          <LogNameFilter
+            field='channel'
+            range={filters}
             value={filters.channel || ''}
-            onChange={(e) => handleChange('channel', e.target.value)}
+            onChange={(value) => handleChange('channel', value)}
             onKeyDown={handleKeyDown}
           />
         </LogsFilterField>

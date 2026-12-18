@@ -264,6 +264,7 @@ async function renderUsersList(emptyInvitation = false) {
           {
             id: 2,
             username: 'long-user-name-for-table-layout',
+            email: 'member@example.test',
             display_name: 'A display name',
             role: 1,
             status: 1,
@@ -374,6 +375,14 @@ it('combines creation and last login into one column with full dates visible dir
   const row = screen.getByRole('row', {
     name: /long-user-name-for-table-layout/,
   })
+  const headers = screen.getAllByRole('columnheader')
+  const emailIndex = headers.indexOf(
+    screen.getByRole('columnheader', { name: 'Email' })
+  )
+  expect(headers[emailIndex - 1]).toHaveTextContent('Username')
+  expect(within(row).getAllByRole('cell')[emailIndex]).toHaveTextContent(
+    'member@example.test'
+  )
   expect(within(row).getByText('—')).toBeInTheDocument()
   const times = within(row).getAllByRole('time')
   expect(times).toHaveLength(2)

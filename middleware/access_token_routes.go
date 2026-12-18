@@ -109,6 +109,10 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 
 	// router/api-router.go: /api/user (admin)
 	"POST /api/user/batch/group":                       accessTokenSessionRule,
+	"POST /api/user/batch/disable":                     accessTokenSessionRule,
+	"POST /api/user/batch/disable/preview":             accessTokenSessionRule,
+	"GET /api/user/announcements/unread":               accessTokenSessionRule,
+	"POST /api/user/announcements/read":                accessTokenSessionRule,
 	"GET /api/user/mail/jobs":                          accessTokenSessionRule,
 	"POST /api/user/mail/preview":                      accessTokenSessionRule,
 	"POST /api/user/mail/jobs/:job":                    accessTokenSessionRule,

@@ -27,6 +27,7 @@ import { api } from '@/lib/api'
 
 import type { User } from '../../types'
 import { DataTableRowActions } from '../data-table-row-actions'
+import { DisableUsersButton } from '../disable-users-button'
 import { UsersDeleteDialog } from '../users-delete-dialog'
 import { UsersProvider, useUsers } from '../users-provider'
 
@@ -106,6 +107,55 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
+
+it.each([
+  { mode: 'filtered' as const, group: 'MVP' },
+  { mode: 'selected' as const, ids: [2, 3] },
+])(
+  'confirms a $mode list before authorizing a batch disable',
+  async (audience) => {
+    const proof = mockVerification('admin.user.manage', 'batch-proof')
+    const digest = 'a'.repeat(64)
+    const post = vi.spyOn(api, 'post').mockImplementation(async (url) => {
+      if (url === '/api/verify') return proof
+      return {
+        data: { success: true, data: { count: 2, digest, sync_failed: 0 } },
+      }
+    })
+    const done = vi.fn()
+    renderInProvider(
+      <DisableUsersButton audience={audience} onSuccess={done} />
+    )
+    await userEvent.click(screen.getByRole('button', { name: /Disable/ }))
+    await screen.findByRole('alertdialog')
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      '/api/user/batch/disable/preview',
+      { audience }
+    )
+    if (audience.mode === 'filtered') {
+      expect(screen.getByText(/MVP/)).toBeVisible()
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Disable' }))
+    await completeTwoFactorVerification()
+    await waitFor(() => expect(done).toHaveBeenCalledOnce())
+    expect(post).toHaveBeenCalledWith(
+      '/api/verify',
+      expect.objectContaining({
+        scope: 'admin.user.manage',
+        context: { action: 'batch_disable', digest },
+      }),
+      expect.anything()
+    )
+    expect(post).toHaveBeenCalledWith(
+      '/api/user/batch/disable',
+      { audience, digest },
+      expect.objectContaining({
+        headers: { 'X-Security-Proof': 'batch-proof' },
+        singleUseAuthorization: true,
+      })
+    )
+  }
+)
 
 it('deleting a user sends the request only with a single-use proof for that user', async () => {
   const proof = mockVerification('admin.user.delete', 'delete-proof')

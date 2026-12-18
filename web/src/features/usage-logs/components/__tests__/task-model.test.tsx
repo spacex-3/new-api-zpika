@@ -104,6 +104,43 @@ afterEach(() => {
   vi.restoreAllMocks()
   useAuthStore.getState().auth.setUser(null)
 })
+it('searches channel names but submits the chosen ID, including duplicate names', async () => {
+  useAuthStore.getState().auth.setUser({ id: 1, username: 'admin', role: 10 })
+  const get = vi.spyOn(api, 'get').mockResolvedValue({
+    data: {
+      success: true,
+      data: [
+        { id: 12, name: 'East' },
+        { id: 19, name: 'East' },
+      ],
+    },
+  })
+  const router = await renderFilter(
+    '/usage-logs/task?startTime=1700000000000&endTime=1700003600000'
+  )
+  const input = await screen.findByRole('combobox', { name: 'Channel' })
+  await userEvent.type(input, 'eas')
+  await userEvent.click(await screen.findByRole('option', { name: 'East #19' }))
+  expect(get).toHaveBeenCalledWith(
+    '/api/task/suggestions',
+    expect.objectContaining({
+      params: expect.objectContaining({
+        field: 'channel',
+        start_timestamp: 1700000000,
+      }),
+    })
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Search' }))
+  await waitFor(() =>
+    expect(String(router.state.location.search.channel)).toBe('19')
+  )
+  await userEvent.clear(input)
+  await userEvent.type(input, '555{Enter}')
+  await waitFor(() =>
+    expect(String(router.state.location.search.channel)).toBe('555')
+  )
+})
+
 it.each([false, true])(
   'restores, applies and clears the administrator model filter (mobile=%s)',
   async (mobile) => {

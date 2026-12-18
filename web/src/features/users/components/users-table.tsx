@@ -46,6 +46,7 @@ import {
 } from '../constants'
 import type { User, UserSortBy } from '../types'
 import { DataTableBulkActions } from './data-table-bulk-actions'
+import { DisableUsersButton } from './disable-users-button'
 import { UserMailDialog } from './user-mail-dialog'
 import { useUsersColumns } from './users-columns'
 import { useUsers } from './users-provider'
@@ -185,6 +186,19 @@ export function UsersTable() {
   })
 
   const users = data?.items || []
+  const filtered: MailAudience = {
+    mode: 'filtered',
+    keyword: globalFilter,
+    group: groupFilter[0],
+    role: roleFilter[0] ? Number(roleFilter[0]) : undefined,
+    status: statusFilter[0] ? Number(statusFilter[0]) : undefined,
+  }
+  const hasFilter = Boolean(
+    filtered.keyword?.trim() ||
+    filtered.group ||
+    filtered.role ||
+    filtered.status
+  )
 
   const { table } = useDataTable({
     data: users,
@@ -231,23 +245,26 @@ export function UsersTable() {
       )}
       skeletonKeyPrefix='users-skeleton'
       applyHeaderSize
+      showMobileBulkActions
+      mobileProps={{ enableRowSelection: true }}
       toolbarProps={{
         additionalSearch: (
-          <Button
-            variant='outline'
-            size='sm'
-            onClick={() =>
-              setMailAudience({
-                mode: 'filtered',
-                keyword: globalFilter,
-                group: groupFilter[0],
-                role: roleFilter[0] ? Number(roleFilter[0]) : undefined,
-                status: statusFilter[0] ? Number(statusFilter[0]) : undefined,
-              })
-            }
-          >
-            {t('Email all matching users')}
-          </Button>
+          <>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setMailAudience(filtered)}
+            >
+              {t('Email all matching users')}
+            </Button>
+            {hasFilter && (
+              <DisableUsersButton
+                audience={filtered}
+                disabled={isFetching || !data?.total}
+                onSuccess={() => table.resetRowSelection()}
+              />
+            )}
+          </>
         ),
         searchPlaceholder: t('Filter by username, name or email...'),
         searchDebounceMs: 500,

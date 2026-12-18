@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -11,6 +12,62 @@ import (
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 )
+
+type disableRequest struct {
+	Audience model.UserMailAudience `json:"audience"`
+	Digest   string                 `json:"digest"`
+}
+
+func readDisableRequest(c *gin.Context, req *disableRequest) bool {
+	if c.GetInt("role") < common.RoleAdminUser || c.GetInt("id") <= 0 {
+		c.AbortWithStatus(http.StatusForbidden)
+		return false
+	}
+	if common.DecodeJson(http.MaxBytesReader(c.Writer, c.Request.Body, 262144), req) != nil {
+		common.ApiErrorT(c, "Invalid parameters")
+		return false
+	}
+	return true
+}
+
+func PreviewDisableUsers(c *gin.Context) {
+	var req disableRequest
+	if !readDisableRequest(c, &req) {
+		return
+	}
+	ids, digest, err := model.DisableTargets(model.DB.WithContext(c.Request.Context()), c.GetInt("id"), req.Audience, false)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, gin.H{"count": len(ids), "digest": digest})
+}
+
+func DisableUsers(c *gin.Context) {
+	var req disableRequest
+	if !readDisableRequest(c, &req) {
+		return
+	}
+	proof := requireAdminUserProof(c, service.VerificationScopeAdminUserManage, service.BatchDisableContext{Action: "batch_disable", Digest: req.Digest})
+	if proof == nil {
+		return
+	}
+	ids, err := model.DisableUsers(c.Request.Context(), c.GetInt("id"), req.Audience, req.Digest)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	failed := 0
+	for _, id := range ids {
+		_, revokeErr := model.RevokeAllUserSessions(id, "admin_disable")
+		syncErr := errors.Join(revokeErr, model.PublishUserAuthCache(id), model.InvalidateUserTokensCache(id))
+		if syncErr != nil {
+			failed++
+		}
+		recordManageAuditFor(c, id, "user.manage", map[string]any{"action": "disable", "id": id, "batch": true, "verification_method": proof.Method, "sync_failed": syncErr != nil})
+	}
+	common.ApiSuccess(c, gin.H{"count": len(ids), "sync_failed": failed})
+}
 
 func BatchUserGroup(c *gin.Context) {
 	var req struct {
