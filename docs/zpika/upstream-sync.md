@@ -2,9 +2,23 @@
 
 本文件与 `upstream-sync.json` 一起维护。Git 历史记录代码来源，台账记录完整基线、单独回移的修复和未集成清单；镜像与生产部署独立记录。不能用镜像内 VERSION 或“最近看过的上游版本”代替实际同步进度。
 
+## ARM 发布记录（2026-12-18 19:33，北京时间）
+
+`new-api-vip` 从 `sha-e80b17e` 升至 `sha-02329bd`，业务提交 `02329bd8d8a8582a8b14178622e984f1e3c46d4b`。[构建 50238721424](https://github.com/spacex-3/new-api-zpika/actions/runs/50238721424) 成功，ARM64 摘要 `sha256:d3c21bd7837c04f83d2ade3d43504b15cc4ea69f35dbcf1e97a119c49702154f`。完整基线和 rc.53 对照清单见下节。
+
+19:31 重新备份 PostgreSQL 和 Compose 到 `/root/newapi-vip/backups/release-20261218-1931-02329bd`，归档目录校验通过。19:32:41 切换时未完成任务与活动连接均为 0。只对应用执行 `docker compose up -d --no-build --no-deps --timeout 130 new-api-vip`，19:33:12 健康，重启 0 次。数据库列、设置、插件及渠道指纹一致，其他项目服务容器未替换。
+
+管理员身份、登录页面、日志、18 个启用插件、78 条渠道、37 项模型资料及 83 项价格已核对。保留 cangyuan 1.2.0、doubao 1.4.3 等热更新。测试账号同步文本返回有效内容，2.54 秒，消费记录一条。管理员可见 Subagent，普通用户默认关闭，测试令牌日志已过滤。历史图片和视频抽样下载 HTTP 206，另两条在升级前已过期，返回 410。截至 19:37 的 10 次 503 均对应受限 MVP 分组。未新提付费媒体任务、触发退款、实发 Bark 或通过浏览器重新登录。
+
+保留 `ghcr.io/spacex-3/new-api-zpika:rollback-20261218-113118-e80b17e-arm64`，如需回滚，切换 Compose 中相邻镜像注释，执行上述命令，再检查健康和业务。未清理旧镜像。
+
 ## 2026-12-18 OpenAI 使用日志、Bark 分组与安全修复
 
-业务提交 `02329bd8d8a8582a8b14178622e984f1e3c46d4b`，功能提交 `81cd51963`。[GitHub Actions](https://github.com/spacex-3/new-api-zpika/actions/runs/50238721424) 已触发，记录时仍在构建。目标 `sha-02329bd`。ARM 保持 `sha-e80b17e`，保留 cangyuan 1.2.0、doubao 1.4.3 等上传覆盖，未拉取或切换。
+北京时间 16:12 预拉取完成，未部署。工作流 50238721424 全部成功。ARM 本地 `sha-02329bd` 已核验 revision、index、arm64 manifest 及镜像 ID。正式 Compose 未修改，仍运行 `sha-e80b17e`，容器 ID、启动时间和配置指纹不变，健康且重启 0。未安排自动切换。
+
+备份目录 `/root/newapi-vip/backups/release-20261218-02329bd` 内保存原 Compose、PostgreSQL 归档（134845451 字节，已校验目录）、配置指纹及状态。候选 `candidate.yml` 和回滚 `rollback.yml` 按原项目目录校验，仅应用镜像有别。回滚标签 `ghcr.io/spacex-3/new-api-zpika:rollback-20261218-081142-e80b17e-arm64`。后续需获准切换，再复核任务与请求、备份时效及配置是否变化。
+
+功能提交 `81cd51963` 随业务版本 `02329bd8d` 发布。下午预拉取后，于当晚完成上述部署。
 
 完整基线保持 `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`。对照 `v1.0.0-rc.53` 的 `0143253591179419b6a1a374ee8e350018dd6c66`，106 项累计回移 26 项，本轮新增 12 项。余 80 项中 1 项部分集成、79 项未集成，完整清单见 JSON 的 pending_commits。后续重点核对插件宿主、任务路由、计费和流式重试，未回移 Claude/Bedrock 重试、无输出收费开关、Doubao 内置插件和运行时重构。
 
@@ -41,7 +55,7 @@ OpenAI 文本模型按名称识别。管理员日志默认显示，普通用户�
 本次 41 文件 +700/-60。相对完整基线 `bd6bb5301` 累计 280 文件 +27587/-603。只读比较上游 `65e80c796` 共 852 文件 +36648/-95551，含上游未集成变化。既有 rc.52 固定比较点、回移映射和待集成清单不变。合并风险中等，重点复核请求入口、任务筛选、权限路由和日志界面。
 
 
-## ARM 发布记录：2026-12-12 11:17:43（当前运行版本）
+## ARM 发布记录：2026-12-12 11:17:43（历史部署）
 
 `new-api-vip` 已从 `sha-53f8005` 升至 **`sha-e80b17e`**，完整业务 revision `e80b17e6952b5445788e5e2026a9fb0cdb7beaf5`；[GitHub 工作流](https://github.com/spacex-3/new-api-zpika/actions/runs/48921821427) 全部成功。index `sha256:e586c97b4bbcffc76bc47f93df8a72585f46aa48038208e7313fd410c7076b4f`，arm64 `sha256:c4538223bb7ed904b3eaa9445cc3843f6719ee16928b4fae02c5bca6bd56247c`。独立输入文件留存与详情制品预览已上线；完整上游基线、固定rc.52、14项回移/49项待集成均不变。
 
