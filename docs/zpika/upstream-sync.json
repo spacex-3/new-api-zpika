@@ -1,5 +1,42 @@
 {
   "schema_version": 1,
+  "users_channels_announcements_20261218": {
+    "business_commit": "469e43b35c39ae222015658897edc4f38a42516b",
+    "github_run": 50321661118,
+    "build_at_push": "in_progress",
+    "arm_deployed": false,
+    "previous_arm_image": "sha-02329bd",
+    "plugins_unchanged": [
+      "cangyuan 1.2.0",
+      "doubao 1.4.3"
+    ],
+    "schema_changes": false,
+    "receipts": "ANNOUNCEMENT_READ_DIR or ./announcement-reads",
+    "features": [
+      "email column",
+      "verified selected and filtered user disable",
+      "admin log and task channel search",
+      "latest five unread overview announcements per account"
+    ],
+    "full_baseline": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "comparison": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "tag": "v1.0.0-rc.53",
+    "new_backports": [],
+    "backports_total": 26,
+    "pending_including_one_partial": 80,
+    "validation": [
+      "go test -count=1 -p 2 ./model ./service ./controller ./middleware ./router",
+      "go build -buildvcs=false -o /tmp/new-api .",
+      "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20 with separate logs",
+      "bun run test (581 passed), bun check -b, oxlint, oxfmt, bun run build",
+      "Chromium fixtures at 1366 and 390 px"
+    ],
+    "not_verified": [
+      "production e2e",
+      "large audience load",
+      "multi-replica receipt writes"
+    ]
+  },
   "openai_bark_20261218": {
     "arm_preparation": {
       "status": "pulled_not_deployed",
