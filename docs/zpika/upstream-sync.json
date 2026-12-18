@@ -1,5 +1,36 @@
 {
   "schema_version": 1,
+  "openai_bark_20261218": {
+    "business_commit": "02329bd8d8a8582a8b14178622e984f1e3c46d4b",
+    "feature_commit": "81cd51963bfc0e97f17e9f1fec4f97d51cb240f8",
+    "workflow": "https://github.com/spacex-3/new-api-zpika/actions/runs/50238721424",
+    "image_target": "sha-02329bd",
+    "status_at_review": "in_progress",
+    "arm_changed": false,
+    "arm_image": "sha-e80b17e",
+    "overrides_preserved": [
+      "cangyuan 1.2.0",
+      "doubao 1.4.3",
+      "other uploaded plugins"
+    ],
+    "schema_changed": false,
+    "partial_backports": [
+      {
+        "upstream_commit": "4efdd213f195f871e15b2754c4efd0c6c812ab1e",
+        "landed_in": "edeb6af1c8f7883eab99c73a1a507c9e078c16cd",
+        "summary": "仅 Web 的 DOMPurify 与 minimatch 修补，Go 工具链、其余模块与 Electron 待评估",
+        "method": "部分回移",
+        "status": "partial"
+      }
+    ],
+    "validation": [
+      "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20",
+      "18 Go packages, relaykit build and tests, Go build",
+      "576 Vitest tests, bun check -b, oxlint, oxfmt, production build",
+      "Playwright 1800/390 with mock logs"
+    ],
+    "production_smoke": false
+  },
   "prompt_exceptions_and_log_suggestions_20261216": {
     "business_commit": "461783e744cb545dc21c527c9267be3219b4b6e5",
     "workflow": "https://github.com/spacex-3/new-api-zpika/actions/runs/49703856007",
@@ -24,13 +55,13 @@
       "isolated SQLite API checks"
     ]
   },
-  "checked_on": "2026-12-12",
+  "checked_on": "2026-12-18",
   "upstream_repository": "https://github.com/QuantumNous/new-api",
   "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
   "base_nearest_tag": "v1.0.0-rc.49",
   "comparison_target": {
-    "commit": "04dfcbb7128982d78b63a2ecb15f6d20c7305f44",
-    "tag": "v1.0.0-rc.52"
+    "commit": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "tag": "v1.0.0-rc.53"
   },
   "release_commit": "e80b17e6952b5445788e5e2026a9fb0cdb7beaf5",
   "image": "ghcr.io/spacex-3/new-api-zpika:sha-e80b17e",
@@ -132,6 +163,90 @@
       "landed_in": "9b7fadd14dc211cc739d1a0ca808220cf4cb9669",
       "summary": "fix(pricing): 修复模型广场显示私有分组的问题",
       "method": "git cherry-pick -x; unchanged upstream patch",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "b6977863258161e6f8e3a574c39d55920a2034ac",
+      "landed_in": "bd2ee455aa8b2818ea7f3d365ed02d6d2de396b7",
+      "summary": "OpenAI 首个非空输出计时",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "0d0d396f487206da2170436dd80e9353208562da",
+      "landed_in": "12b2f50cdc1e1e59ba2f7b511536f725314c25e1",
+      "summary": "按状态索引查询未完成任务",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "6e40d9a639ff048ac4e0ac6634b724a8c16215cb",
+      "landed_in": "896c588d6601727c0f949e583a8a8d9c9d527abb",
+      "summary": "自定义页脚 HTML 消毒",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "20649adf131345d2eb4bca20bda5eea50f06c535",
+      "landed_in": "10ba70190df9b22384584bd21a727f5568e72516",
+      "summary": "GPT-6.3-astra 参数兼容",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "fc1800b3977887350a0bb7940238b9b21bafd9e0",
+      "landed_in": "7a326d35c495579a6d0b926085e9ec59c80c22bf",
+      "summary": "网络及数据库错误脱敏，保留本站异步图像和欠费处理，略去当前基线没有的插件刷新和节点模块",
+      "method": "适配回移",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "f165fba68efae4ba8e9dfcb0f904c5dd0e418eea",
+      "landed_in": "29bd20e4eca6f661a9d86240b36d5565ec1135bd",
+      "summary": "Chat 和 Responses 自定义工具转换",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "8a84f11a2906e57c0412347c8b6ff3072ef23d1a",
+      "landed_in": "c6f281e89587a09f071ab5a341e9d711b4b60134",
+      "summary": "Brotli 1.2.7",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "db1ea6e9681286687f7ae7956c616fdb4ccbb9d7",
+      "landed_in": "4406630a2c8773b143a9d1b36750b66ff6f77ae8",
+      "summary": "个人统计按登录用户 ID 隔离",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "2802c7a9e924d09c6fe3d2551d6ec6f6f8b45ba1",
+      "landed_in": "4e776b28f58029f647117438e109cebb011d601f",
+      "summary": "脱敏流式诊断和 API 响应",
+      "method": "原补丁移植",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "dcd91be658dfee3f6c933155c9cd56b668698b58",
+      "landed_in": "2dcc5a975b85349cf7f1bf5dd08576dca4ce87fa",
+      "summary": "兼容扁平自定义工具和 tool_choice，测试解码适配见 81cd51963",
+      "method": "适配回移",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "00056f5db7cc672155eec76d22623c78a16ce6ef",
+      "landed_in": "ab106f5cc6e034193132ac455432e23feb747407",
+      "summary": "邮箱精确匹配、实际收件人核对及单次重置令牌",
+      "method": "适配回移",
+      "status": "backported"
+    },
+    {
+      "upstream_commit": "1e7d0932f4406ec169a805eb2d8ca2f8201eb4ff",
+      "landed_in": "02329bd8d8a8582a8b14178622e984f1e3c46d4b",
+      "summary": "邮箱开关、防枚举、Turnstile 与投递时限，适配本地群发邮件",
+      "method": "适配回移",
       "status": "backported"
     }
   ],
@@ -322,11 +437,6 @@
       "status": "not_integrated"
     },
     {
-      "commit": "00056f5db7cc672155eec76d22623c78a16ce6ef",
-      "subject": "Merge commit from fork",
-      "status": "not_integrated"
-    },
-    {
       "commit": "caa32a3012fad325b51c737f3d4c897671742a27",
       "subject": "fix(relay): remove trailing newline from ClaudeChunkData data frame (#8474)",
       "status": "not_integrated"
@@ -380,13 +490,174 @@
       "commit": "04dfcbb7128982d78b63a2ecb15f6d20c7305f44",
       "subject": "docs(agents): fix stale facts and trim repeated rules in agent instructions",
       "status": "not_integrated"
+    },
+    {
+      "commit": "f0c94957fda7c60da9d3a354875cfdf4e7a45e6a",
+      "subject": "fix(channels): enable VolcEngine upstream model discovery (#8306)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "1c0b4d64714184408403fa8c9b7ff584575386cd",
+      "subject": "fix(billing): cap subscription usage at settlement instead of rejecting overrun (#8523)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "16369071a17e9a34615d5fb6068a215ef25bd6c6",
+      "subject": "fix(relay): normalize /pg/ playground path for route matching (#8534)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "5f56c685d471ae49a6917b8930688aec27b5f3c3",
+      "subject": "fix(gemini): emit stream finish_reason only in dedicated terminal chunk (#8522)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "5911c8cca84a5efc3b39d63499aaf0116cd061df",
+      "subject": "fix(middleware): abort canceled Redis rate-limit checks with 499 (#8512)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "080997bf237508908ceac2f95b4721daa5c06b4e",
+      "subject": "fix(relay): Claude 流开始输出后不再换渠道重试，上游 error 转给客户端 (#8550)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "7572c75985e9b30d17d2a162e7acf17b256bbb16",
+      "subject": "docs(security): document admin subscription permissions and AI triage guardrails (#8595)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "bdad0460966bd8f20c3931d6d2b04f7f602b450a",
+      "subject": "fix(relay): rewrite native Gemini stream URL in advanced custom channels (#8602)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "bc4b67acf39f49ddda6133d65a90c52cb93043f6",
+      "subject": "feat(plugins): 支持只读 GET 路由，查询可用模型和上游资源 (#8616)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "e9f1bef02d1dcf285127ce1dd41a324365537556",
+      "subject": "Merge commit from fork",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "3e21632584a8a8c6e193f2549922fa87df232b77",
+      "subject": "chore(deps): bump github.com/klauspost/compress from 1.18.7 to 1.20.2 (#8618)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "74e8edc8dbeb991ee7f18a6c852df96311c80e7c",
+      "subject": "chore(deps-dev): bump cross-spawn from 7.0.6 to 7.1.2 in /electron (#8562)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "fc58d962e93f5510b589873e7bd515519f0aa24d",
+      "subject": "chore(deps-dev): bump @rsbuild/plugin-react from 2.1.0 to 2.1.1 in /web (#8222)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "9ae913537dd1b739702cc148ef27e3855d2042bd",
+      "subject": "chore(deps-dev): bump oxlint from 1.74.0 to 1.93.0 in /web (#8224)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "782f63f6aeb0a8921c72d8e2dceabf268402cd13",
+      "subject": "chore(deps-dev): bump @types/node from 26.2.0 to 26.6.6 in /web (#8221)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "4a07196d74e838d910bad3de4e323300ac0955b5",
+      "subject": "chore(deps): bump @hookform/resolvers from 5.9.1 to 7.0.5 in /web (#8220)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "657fcd7636d48f1adb80905f6f750c20909ac267",
+      "subject": "chore(deps): bump @hugeicons/core-free-icons from 4.3.0 to 4.4.0 in /web (#8223)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "1a28c9d07708a05d111640ee8ff3513cb00e2993",
+      "subject": "feat(alibaba): add happywan video model to task plugin (#8578)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "8cbf6f6f64348129c7e4f2de4f31af01ae8a9fbd",
+      "subject": "feat(vidu): prefer watermarked video url in task result and artifacts (#8447)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "464c589982263194e1cd1a80d375861707abbc5c",
+      "subject": "fix(notify): track settled wallet balance for low-quota reminders (#8537)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "abb94811a6128699c556f08e9614557f77820f32",
+      "subject": "fix(plugins): declare Doubao draft task dependencies on the OpenAI video protocol (#7547)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "4efdd213f195f871e15b2754c4efd0c6c812ab1e",
+      "subject": "fix(deps): patch Go, Web and Electron dependencies and stabilize SQLite settlement tests (#8621)",
+      "status": "partial"
+    },
+    {
+      "commit": "233c4de4ac0ebba83b2092c1558fd6270f5cc824",
+      "subject": "fix(i18n): distinguish Timing from Time in ru and vi usage log headers (#8571)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "a99e6f9df903aeb56102285daf7f6843028a1c9f",
+      "subject": "fix(i18n): 修正简繁中文和日文的 image 词条 (#8498)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "eb34206a16231ab7ba2ad86c1f9390fd446b0ead",
+      "subject": "fix(web): preserve price sync pagination and clarify console settings (#8623)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "d05ada256055c95403791fd32c3916fba6cfd6e8",
+      "subject": "feat(channel): per-channel switch to not charge failures without output",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "f895c2e77b98c7f59f2016d9a478a37183cdd03c",
+      "subject": "fix(relay): base Claude and Bedrock stream retries and billing on delivered output",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "75bc8dcf80e506f6b10667a4729bac5037f32a70",
+      "subject": "feat(web): add AstrLink one-click provider import for API keys",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "65e80c796ab47c42e0e37a27fddf6bf21c6f6b11",
+      "subject": "test(web): count the no-output charge switch in channel quick options (#8639)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "1ed5070315b912e9902e66b4725cefac08ec6dbc",
+      "subject": "fix(plugins): 修复豆包视频单张参考图丢失和百炼图片模型映射失败 (#8622)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "f45ab1c2d5ffbf3f7a8ef732a5287767eabef2c2",
+      "subject": "feat(plugins): let task routes collect misses and pass errors (#8434)",
+      "status": "not_integrated"
+    },
+    {
+      "commit": "0143253591179419b6a1a374ee8e350018dd6c66",
+      "subject": "feat(plugins): make plugin concurrency, parked limit and idle pool configurable",
+      "status": "not_integrated"
     }
   ],
   "counts": {
-    "upstream_commits_since_base": 63,
-    "backported_commits": 14,
-    "pending_commits": 49,
-    "git_ancestry_behind": 63
+    "upstream_commits_since_base": 106,
+    "backported_commits": 26,
+    "pending_commits": 80,
+    "git_ancestry_behind": 106,
+    "partial_in_pending": 1
   },
   "deployment": {
     "status": "deployed_verified_awaiting_user_confirmation",
