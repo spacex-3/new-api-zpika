@@ -33,7 +33,7 @@ func SendNoticeEmail(subject, receiver, body string) (string, string) {
 	host, port, account, password, sender := SMTPServer, SMTPPort, SMTPAccount, SMTPToken, SMTPFrom
 	ssl, startTLS := SMTPSSLEnabled, SMTPStartTLSEnabled
 	tlsConfig := &tls.Config{ServerName: host, InsecureSkipVerify: SMTPInsecureSkipVerify} // #nosec G402 -- existing administrator setting.
-	auth := &noticeSMTPAuth{smtpAutoAuth: smtpAutoAuth{username: account, password: password}, host: host, forceLogin: SMTPForceAuthLogin, preferLogin: isOutlookServer(account) || slices.Contains(EmailLoginAuthServerList, host)}
+	auth := &noticeSMTPAuth{smtpAutoAuth: smtpAutoAuth{smtpSettings: smtpSettings{username: account, password: password, server: host}}, host: host, forceLogin: SMTPForceAuthLogin, preferLogin: isOutlookServer(account) || slices.Contains(EmailLoginAuthServerList, host)}
 	OptionMapRWMutex.RUnlock()
 	if provider == "resend" {
 		return sendResendNotice(key, from, subject, receiver, content)
