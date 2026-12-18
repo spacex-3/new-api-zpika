@@ -240,6 +240,8 @@ export interface LogOtherData {
   request_rules?: RequestRuleTrace[]
   usage_facts?: Record<string, string | number>
   reasoning_effort?: string
+  openai_details?: boolean
+  subagent?: boolean
   image?: boolean
   image_ratio?: number
   image_output?: number

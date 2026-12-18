@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 )
 
 const (
@@ -252,10 +253,26 @@ func userLogContent(value string) (string, bool) {
 	return content, true
 }
 
+// IsOpenAITextModel deliberately excludes other providers using the same wire protocol.
+func IsOpenAITextModel(name string) bool {
+	name = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(name)), "openai/")
+	if strings.Contains(name, "claude") || strings.Contains(name, "image") || strings.Contains(name, "audio") || strings.Contains(name, "realtime") || strings.Contains(name, "tts") || strings.Contains(name, "transcribe") {
+		return false
+	}
+	for _, family := range []string{"o1", "o3", "o4", "codex", "chatgpt"} {
+		if name == family || strings.HasPrefix(name, family+"-") {
+			return true
+		}
+	}
+	suffix, ok := strings.CutPrefix(name, "gpt-")
+	return ok && len(suffix) > 0 && suffix[0] >= '0' && suffix[0] <= '9'
+}
+
 // formatLogOtherJSON applies the role projection while keeping untouched JSON
 // values as RawMessage. This preserves integers larger than JavaScript's safe
 // range instead of round-tripping them through float64.
-func formatLogOtherJSON(value string, visibility logOtherVisibility) string {
+func (log *Log) formatLogOtherJSON(visibility logOtherVisibility) string {
+	value := log.Other
 	if value == "" {
 		return ""
 	}
@@ -269,6 +286,28 @@ func formatLogOtherJSON(value string, visibility logOtherVisibility) string {
 	}
 
 	changed := false
+	// These two fields are derived at read time, even for older logs.
+	for _, key := range []string{"openai_details", "subagent"} {
+		if _, exists := values[key]; exists {
+			delete(values, key)
+			changed = true
+		}
+	}
+	if values != nil && IsOpenAITextModel(log.ModelName) && string(values["is_task"]) != "true" && string(values["usage_semantic"]) != `"anthropic"` {
+		if visibility == logOtherVisibilityUser && !operation_setting.GetLogSetting().UserOpenAIDetails {
+			delete(values, "reasoning_effort")
+			changed = true
+		} else if log.Type == LogTypeConsume {
+			values["openai_details"] = json.RawMessage("true")
+			var admin struct {
+				Subagent bool `json:"openai_subagent"`
+			}
+			if raw := values[logOtherAdminInfoKey]; len(raw) > 0 && common.Unmarshal(raw, &admin) == nil && admin.Subagent {
+				values["subagent"] = json.RawMessage("true")
+			}
+			changed = true
+		}
+	}
 	if visibility == logOtherVisibilityUser {
 		for _, key := range []string{logOtherAdminInfoKey, logOtherRootInfoKey, logOtherAuditInfoKey} {
 			if _, exists := values[key]; exists {
@@ -283,7 +322,7 @@ func formatLogOtherJSON(value string, visibility logOtherVisibility) string {
 			}
 		}
 	} else {
-		changed = normalizeLegacyRejectReason(values)
+		changed = normalizeLegacyRejectReason(values) || changed
 		if visibility == logOtherVisibilityAdmin {
 			if _, exists := values[logOtherRootInfoKey]; exists {
 				delete(values, logOtherRootInfoKey)

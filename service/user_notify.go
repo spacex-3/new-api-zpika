@@ -161,20 +161,14 @@ func sendBarkNotify(barkURL string, data dto.Notify, encrypt bool) error {
 		content = strings.Replace(content, dto.ContentValueParam, fmt.Sprintf("%v", value), 1)
 	}
 
-	finalURL := strings.ReplaceAll(barkURL, "{{title}}", url.QueryEscape(data.Title))
-	finalURL = strings.ReplaceAll(finalURL, "{{content}}", url.QueryEscape(content))
-	if encrypt {
-		var err error
-		finalURL, err = encryptedBarkURL(barkURL, data.Title, content)
-		if err != nil {
-			return err
-		}
+	finalURL, err := barkNotifyURL(barkURL, data, content, encrypt)
+	if err != nil {
+		return err
 	}
 
 	// 发送GET请求到Bark
 	var req *http.Request
 	var resp *http.Response
-	var err error
 
 	if system_setting.EnableWorker() {
 		// 使用worker发送请求
@@ -229,7 +223,44 @@ func sendBarkNotify(barkURL string, data dto.Notify, encrypt bool) error {
 	return nil
 }
 
-func encryptedBarkURL(barkURL string, title string, content string) (string, error) {
+func barkGroup(event string) string {
+	switch {
+	case strings.HasPrefix(event, "recharge_"):
+		return "站点-充值"
+	case strings.HasPrefix(event, "channel_error_"), strings.HasPrefix(event, "channel_upstream_quota_"):
+		return "站点-报错"
+	case event == dto.NotifyTypeChannelTest, strings.HasPrefix(event, dto.NotifyTypeChannelUpdate+"_"):
+		return "站点-渠道"
+	case event == dto.NotifyTypeQuotaExceed:
+		return "站点-余额"
+	case event == dto.NotifyTypeChannelUpdate:
+		return "站点-模型更新"
+	default:
+		return "站点-通知"
+	}
+}
+
+func barkNotifyURL(barkURL string, data dto.Notify, content string, encrypt bool) (string, error) {
+	group := barkGroup(data.Type)
+	if encrypt {
+		return encryptedBarkURL(barkURL, data.Title, content, group)
+	}
+	raw := strings.ReplaceAll(barkURL, "{{title}}", url.QueryEscape(data.Title))
+	raw = strings.ReplaceAll(raw, "{{content}}", url.QueryEscape(content))
+	endpoint, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("invalid bark URL")
+	}
+	query := endpoint.Query()
+	if strings.TrimSpace(query.Get("group")) != "" {
+		return raw, nil
+	}
+	query.Set("group", group)
+	endpoint.RawQuery = query.Encode()
+	return endpoint.String(), nil
+}
+
+func encryptedBarkURL(barkURL string, title string, content string, group string) (string, error) {
 	key := os.Getenv(barkEncryptionKeyEnv)
 	if len(key) != 32 {
 		return "", fmt.Errorf("%s must contain exactly 32 bytes", barkEncryptionKeyEnv)
@@ -270,7 +301,10 @@ func encryptedBarkURL(barkURL string, title string, content string) (string, err
 		}
 	}
 
-	payload, err := common.Marshal(map[string]string{"title": title, "body": content})
+	if custom := query.Get("group"); strings.TrimSpace(custom) != "" {
+		group = custom
+	}
+	payload, err := common.Marshal(map[string]string{"title": title, "body": content, "group": group})
 	if err != nil {
 		return "", fmt.Errorf("failed to marshal bark payload: %v", err)
 	}

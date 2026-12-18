@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { AlertTriangle, Route } from 'lucide-react'
+import { AlertTriangle, GitFork, Route } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -27,13 +27,69 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatNumber } from '@/lib/format'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { resolveModelProvider } from '@/lib/model-provider'
 import { cn } from '@/lib/utils'
 
+import { getReasoningEffortVariant } from '../lib/format'
 import { isResponseModelMismatch } from '../lib/response-model'
 import type { LogOtherData } from '../types'
 import { DetailRow } from './dialogs/log-detail-layout'
+
+export function OpenAIDetails(props: { other: LogOtherData | null }) {
+  const other = props.other
+  if (!other?.openai_details) return null
+  const effort = other.reasoning_effort?.trim()
+  if (!effort && !other.subagent) return null
+  return (
+    <div className='flex flex-wrap items-center gap-1'>
+      {effort && (
+        <StatusBadge
+          label={effort}
+          variant={getReasoningEffortVariant(effort)}
+          copyable={false}
+          size='sm'
+          className='max-w-28'
+        />
+      )}
+      {other.subagent && (
+        <StatusBadge
+          label='Subagent'
+          icon={GitFork}
+          variant='teal'
+          copyable={false}
+          size='sm'
+        />
+      )}
+    </div>
+  )
+}
+
+export function CacheHitRate(props: {
+  other: LogOtherData | null
+  promptTokens: number
+}) {
+  const { i18n } = useTranslation()
+  const read = props.other?.cache_tokens
+  if (
+    !props.other?.openai_details ||
+    !read ||
+    read <= 0 ||
+    !Number.isSafeInteger(read) ||
+    !Number.isSafeInteger(props.promptTokens) ||
+    read > props.promptTokens
+  ) {
+    return null
+  }
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  return (
+    <span className='text-chart-2 font-medium tabular-nums'>
+      {formatNumber((100 * read) / props.promptTokens, locale)}%
+    </span>
+  )
+}
 
 interface ModelBadgeProps {
   modelName: string

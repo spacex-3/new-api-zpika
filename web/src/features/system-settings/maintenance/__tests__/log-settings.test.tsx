@@ -43,6 +43,7 @@ function Fixture() {
           defaultValues={{
             LogConsumeEnabled: true,
             'log_setting.user_export_enabled': true,
+            'log_setting.user_openai_details': false,
             'log_setting.max_range_days': 30,
           }}
         />
@@ -148,6 +149,23 @@ test('confirming a history cleanup starts the task and shows its progress in tha
   expect(
     within(cleanup).getByRole('button', { name: 'Cleaning...' })
   ).toBeDisabled()
+})
+
+test('OpenAI details are off by default and can be enabled independently', async () => {
+  const user = userEvent.setup()
+  await renderSettings()
+  const toggle = screen.getByRole('switch', {
+    name: 'Show OpenAI log details to users',
+  })
+  expect(toggle).not.toBeChecked()
+  await user.click(toggle)
+  await user.click(screen.getByRole('button', { name: 'Save log settings' }))
+  await waitFor(() =>
+    expect(api.put).toHaveBeenCalledWith('/api/option/', {
+      key: 'log_setting.user_openai_details',
+      value: true,
+    })
+  )
 })
 
 test('saving sends only the log export settings that changed', async () => {

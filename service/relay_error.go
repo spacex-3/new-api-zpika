@@ -234,7 +234,7 @@ func PublicTaskFailureReason(reason, lang string) (string, bool) {
 	}
 	apiErr := types.NewOpenAIError(errors.New(reason), types.ErrorCodeBadResponseStatusCode, http.StatusBadGateway)
 	if !IsUpstreamQuotaError(apiErr) {
-		return reason, false
+		return common.PublicErrorText(reason), false
 	}
 	return i18n.Translate(lang, i18n.MsgRelayUpstreamUnavailable), true
 }

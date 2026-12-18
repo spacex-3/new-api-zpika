@@ -52,6 +52,7 @@ const logSettingsSchema = z.object({
   LogConsumeEnabled: z.boolean(),
   log_setting: z.object({
     user_export_enabled: z.boolean(),
+    user_openai_details: z.boolean(),
     max_range_days: z.number().int().min(1),
   }),
 })
@@ -62,6 +63,7 @@ type LogSettingsSectionProps = {
   defaultValues: {
     LogConsumeEnabled: boolean
     'log_setting.user_export_enabled': boolean
+    'log_setting.user_openai_details': boolean
     'log_setting.max_range_days': number
   }
 }
@@ -77,6 +79,8 @@ export function LogSettingsSection(props: LogSettingsSectionProps) {
       log_setting: {
         user_export_enabled:
           props.defaultValues['log_setting.user_export_enabled'],
+        user_openai_details:
+          props.defaultValues['log_setting.user_openai_details'],
         max_range_days: props.defaultValues['log_setting.max_range_days'],
       },
     }),
@@ -99,6 +103,10 @@ export function LogSettingsSection(props: LogSettingsSectionProps) {
         values.log_setting.user_export_enabled,
       ],
       ['log_setting.max_range_days', values.log_setting.max_range_days],
+      [
+        'log_setting.user_openai_details',
+        values.log_setting.user_openai_details,
+      ],
     ] as const
     for (const [key, value] of changes) {
       if (value === props.defaultValues[key]) continue
@@ -159,6 +167,31 @@ export function LogSettingsSection(props: LogSettingsSectionProps) {
               {t('Log search and export')}
             </h4>
             <SettingsFormGrid>
+              <FormField
+                control={form.control}
+                name='log_setting.user_openai_details'
+                render={({ field }) => (
+                  <SettingsSwitchItem>
+                    <SettingsSwitchContent>
+                      <FormLabel>
+                        {t('Show OpenAI log details to users')}
+                      </FormLabel>
+                      <FormDescription>
+                        {t(
+                          'Administrators always see reasoning effort, cache hit rate and client-reported Subagent labels.'
+                        )}
+                      </FormDescription>
+                    </SettingsSwitchContent>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </SettingsSwitchItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name='log_setting.user_export_enabled'

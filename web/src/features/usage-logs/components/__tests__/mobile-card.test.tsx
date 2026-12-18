@@ -22,12 +22,14 @@ import {
   useReactTable,
   type VisibilityState,
 } from '@tanstack/react-table'
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { act, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import i18next from 'i18next'
 import { expect, it, vi } from 'vitest'
 
 import { usageLogSchema, type UsageLog } from '../../data/schema'
 import { useCommonLogsColumns } from '../columns/common-logs-columns'
+import { CacheHitRate } from '../model-badge'
 import { UsageLogsMobileList } from '../usage-logs-mobile-card'
 import { UsageLogsProvider, useUsageLogsContext } from '../usage-logs-provider'
 
@@ -96,6 +98,74 @@ function renderLogs(props: Parameters<typeof Fixture>[0] = {}) {
     </QueryClientProvider>
   )
 }
+
+it('shows authorized OpenAI effort, subagent and cache hit rate', () => {
+  renderLogs({
+    admin: false,
+    logs: [
+      {
+        ...log,
+        model_name: 'gpt-6',
+        prompt_tokens: 41768,
+        other: JSON.stringify({
+          openai_details: true,
+          reasoning_effort: 'xhigh',
+          subagent: true,
+          cache_tokens: 41651,
+        }),
+      },
+    ],
+  })
+  expect(screen.getByText('xhigh')).toBeVisible()
+  expect(screen.getByText('Subagent')).toBeVisible()
+  expect(screen.getByText('99.72%')).toBeVisible()
+})
+
+it('keeps ordinary logs free of OpenAI labels without permission', () => {
+  renderLogs({
+    logs: [
+      {
+        ...log,
+        model_name: 'claude-sonnet',
+        other: JSON.stringify({ reasoning_effort: 'high', cache_tokens: 300 }),
+      },
+    ],
+  })
+  expect(screen.queryByText('high')).not.toBeInTheDocument()
+  expect(screen.queryByText('25%')).not.toBeInTheDocument()
+})
+
+it('updates the rate when language changes and hides inconsistent cache counts', async () => {
+  const other = { openai_details: true, cache_tokens: 1 }
+  const original = i18next.language
+  const view = render(<CacheHitRate other={other} promptTokens={8} />)
+  try {
+    for (const language of [
+      'en',
+      'fr',
+      'zhCN',
+      'ru',
+      'zhTW',
+      'ja',
+      'vi',
+      'bad_locale!',
+    ]) {
+      await act(() => i18next.changeLanguage(language))
+      const expected = ['fr', 'ru', 'vi'].includes(language) ? '12,5%' : '12.5%'
+      expect(screen.getByText(expected)).toBeVisible()
+    }
+  } finally {
+    await act(() => i18next.changeLanguage(original))
+  }
+  for (const total of [0, -1, 0.5]) {
+    view.rerender(<CacheHitRate other={other} promptTokens={total} />)
+    expect(view.container).toBeEmptyDOMElement()
+  }
+  view.rerender(
+    <CacheHitRate other={{ ...other, cache_tokens: 10 }} promptTokens={8} />
+  )
+  expect(view.container).toBeEmptyDOMElement()
+})
 
 it('shows model mismatch evidence when tapping the mobile model badge', async () => {
   const user = userEvent.setup()

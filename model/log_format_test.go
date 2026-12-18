@@ -1,9 +1,11 @@
 package model
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,6 +35,32 @@ func TestFormatUserLogsStripsQuotaSaturation(t *testing.T) {
 	require.False(t, hasAdminInfo, "admin_info (and nested quota_saturation) must be stripped for non-admin views")
 	// Non-admin billing fields remain visible.
 	require.Contains(t, parsed, "model_price")
+}
+
+func TestOpenAIDetailVisibility(t *testing.T) {
+	settings := operation_setting.GetLogSetting()
+	before := settings.UserOpenAIDetails
+	t.Cleanup(func() { settings.UserOpenAIDetails = before })
+	const raw = `{"cache_tokens":10,"reasoning_effort":"medium","admin_info":{"openai_subagent":true,"channel_id":123},"root_info":{"debug":true}}`
+	project := func(name string, visibility logOtherVisibility) string {
+		log := &Log{ModelName: name, Type: LogTypeConsume, Other: raw}
+		log.formatForViewer(visibility)
+		return log.Other
+	}
+	settings.UserOpenAIDetails = false
+	assert.JSONEq(t, `{"cache_tokens":10}`, project("openai/gpt-6.3-astra", logOtherVisibilityUser))
+	for _, visibility := range []logOtherVisibility{logOtherVisibilityRoot, logOtherVisibilityAdmin} {
+		view := project("gpt-5-codex", visibility)
+		assert.Contains(t, view, `"subagent":true`)
+		assert.Contains(t, view, `"reasoning_effort":"medium"`)
+		assert.Contains(t, view, "channel_id")
+		assert.Equal(t, visibility == logOtherVisibilityRoot, strings.Contains(view, "root_info"))
+	}
+	settings.UserOpenAIDetails = true
+	assert.JSONEq(t, `{"cache_tokens":10,"reasoning_effort":"medium","openai_details":true,"subagent":true}`, project("o3-mini", logOtherVisibilityUser))
+	for _, name := range []string{"claude-sonnet", "gpt-image-2", "gpt-oss-120b", "gemini-pro"} {
+		assert.JSONEq(t, `{"cache_tokens":10,"reasoning_effort":"medium"}`, project(name, logOtherVisibilityUser))
+	}
 }
 
 func TestUserLogContentIsRoleSeparated(t *testing.T) {

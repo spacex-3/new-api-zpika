@@ -75,7 +75,7 @@ import {
 import type { LogOtherData } from '../../types'
 import { DetailsDialog } from '../dialogs/details-dialog'
 import { LogCostDisplay } from '../log-cost-display'
-import { ModelBadge } from '../model-badge'
+import { CacheHitRate, ModelBadge, OpenAIDetails } from '../model-badge'
 import { TimingMetricsCell, StreamTpsCell } from '../timing-metrics-cell'
 import { useUsageLogsContext } from '../usage-logs-provider'
 
@@ -693,6 +693,7 @@ export function useCommonLogsColumns(
                 actualModel={modelInfo.actualModel}
                 responseModel={modelInfo.responseModel}
               />
+              <OpenAIDetails other={parseLogOther(log.other)} />
             </div>
           )
         },
@@ -757,7 +758,8 @@ export function useCommonLogsColumns(
                 <div className='flex items-center gap-1 text-[11px]'>
                   {cacheReadTokens > 0 && (
                     <span className='text-muted-foreground/60'>
-                      {t('Cache')}↓ {cacheReadTokens.toLocaleString()}
+                      {t('Cache')}↓ {cacheReadTokens.toLocaleString()}{' '}
+                      <CacheHitRate other={other} promptTokens={promptTokens} />
                     </span>
                   )}
                   {cacheWriteTokens > 0 && (

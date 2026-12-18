@@ -35,6 +35,7 @@ func TestEncryptedBarkURLMatchesAppAES256GCMFormat(t *testing.T) {
 		"https://bark.example/device-key/{{title}}/{{content}}?group=channel-alerts",
 		"Repeated channel errors",
 		"Channel edge (#7) failed 11 times",
+		"站点-报错",
 	)
 	require.NoError(t, err)
 	assert.NotContains(t, finalURL, "Repeated")
@@ -60,12 +61,33 @@ func TestEncryptedBarkURLMatchesAppAES256GCMFormat(t *testing.T) {
 	assert.Equal(t, map[string]string{
 		"title": "Repeated channel errors",
 		"body":  "Channel edge (#7) failed 11 times",
+		"group": "channel-alerts",
 	}, payload)
+}
+
+func TestBarkEventGroups(t *testing.T) {
+	for event, group := range map[string]string{
+		"recharge_31": "站点-充值", "channel_error_9": "站点-报错",
+		"channel_upstream_quota_7": "站点-报错", formatNotifyType(1, 2): "站点-渠道",
+		dto.NotifyTypeChannelTest: "站点-渠道", dto.NotifyTypeQuotaExceed: "站点-余额",
+		dto.NotifyTypeChannelUpdate: "站点-模型更新", "other": "站点-通知",
+	} {
+		raw, err := barkNotifyURL("https://bark.example/key?title={{title}}&sound=bell", dto.Notify{Title: "a&b", Type: event}, "test", false)
+		require.NoError(t, err)
+		u, err := url.Parse(raw)
+		require.NoError(t, err)
+		assert.Equal(t, group, u.Query().Get("group"), event)
+		assert.Equal(t, "a&b", u.Query().Get("title"))
+		assert.Equal(t, "bell", u.Query().Get("sound"))
+	}
+	raw, err := barkNotifyURL("https://bark.example/key?group=custom", dto.Notify{}, "", false)
+	require.NoError(t, err)
+	assert.Equal(t, "https://bark.example/key?group=custom", raw)
 }
 
 func TestEncryptedBarkURLRequiresAES256Key(t *testing.T) {
 	t.Setenv(barkEncryptionKeyEnv, "too-short")
-	_, err := encryptedBarkURL("https://bark.example/device-key", "title", "body")
+	_, err := encryptedBarkURL("https://bark.example/device-key", "title", "body", "站点-通知")
 	require.ErrorContains(t, err, "exactly 32 bytes")
 }
 
@@ -120,6 +142,7 @@ func TestBarkChannelBurstTemplatesPreserveOtherRecipients(t *testing.T) {
 			assert.NoError(t, decryptErr)
 			var payload map[string]string
 			assert.NoError(t, common.Unmarshal(plaintext, &payload))
+			assert.Equal(t, "站点-报错", payload["group"])
 			title, body = payload["title"], payload["body"]
 		} else {
 			var payload WebhookPayload
@@ -132,6 +155,9 @@ func TestBarkChannelBurstTemplatesPreserveOtherRecipients(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	t.Cleanup(server.Close)
+	previousClient := httpClient
+	httpClient = server.Client()
+	t.Cleanup(func() { httpClient = previousClient })
 	for _, method := range []string{dto.NotifyTypeBark, dto.NotifyTypeWebhook} {
 		encoded, err := common.Marshal(dto.UserSetting{NotifyType: method, BarkUrl: server.URL + "/bark", WebhookUrl: server.URL + "/webhook", Language: "en"})
 		require.NoError(t, err)

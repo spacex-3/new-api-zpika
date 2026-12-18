@@ -111,6 +111,13 @@ func GenerateTextOtherInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, m
 	if relayInfo.ReasoningEffort != "" {
 		other.SetPublic("reasoning_effort", relayInfo.ReasoningEffort)
 	}
+	if ctx != nil && ctx.Request != nil && model.IsOpenAITextModel(relayInfo.OriginModelName) {
+		// A client declaration, never evidence of how the model executed.
+		switch strings.ToLower(strings.TrimSpace(ctx.GetHeader("X-OpenAI-Subagent"))) {
+		case "1", "true", "thread_spawn", "review", "compact", "memory_consolidation", "other":
+			other.SetAdmin("openai_subagent", true)
+		}
+	}
 	if relayInfo.IsModelMapped {
 		other.SetPublic("is_model_mapped", true)
 		other.SetPublic("upstream_model_name", relayInfo.UpstreamModelName)

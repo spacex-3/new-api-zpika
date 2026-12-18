@@ -38,7 +38,12 @@ import {
   isDisplayableLogType,
   isTimingLogType,
 } from '../lib/utils'
-import { ModelBadge, ResponseModelDetails } from './model-badge'
+import {
+  CacheHitRate,
+  ModelBadge,
+  OpenAIDetails,
+  ResponseModelDetails,
+} from './model-badge'
 import { StreamTpsCell, TimingMetricsCell } from './timing-metrics-cell'
 import { useUsageLogsContext } from './usage-logs-provider'
 
@@ -153,6 +158,7 @@ export function CommonLogMobileCard<TData>(props: {
               wrapText
               onInspect={() => setSelectedField('model')}
             />
+            <OpenAIDetails other={other} />
           </div>
         )}
         {fields.cost.visible && costCell && (
@@ -304,7 +310,8 @@ export function CommonLogMobileCard<TData>(props: {
           </span>
           {cacheRead > 0 && (
             <span>
-              {t('Cache')} ↓ {cacheRead.toLocaleString()}
+              {t('Cache')} ↓ {cacheRead.toLocaleString()}{' '}
+              <CacheHitRate other={other} promptTokens={log.prompt_tokens} />
             </span>
           )}
           {cacheWrite > 0 && (

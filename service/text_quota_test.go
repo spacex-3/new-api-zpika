@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -702,6 +703,26 @@ func TestCalculateTextQuotaSummaryNormalizesOpenAIResponsesBillingUsageDetails(t
 	require.Equal(t, 10, summary.CacheCreationTokens)
 	// (100-80-10) + 80*0.5 + 10*2 + 10*2 = 90
 	require.Equal(t, 90, summary.Quota)
+}
+
+func TestSubagentLogIsClientDeclared(t *testing.T) {
+	for _, tc := range []struct {
+		name, header string
+		marked       bool
+	}{
+		{"gpt-5", "thread_spawn", true}, {"gpt-6", "true", true},
+		{"gpt-5", "", false}, {"gpt-5", "false", false}, {"gpt-5", "private-value", false},
+		{"claude-opus", "thread_spawn", false},
+	} {
+		ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+		ctx.Request = httptest.NewRequest("POST", "/v1/responses", nil)
+		ctx.Request.Header.Set("X-OpenAI-Subagent", tc.header)
+		info := &relaycommon.RelayInfo{OriginModelName: tc.name, ChannelMeta: &relaycommon.ChannelMeta{}}
+		other := GenerateTextOtherInfo(ctx, info, 1, 1, 1, 10, 1, 1, 1).JSONString()
+		assert.Equal(t, tc.marked, strings.Contains(other, `"openai_subagent":true`))
+		assert.NotContains(t, other, "private-value")
+		assert.NotContains(t, other, "thread_spawn")
+	}
 }
 
 func TestUsageBillingPathForLog(t *testing.T) {
