@@ -50,7 +50,7 @@ export function getDashboardChartColors(domainLength: number): string[] {
   )
 }
 
-function renderQuotaCompat(rawQuota: number, digits = 4): string {
+export function renderQuotaCompat(rawQuota: number, digits = 4): string {
   const { config, meta } = getCurrencyDisplay()
   if (meta.kind === 'tokens') return rawQuota.toLocaleString()
   const usd = rawQuota / config.quotaPerUnit
@@ -62,6 +62,88 @@ function renderQuotaCompat(rawQuota: number, digits = 4): string {
     return symbol + Math.pow(10, -digits).toFixed(digits)
   }
   return symbol + fixed
+}
+
+export function customerSeries(
+  rows: QuotaDataItem[],
+  granularity: TimeGranularity,
+  metric: 'quota' | 'count',
+  other: string,
+  timeline: QuotaDataItem[] = []
+) {
+  const customers = new Map<
+    string,
+    { total: number; name: string; last: number }
+  >()
+  const times = new Map<string, Map<string, number>>()
+  const timestamps = new Map<string, number>()
+  function bucketTime(timestamp: number) {
+    const label = formatChartTime(timestamp, granularity)
+    timestamps.set(
+      label,
+      Math.min(timestamp, timestamps.get(label) ?? timestamp)
+    )
+    return label
+  }
+  for (const timestamp of new Set(timeline.map((row) => row.created_at))) {
+    times.set(bucketTime(timestamp), new Map())
+  }
+  for (const row of rows) {
+    const id = row.user_id ? `id-${row.user_id}` : `name-${row.username ?? ''}`
+    const time = bucketTime(row.created_at)
+    const amount = Number(row[metric]) || 0
+    const customer = customers.get(id) ?? { total: 0, name: '', last: 0 }
+    if (row.created_at >= customer.last) {
+      customer.name = row.user_id
+        ? `${row.username ?? ''} #${row.user_id}`.trim()
+        : row.username || other
+      customer.last = row.created_at
+    }
+    customer.total += amount
+    customers.set(id, customer)
+    const bucket = times.get(time) ?? new Map<string, number>()
+    bucket.set(id, (bucket.get(id) ?? 0) + amount)
+    times.set(time, bucket)
+  }
+  const ranked = [...customers]
+    .filter(([, c]) => c.total > 0 && c.name !== other)
+    .sort(([a, x], [b, y]) => y.total - x.total || a.localeCompare(b))
+  const top = new Map(ranked.slice(0, 9))
+  const names = [...top.values()].map((c) => c.name)
+  if (
+    ranked.length > 9 ||
+    [...customers.values()].some((c) => c.name === other && c.total > 0)
+  ) {
+    names.push(other)
+  }
+  const values = [...times]
+    .sort(([a], [b]) => (timestamps.get(a) ?? 0) - (timestamps.get(b) ?? 0))
+    .flatMap(([Time, bucket]) => {
+      const breakdown = new Map(names.map((name) => [name, 0]))
+      let total = 0
+      for (const [id, amount] of bucket) {
+        const name = top.get(id)?.name ?? other
+        breakdown.set(name, (breakdown.get(name) ?? 0) + amount)
+        total += amount
+      }
+      return names.map((Customer) => ({
+        Time,
+        Customer,
+        Value: breakdown.get(Customer) ?? 0,
+        total,
+      }))
+    })
+  const { meta, config } = getCurrencyDisplay()
+  const divisor =
+    metric === 'count' || meta.kind === 'tokens'
+      ? 1
+      : config.quotaPerUnit / ('exchangeRate' in meta ? meta.exchangeRate : 1)
+  return {
+    names,
+    values,
+    divisor,
+    total: [...customers.values()].reduce((sum, c) => sum + c.total, 0),
+  }
 }
 
 /**

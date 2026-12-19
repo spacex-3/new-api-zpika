@@ -30,7 +30,11 @@ import { DataTablePagination } from '../pagination'
 const rows = [{ id: 1 }, { id: 2 }, { id: 3 }]
 const emptyRows: { id: number }[] = []
 
-function Fixture(props: { empty?: boolean; compact?: boolean }) {
+function Fixture(props: {
+  empty?: boolean
+  compact?: boolean
+  jump?: boolean
+}) {
   const table = useReactTable({
     data: props.empty ? emptyRows : rows,
     columns: [{ accessorKey: 'id' }],
@@ -38,8 +42,39 @@ function Fixture(props: { empty?: boolean; compact?: boolean }) {
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageIndex: 0, pageSize: 2 } },
   })
-  return <DataTablePagination table={table} compact={props.compact} />
+  return (
+    <DataTablePagination
+      table={table}
+      compact={props.compact}
+      pageJump={props.jump}
+    />
+  )
 }
+it.each([true, false])(
+  'jumps by Enter or button and rejects invalid pages (compact=%s)',
+  async (compact) => {
+    const user = userEvent.setup()
+    render(<Fixture jump compact={compact} />)
+    const input = () => screen.getByRole('textbox', { name: 'Page number' })
+    await user.clear(input())
+    await user.type(input(), '3{Enter}')
+    expect(input()).toHaveAttribute('aria-invalid', 'true')
+    expect(
+      screen.getByRole('button', { name: 'Go to previous page' })
+    ).toBeDisabled()
+    await user.clear(input())
+    await user.type(input(), '2{Enter}')
+    expect(
+      screen.getByRole('button', { name: 'Go to next page' })
+    ).toBeDisabled()
+    await user.clear(input())
+    await user.type(input(), '1')
+    await user.click(screen.getByRole('button', { name: 'Jump to page' }))
+    expect(
+      screen.getByRole('button', { name: 'Go to previous page' })
+    ).toBeDisabled()
+  }
+)
 it('moves between pages in compact mode and disables the boundary actions', async () => {
   const user = userEvent.setup()
   render(<Fixture compact />)

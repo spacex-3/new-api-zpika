@@ -40,13 +40,15 @@ export async function getUserQuotaDates(
     end_timestamp: number
     default_time?: string
     username?: string
+    model_name?: string
   },
-  isAdmin = false
+  isAdmin = false,
+  signal?: AbortSignal
 ) {
   const endpoint = isAdmin ? '/api/data' : '/api/data/self'
   const res = await api.get<{ success: boolean; data: QuotaDataItem[] }>(
     endpoint,
-    { params }
+    { params, signal }
   )
   return res.data
 }

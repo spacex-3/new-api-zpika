@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"time"
@@ -178,6 +179,26 @@ func GetQuotaDataGroupByUser(startTime int64, endTime int64) (quotaData []*Quota
 		Group("username, created_at").
 		Find(&quotaDatas).Error
 	return quotaDatas, err
+}
+
+type CustomerUsage struct {
+	UserID    int    `json:"user_id"`
+	Username  string `json:"username"`
+	CreatedAt int64  `json:"created_at"`
+	Quota     int64  `json:"quota"`
+	Count     int64  `json:"count"`
+}
+
+func ModelCustomerUsage(ctx context.Context, start, end int64, name, username string) ([]CustomerUsage, error) {
+	rows := make([]CustomerUsage, 0)
+	query := DB.WithContext(ctx).Table("quota_data").
+		Select("user_id, username, created_at, SUM(quota) AS quota, SUM(count) AS count").
+		Where("model_name = ? AND created_at BETWEEN ? AND ?", name, start, end)
+	if username != "" {
+		query = query.Where("username = ?", username)
+	}
+	err := query.Group("user_id, username, created_at").Order("created_at ASC, user_id ASC").Scan(&rows).Error
+	return rows, err
 }
 
 func GetAllQuotaDates(startTime int64, endTime int64, username string) (quotaData []*QuotaData, err error) {

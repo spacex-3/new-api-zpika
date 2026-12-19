@@ -21,7 +21,42 @@ import { describe, expect, test } from 'vitest'
 import type { QuotaDataItem } from '@/features/dashboard/types'
 import type { TimeGranularity } from '@/lib/time'
 
-import { processChartData, processUserChartData } from '../charts'
+import {
+  processChartData,
+  processUserChartData,
+  customerSeries,
+} from '../charts'
+
+test('keeps nine customers per metric for the range, preserves each time total and groups renamed users by id', () => {
+  const rows = Array.from({ length: 11 }, (_, i) => ({
+    user_id: i + 1,
+    username: `u${i}`,
+    created_at: 1700000000,
+    quota: i + 1,
+    count: 11 - i,
+  }))
+  rows.push({
+    ...rows[0],
+    username: 'renamed',
+    created_at: 1700003600,
+    quota: 100,
+  })
+  const q = customerSeries([...rows].reverse(), 'hour', 'quota', 'Other', [
+    rows[11],
+    rows[0],
+  ])
+  const c = customerSeries(rows, 'hour', 'count', 'Other')
+  expect(q.names).toHaveLength(10)
+  expect(q.names[0]).toContain('renamed')
+  expect(
+    q.values.filter((x) => x.Customer === 'Other').map((x) => x.Value)
+  ).toEqual([5, 0])
+  expect(
+    c.values.filter((x) => x.Customer === 'Other').map((x) => x.Value)
+  ).toEqual([3, 0])
+  expect(q.values.reduce((sum, x) => sum + x.Value, 0)).toBe(166)
+  expect(c.values.reduce((sum, x) => sum + x.Value, 0)).toBe(77)
+})
 
 const cases: Array<{
   granularity: TimeGranularity

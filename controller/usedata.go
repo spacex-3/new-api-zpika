@@ -29,6 +29,23 @@ func parseFlowQuotaTimeRange(c *gin.Context) (int64, int64, bool) {
 }
 
 func GetAllQuotaDates(c *gin.Context) {
+	if name := c.Query("model_name"); name != "" {
+		if c.GetInt("role") < common.RoleAdminUser {
+			c.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+		start, end, ok := parseFlowQuotaTimeRange(c)
+		if !ok {
+			return
+		}
+		rows, err := model.ModelCustomerUsage(c.Request.Context(), start, end, name, c.Query("username"))
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		common.ApiSuccess(c, rows)
+		return
+	}
 	startTimestamp, _ := strconv.ParseInt(c.Query("start_timestamp"), 10, 64)
 	endTimestamp, _ := strconv.ParseInt(c.Query("end_timestamp"), 10, 64)
 	username := c.Query("username")

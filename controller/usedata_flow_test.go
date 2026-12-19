@@ -61,6 +61,39 @@ func decodeFlowQuotaResponse(t *testing.T, recorder *httptest.ResponseRecorder) 
 	return payload
 }
 
+func TestAdminModelCustomerBreakdown(t *testing.T) {
+	db := setupManageUserTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.QuotaData{}))
+	rows := []model.QuotaData{
+		{UserID: 1, Username: "alice", ModelName: "gpt-a", CreatedAt: 1100, Count: 2, Quota: 7, TokenID: 1},
+		{UserID: 1, Username: "alice", ModelName: "gpt-a", CreatedAt: 1100, Count: 3, Quota: 4, TokenID: 2},
+		{UserID: 2, Username: "bob", ModelName: "gpt-a", CreatedAt: 1100, Count: 1, Quota: 3},
+		{UserID: 1, Username: "alice", ModelName: "gpt-b", CreatedAt: 1100, Count: 8, Quota: 90},
+		{UserID: 1, Username: "alice", ModelName: "gpt-a", CreatedAt: 1700, Count: 8, Quota: 90},
+	}
+	require.NoError(t, db.Create(&rows).Error)
+	call := func(role int, query string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Set("role", role)
+		c.Request = httptest.NewRequest(http.MethodGet, "/api/data/?start_timestamp=1000&end_timestamp=1200"+query, nil)
+		GetAllQuotaDates(c)
+		return w
+	}
+	const filter = "&model_name=gpt-a"
+	require.Equal(t, http.StatusForbidden, call(common.RoleCommonUser, filter).Code)
+	require.NotContains(t, call(common.RoleAdminUser, "").Body.String(), "alice")
+	var response struct{ Data []model.QuotaData }
+	require.NoError(t, common.Unmarshal(call(common.RoleAdminUser, filter).Body.Bytes(), &response))
+	require.Len(t, response.Data, 2)
+	require.NoError(t, common.Unmarshal(call(common.RoleRootUser, filter+"&username=alice").Body.Bytes(), &response))
+	require.Len(t, response.Data, 1)
+	require.Equal(t, 11, response.Data[0].Quota)
+	require.Equal(t, 5, response.Data[0].Count)
+	require.Equal(t, "alice", response.Data[0].Username)
+	require.Equal(t, int64(1100), response.Data[0].CreatedAt)
+}
+
 func TestGetAllFlowQuotaDatesUsesAdminDimensions(t *testing.T) {
 	setupFlowControllerTestDB(t)
 

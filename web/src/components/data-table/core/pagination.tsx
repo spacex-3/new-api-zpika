@@ -18,14 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { Table } from '@tanstack/react-table'
 import {
+  CornerDownLeft,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
   ChevronsLeft as DoubleArrowLeftIcon,
   ChevronsRight as DoubleArrowRightIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -39,6 +42,63 @@ import { cn, getPageNumbers } from '@/lib/utils'
 type DataTablePaginationProps<TData> = {
   table: Table<TData>
   compact?: boolean
+  pageJump?: boolean
+}
+
+function PageJump({
+  current,
+  total,
+  onJump,
+}: {
+  current: number
+  total: number
+  onJump: (index: number) => void
+}) {
+  const { t } = useTranslation()
+  const [draft, setDraft] = useState(String(current))
+  const page = Number(draft)
+  const valid = /^\d+$/.test(draft) && page >= 1 && page <= total
+  function submit() {
+    if (valid) {
+      onJump(page - 1)
+      setDraft(String(page))
+    }
+  }
+  return (
+    <div className='flex shrink-0 items-center gap-1.5 text-sm tabular-nums'>
+      <Input
+        inputMode='numeric'
+        enterKeyHint='go'
+        aria-label={t('Page number')}
+        aria-invalid={!!draft && !valid}
+        value={draft}
+        disabled={total < 2}
+        className='h-8 w-14 px-1 text-center'
+        onFocus={(event) => event.target.select()}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            submit()
+          }
+          if (event.key === 'Escape') setDraft(String(current))
+        }}
+      />
+      <span className='text-muted-foreground'>/ {Math.max(1, total)}</span>
+      <Button
+        type='button'
+        variant='outline'
+        size='icon'
+        className='size-8'
+        aria-label={t('Jump to page')}
+        title={t('Jump to page')}
+        disabled={!valid || page === current}
+        onClick={submit}
+      >
+        <CornerDownLeft />
+      </Button>
+    </div>
+  )
 }
 
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 40, 50, 100] as const
@@ -50,6 +110,7 @@ const PAGE_SIZE_SELECT_ITEMS = PAGE_SIZE_OPTIONS.map((pageSize) => ({
 export function DataTablePagination<TData>({
   table,
   compact = false,
+  pageJump = false,
 }: DataTablePaginationProps<TData>) {
   const { t } = useTranslation()
   const pagination = table.getState().pagination
@@ -57,6 +118,14 @@ export function DataTablePagination<TData>({
   const pageSize = pagination.pageSize
   const totalPages = table.getPageCount()
   const totalRows = table.getRowCount()
+  const jump = pageJump ? (
+    <PageJump
+      key={`${currentPage}-${totalPages}-${pageSize}`}
+      current={currentPage}
+      total={totalPages}
+      onJump={(index) => table.setPageIndex(index)}
+    />
+  ) : null
   const pageNumbers = getPageNumbers(currentPage, totalPages)
   const pageItems = pageNumbers.map((page, index) => ({
     page,
@@ -83,9 +152,11 @@ export function DataTablePagination<TData>({
           >
             <ChevronLeftIcon />
           </Button>
-          <span className='tabular-nums' aria-live='polite'>
-            {currentPage} / {Math.max(1, totalPages)}
-          </span>
+          {jump ?? (
+            <span className='tabular-nums' aria-live='polite'>
+              {currentPage} / {Math.max(1, totalPages)}
+            </span>
+          )}
           <Button
             variant='outline'
             size='icon'
@@ -108,7 +179,12 @@ export function DataTablePagination<TData>({
       )}
       style={{ overflowClipMargin: 1 }}
     >
-      <div className='flex min-w-0 shrink-0 items-center gap-2 @xl/pagination:gap-3'>
+      <div
+        className={cn(
+          'flex min-w-0 shrink-0 items-center gap-2 @xl/pagination:gap-3',
+          pageJump && 'max-w-full flex-wrap justify-end'
+        )}
+      >
         <div className='flex shrink-0 items-baseline gap-1.5 text-xs font-medium whitespace-nowrap sm:text-sm'>
           <span className='text-muted-foreground/80'>{t('Total:')}</span>
           <span className='text-foreground tabular-nums'>
@@ -163,7 +239,13 @@ export function DataTablePagination<TData>({
           </Button>
 
           {pageItems.map(({ page: pageNumber, key }) => (
-            <div key={key} className='flex items-center'>
+            <div
+              key={key}
+              className={cn(
+                'flex items-center',
+                pageJump && '@max-3xl/pagination:hidden'
+              )}
+            >
               {pageNumber === '...' ? (
                 <span className='text-muted-foreground/60 px-0.5 text-sm @lg/pagination:px-1'>
                   ...
@@ -207,6 +289,7 @@ export function DataTablePagination<TData>({
             <DoubleArrowRightIcon className='h-4 w-4' />
           </Button>
         </div>
+        {jump}
       </div>
     </div>
   )
