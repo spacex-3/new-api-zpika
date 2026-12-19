@@ -1,5 +1,41 @@
 {
   "schema_version": 1,
+  "model_customers_20261219": {
+    "business_commit": "a319ce127ef20ac9cb4b56b7aa516edd0ed55453",
+    "github_run": 50492331891,
+    "status_at_push": "in_progress",
+    "previous_build_50321661118": "success",
+    "arm_deployed": false,
+    "last_arm_image": "sha-02329bd",
+    "unchanged_plugins": [
+      "cangyuan 1.2.0",
+      "doubao 1.4.3"
+    ],
+    "features": [
+      "log page jump",
+      "admin customer timelines for model quota and requests, range top nine and others"
+    ],
+    "schema_changes": false,
+    "full_baseline": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "comparison": "bd900c868ca578dbb1316288233fa86cacea929d",
+    "new_backports": [],
+    "previous_comparison": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "backports_total": 26,
+    "previous_pending": 80,
+    "additional_pending": [
+      {
+        "sha": "bd900c868ca578dbb1316288233fa86cacea929d",
+        "subject": "feat(gemini): support gemini-helium thinking levels (#8689)"
+      }
+    ],
+    "pending_total_including_partial": 81,
+    "tests": [
+      "go test ./controller ./model ./router and go build",
+      "TestAdminModelCustomerBreakdown on SQLite 3.50.4, MySQL 8.0.46 and PostgreSQL 15.20",
+      "534 frontend tests, bun check -b, oxlint, oxfmt, production build",
+      "Chromium on desktop and mobile with fixtures"
+    ]
+  },
   "users_channels_announcements_20261218": {
     "business_commit": "469e43b35c39ae222015658897edc4f38a42516b",
     "github_run": 50321661118,
