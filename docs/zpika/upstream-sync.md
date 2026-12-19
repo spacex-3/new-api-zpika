@@ -1,5 +1,13 @@
 # Zpika 上游同步与发布台账
 
+## 2026-12-19 ARM 已部署 a319ce127
+
+北京时间 23:18:46 将 `new-api-vip` 从 `sha-02329bd` 切换至 `sha-a319ce1`，业务提交 `a319ce127ef20ac9cb4b56b7aa516edd0ed55453`，含 `469e43b35`。[构建 50492331891](https://github.com/spacex-3/new-api-zpika/actions/runs/50492331891) 成功，核实 ARM64 和 revision。上游基线、映射与待跟进清单沿用下节，无新回移。
+
+切换前备份 PostgreSQL 和 Compose 到 `/root/newapi-vip/backups/release-20261219-2316-a319ce1`，归档 136057423 字节，关键表目录和校验和通过。连续两次未完成任务与活动连接均为 0。仅替换应用容器，23:19:17 健康，重启 0 次。数据库列、设置、渠道、模型和插件指纹一致，保留 cangyuan 1.2.0、doubao 1.4.3，数据库与 Redis 容器未换。已验证 /data 可写，未清理旧镜像。
+
+登录页面、管理员身份、邮箱字段、定价、渠道、插件、两类日志第二页和渠道搜索正常。过去 24 小时 gpt-6.3-astra 客户明细与模型汇总金额和次数相符。test 同步文本 6.405 秒返回 OK，消费记录一条。23:20:36 应用日志未见错误标记。未实发付费媒体任务、退款、禁用用户、写入已读记录或重新登录浏览器。回滚时启用 Compose 相邻注释中的 `rollback-20261219-151614-02329bd-arm64` 并注释新镜像，执行 `docker compose up -d --no-build --no-deps --timeout 130 new-api-vip` 后检查健康和业务。
+
 ## 2026-12-19 日志页码跳转和模型客户分布
 
 业务提交 `a319ce127` 已推送，[多架构镜像构建 50492331891](https://github.com/spacex-3/new-api-zpika/actions/runs/50492331891) 正在运行。上一版 `469e43b35` 的构建 50321661118 已成功。本次未部署，ARM 上次记录仍为 `sha-02329bd`，cangyuan 1.2.0、doubao 1.4.3 等插件覆盖未改。

@@ -1,5 +1,51 @@
 {
   "schema_version": 1,
+  "arm_release_20261219": {
+    "business_commit": "a319ce127ef20ac9cb4b56b7aa516edd0ed55453",
+    "includes": "469e43b35",
+    "github_run": 50492331891,
+    "build": "success",
+    "from": "sha-02329bd",
+    "to": "sha-a319ce1",
+    "arch": "arm64",
+    "image_id": "sha256:e17d2344a60148e8fc7ba2b140b22f406334658192d856e7bf89fd1936a1315f",
+    "repo_digest": "sha256:ba653289c9a15dfe8f4799713ce906412e0a69b8298d2ab92d97bb4c792ef33d",
+    "backup_dir": "/root/newapi-vip/backups/release-20261219-2316-a319ce1",
+    "dump_bytes": 136057423,
+    "backup_toc_and_checksum_verified": true,
+    "rollback_tag": "rollback-20261219-151614-02329bd-arm64",
+    "switched_at": "2026-12-19T23:18:46+08:00",
+    "healthy_at": "2026-12-19T23:19:17+08:00",
+    "active_connections": 0,
+    "unfinished_tasks": 0,
+    "restarts": 0,
+    "unchanged": [
+      "database columns",
+      "options",
+      "channels",
+      "models",
+      "task plugins",
+      "cangyuan 1.2.0",
+      "doubao 1.4.3",
+      "PostgreSQL and Redis containers"
+    ],
+    "checks": [
+      "login page and admin identity",
+      "email field, channels, pricing, plugins",
+      "log and task page 2, channel suggestions",
+      "model customer quota and count reconciliation",
+      "test synchronous text 6405ms and one charge"
+    ],
+    "not_exercised": [
+      "paid media",
+      "refund",
+      "user disable",
+      "announcement writes",
+      "browser sign-in"
+    ],
+    "upstream_reference": "model_customers_20261219",
+    "new_backports": []
+  },
   "model_customers_20261219": {
     "business_commit": "a319ce127ef20ac9cb4b56b7aa516edd0ed55453",
     "github_run": 50492331891,
