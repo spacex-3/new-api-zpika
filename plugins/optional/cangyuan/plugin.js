@@ -1,4 +1,10 @@
+const SEEDREAM = "doubao-seedream-5-5";
+const SEEDREAM_PRO = "doubao-seedream-5-0-pro";
+const SEEDREAM_NATIVE = "doubao-seedream-5-5-261028";
+const SEEDREAM_MODELS = [SEEDREAM, SEEDREAM_PRO, SEEDREAM_NATIVE];
+
 const IMAGE_MODELS = [
+  SEEDREAM, SEEDREAM_NATIVE,
   "gpt-image-2", "gpt-image-2-1k", "gpt-image-2-2k", "gpt-image-2-4k", "gpt-image-2-x",
   "gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2.5-flare-1k", "gpt-image-2.5-flare-2k", "gpt-image-2.5-flare-4k",
   "gpt-image-2.5-sunburst", "gpt-image-2.5-sunburst-1k", "gpt-image-2.5-sunburst-2k", "gpt-image-2.5-sunburst-4k", "gpt-image-2.5-x",
@@ -16,6 +22,7 @@ const IMAGE_MODELS = [
 
 // These public models share the per-output-image billing contract.
 const BANANA_MODELS = [
+  SEEDREAM, SEEDREAM_PRO,
   "gemini-3-pro-image-preview", "gemini-3.1-flash-image-preview", "gemini-nano-banana-3",
 ];
 
@@ -77,7 +84,7 @@ export const meta = {
     en: "Asynchronous image, video, music, and 3D tasks through a Cangyuan New API upstream",
     zh: "通过沧元 New API 上游调用异步图片、视频、音乐和 3D 任务",
   },
-  version: "1.1.6",
+  version: "1.1.7",
   author: { name: "QuantumNous" },
   models: IMAGE_MODELS.concat(OTHER_VIDEO_MODELS, MUSIC_MODELS, THREED_MODELS),
   fetchMode: "per_task",
@@ -98,6 +105,15 @@ export const meta = {
     { label: "default media task", facts: { n: 1, img_n: 1, tin: 0, iin: 0, iout: 0, as: 0, vs: 5, tokens: 0, ref: 0, vref: 0 } },
   ],
   usageProfiles: [
+    { models: [SEEDREAM, SEEDREAM_PRO], schema: {
+      resolution: { enum: ["1k", "2k"], description: { en: "Output image resolution", zh: "输出图片分辨率" } },
+      img_n: { type: "number", unit: "count", description: { en: "Output image unit price", zh: "输出图片单价" } },
+    } },
+    { models: [SEEDREAM_NATIVE], schema: {
+      img_lo: { type: "number", unit: "count", description: { en: "Low pixel count image unit price", zh: "低像素图片单价" } },
+      img_hi: { type: "number", unit: "count", description: { en: "High pixel count image unit price", zh: "高像素图片单价" } },
+      ref: { type: "number", unit: "count", description: { en: "Reference image unit price", zh: "参考图片单价" } },
+    } },
     { models: MINIMAX_H3_MODELS, schema: MINIMAX_H3_USAGE_SCHEMA },
   ],
   routes: [
@@ -144,6 +160,76 @@ function requireHTTPSMedia(req) {
       if (!trimmed(url).startsWith("https://")) throw new Error(key + " must contain public HTTPS URLs");
     }
   }
+}
+
+// Normalize Seedream references before choosing the matching submit and poll paths.
+function normalizeSeedream(req, model) {
+  if (req.n !== 1) throw new Error("Seedream requires n=1");
+  if (req.image !== undefined) {
+    if (req.images !== undefined) throw new Error("Specify image or images, not both");
+    req.images = Array.isArray(req.image) ? req.image : [req.image];
+    delete req.image;
+  }
+  if (req.images !== undefined && (!Array.isArray(req.images) || req.images.length > 10 ||
+    req.images.some(function (item) { return typeof item !== "string"; }))) {
+    throw new Error("Seedream accepts up to 10 HTTPS URLs in images");
+  }
+  const quality = trimmed(req.quality).toLowerCase();
+  const resolution = trimmed(req.resolution).toLowerCase();
+  if (quality && resolution && quality !== resolution) throw new Error("quality and resolution must match");
+  const tier = resolution || quality;
+  delete req.quality;
+  delete req.resolution;
+  if (model !== SEEDREAM_NATIVE) {
+    if (tier && !["1k", "2k"].includes(tier)) throw new Error("Seedream supports 1k or 2k");
+    if (req.layer_decomposition || req.layer_decomposition_options) throw new Error("This model does not support layer decomposition");
+    if (model === SEEDREAM) req.resolution = tier || "1k";
+    else req.quality = tier || "2k";
+    return;
+  }
+  if (tier) {
+    if (!["1k", "1.5k", "2k"].includes(tier)) throw new Error("Seedream requires 1k, 1.5k or 2k");
+    const size = trimmed(req.size).toLowerCase();
+    if (size && size !== "auto" && size !== "1:1" && size !== tier) throw new Error("Use size alone for custom dimensions");
+    req.size = tier.toUpperCase();
+  }
+  if (req.layer_decomposition !== undefined && typeof req.layer_decomposition !== "boolean") throw new Error("layer_decomposition must be a boolean");
+  if (req.layer_decomposition) {
+    if (!req.images || req.images.length !== 1) throw new Error("Layer decomposition requires one reference image");
+    const opts = object(req.layer_decomposition_options);
+    const limit = opts.max_images === undefined ? 30 : opts.max_images;
+    if (!Number.isInteger(limit) || limit < 2 || limit > 100) throw new Error("max_images must be an integer from 2 to 100");
+    req.layer_decomposition_options = Object.assign({}, opts, { max_images: limit });
+  } else if (req.layer_decomposition_options !== undefined) {
+    throw new Error("layer_decomposition_options requires layer_decomposition");
+  }
+}
+
+// Native output tiers are determined by each delivered layer's own dimensions.
+function seedreamUsage(body, usage) {
+  const items = Array.isArray(body.data) ? body.data : [];
+  const sizes = [];
+  let urls = 0;
+  let encoded = 0;
+  for (const item of items) {
+    const image = object(item);
+    const url = trimmed(image.url) !== "";
+    const b64 = trimmed(image.b64_json) !== "";
+    if (url) urls++;
+    if (b64) encoded++;
+    if (!url && !b64) continue;
+    const match = /^([1-9][0-9]{0,5})x([1-9][0-9]{0,5})$/i.exec(trimmed(image.size));
+    if (match) sizes.push(Number(match[1]) * Number(match[2]));
+  }
+  const count = Math.max(urls, encoded);
+  if (!count || count > 100 || sizes.length > count || !sizes.length) return {};
+  let high = 0;
+  for (let i = 0; i < count; i++) {
+    if ((sizes[i] || sizes[0]) > 2610000) high++;
+  }
+  const facts = { img_lo: count - high, img_hi: high, image_count: count };
+  if (Number.isInteger(usage.input_images) && usage.input_images >= 0 && usage.input_images <= 10) facts.ref = usage.input_images;
+  return facts;
 }
 
 function statusName(status) {
@@ -294,6 +380,14 @@ function references(req, key) {
 
 export function extractUsage(ctx) {
   const req = object(ctx.requestBody);
+  const target = ctx.upstreamModel || ctx.model;
+  if ((target === SEEDREAM || target === SEEDREAM_PRO) && ctx.usagePurpose !== "billing_ratios") {
+    return { resolution: target === SEEDREAM ? req.resolution : req.quality, img_n: 1, image_count: 1 };
+  }
+  if (target === SEEDREAM_NATIVE && ctx.usagePurpose !== "billing_ratios") {
+    const limit = req.layer_decomposition === true ? object(req.layer_decomposition_options).max_images : 1;
+    return { img_lo: 0, img_hi: boundedCount(limit, 1), ref: boundedCount(references(req, "images"), 0) };
+  }
   const n = boundedCount(req.n, 1);
   if (ctx.usagePurpose === "billing_ratios") {
     const model = trimmed(ctx.upstreamModel || ctx.model || req.model);
@@ -322,6 +416,9 @@ export function extractUsage(ctx) {
 export function extractUsageOnComplete(task, taskResult, body) {
   body = object(body);
   const usage = object(body.usage);
+  if ((task.upstreamModel || task.model) === SEEDREAM_NATIVE) {
+    return taskResult.status === "SUCCESS" ? seedreamUsage(body, usage) : {};
+  }
   const input = object(usage.input_tokens_details || usage.prompt_tokens_details);
   const output = object(usage.output_tokens_details || usage.completion_tokens_details);
   const facts = {};
@@ -365,11 +462,15 @@ export const protocols = {
       if (!model) throw new Error("model is required");
       const n = boundedCount(body.n, 1);
       if (body.n !== undefined && Number(body.n) !== n) throw new Error("n must be an integer between 1 and 128");
+      const requestBody = Object.assign({}, body, { model: model, n: n, "async": true });
+      const target = ctx.upstreamModel || model;
+      if (SEEDREAM_MODELS.includes(target)) normalizeSeedream(requestBody, target);
       return {
         kind: "submit",
         model: model,
-        action: ctx.operation === "edit" ? "image_edit" : "image_generation",
-        requestBody: Object.assign({}, body, { model: model, n: n, "async": true }),
+        action: target === SEEDREAM && requestBody.images && requestBody.images.length ? "image_edit" :
+          ctx.operation === "edit" && !SEEDREAM_MODELS.includes(target) ? "image_edit" : "image_generation",
+        requestBody: requestBody,
       };
     },
     render: function (ctx, task) {

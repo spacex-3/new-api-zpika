@@ -294,3 +294,68 @@ func TestCangyuanUploadedBananaBillsDeliveredImages(t *testing.T) {
 		})
 	}
 }
+
+func TestCangyuanSeedream(t *testing.T) {
+	source, err := os.ReadFile("optional/cangyuan/plugin.js")
+	require.NoError(t, err)
+	plugin, err := jsplugin.NewRegistry().Register(string(source), jsplugin.Options{})
+	require.NoError(t, err)
+	const standard = "doubao-seedream-5-5"
+	const pro = "doubao-seedream-5-0-pro"
+	const native = "doubao-seedream-5-5-261028"
+	const ref = "https://example.org/ref.jpg"
+	decode := func(model string, body map[string]any) (any, error) {
+		return plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_image", "decodeRequest"}, map[string]any{
+			"model": model, "operation": "edit", "body": map[string]any{"kind": "json", "value": body},
+		})
+	}
+	for _, tc := range []struct{ model, field, tier string }{
+		{standard, "resolution", "2k"}, {pro, "quality", "2k"}, {native, "size", "2K"},
+	} {
+		require.Contains(t, plugin.Meta.Models, tc.model)
+		intent, err := decode(tc.model, map[string]any{"quality": "2K", "image": ref, "async": true})
+		require.NoError(t, err)
+		driver := intent.(map[string]any)
+		driver["baseUrl"] = "https://ai.cangyuansuanli.cn"
+		query, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", driver)
+		require.NoError(t, err)
+		q := query.(map[string]any)
+		path := "generations"
+		if tc.model == standard {
+			path = "edits"
+		}
+		assert.Equal(t, "https://ai.cangyuansuanli.cn/v1/images/"+path, q["url"])
+		body := q["body"].(map[string]any)
+		assert.Equal(t, tc.tier, body[tc.field])
+		assert.Equal(t, []any{ref}, body["images"])
+		assert.Equal(t, true, body["async"])
+		assert.NotContains(t, body, "image")
+		_, err = decode(tc.model, map[string]any{"n": 2})
+		require.Error(t, err)
+	}
+	for _, bad := range []map[string]any{{"quality": "8k"}, {"quality": "1k", "resolution": "2k"}, {"images": []any{"http://example.org/ref"}}} {
+		_, err = decode(standard, bad)
+		require.Error(t, err)
+	}
+	for _, limit := range []int{1, 101} {
+		_, err = decode(native, map[string]any{"images": []any{ref}, "layer_decomposition": true, "layer_decomposition_options": map[string]any{"max_images": limit}})
+		require.Error(t, err)
+	}
+	intent, err := decode(native, map[string]any{"images": []any{ref}, "layer_decomposition": true})
+	require.NoError(t, err)
+	facts, err := plugin.Engine.Call(t.Context(), "extractUsage", intent)
+	require.NoError(t, err)
+	assert.EqualValues(t, 30, facts.(map[string]any)["img_hi"])
+	assert.EqualValues(t, 1, facts.(map[string]any)["ref"])
+	out, err := plugin.Engine.Call(t.Context(), "extractUsageOnComplete", intent, map[string]any{"status": "SUCCESS"}, map[string]any{
+		"data":  []any{map[string]any{"url": ref, "size": "2048x2048"}, map[string]any{"url": ref, "size": "1450x1800"}, map[string]any{"revised_prompt": "text"}},
+		"usage": map[string]any{"input_images": 1},
+	})
+	require.NoError(t, err)
+	const expr = `tier("image", u("img_lo") * 3.5 + u("img_hi") * 9 + u("ref") * 1.8)`
+	snap := &billingexpr.BillingSnapshot{TaskUsageBilling: true, ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), ExprVersion: 1, QuotaPerUnit: 500000, GroupRatio: 1, UsageFacts: facts.(map[string]any)}
+	actual, usage, err := service.EvaluateTaskCompletionUsage(snap, out.(map[string]any))
+	require.NoError(t, err)
+	assert.EqualValues(t, 2, usage["image_count"])
+	assert.Equal(t, 7150000, actual.ActualQuotaAfterGroup)
+}
