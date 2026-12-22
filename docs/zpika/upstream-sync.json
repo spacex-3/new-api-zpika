@@ -1,5 +1,28 @@
 {
   "schema_version": 1,
+  "seedream_20261222": {
+    "business_commit": "b4cba095445c3ae34b69bf4f0e21c786ab178dfe",
+    "scope": "optional task plugin only",
+    "repository_plugin": "cangyuan 1.1.7",
+    "live_override": "cangyuan 1.2.2",
+    "live_source_sha256": "da0152fed4d8f31e462587741902f6f25d58f8488420a7f84e15dbaf1208919a",
+    "previous_live_override": "1.2.0",
+    "base_image_unchanged": true,
+    "models": [
+      "doubao-seedream-5-5",
+      "doubao-seedream-5-0-pro",
+      "doubao-seedream-5-5-261028"
+    ],
+    "verified": [
+      "plugin tests on repository and live variants",
+      "focused service and adaptor tests",
+      "isolated async HTTPS reference edits at 2K",
+      "layer download and settlement",
+      "failed task refunded",
+      "model visibility and prior image configuration"
+    ],
+    "upstream_sync": "no upstream commits imported, existing baseline and pending list unchanged"
+  },
   "arm_release_20261219": {
     "business_commit": "a319ce127ef20ac9cb4b56b7aa516edd0ed55453",
     "includes": "469e43b35",
