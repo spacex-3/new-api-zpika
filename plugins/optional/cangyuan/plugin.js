@@ -26,6 +26,20 @@ const BANANA_MODELS = [
   "gemini-3-pro-image-preview", "gemini-3.1-flash-image-preview", "gemini-nano-banana-3",
 ];
 
+// The IMAGE group selects a fixed resolution by upstream model name.
+function bananaPreviewPrefix(model) {
+  if (model === "gemini-3-pro-image-preview") return "nano-banana-pro-";
+  if (model === "gemini-3.1-flash-image-preview") return "nano-banana2-";
+  return "";
+}
+
+function bananaPreviewTier(quality) {
+  if (quality === undefined) return "1k";
+  const tier = typeof quality === "string" ? quality.trim().toLowerCase() : "";
+  if (!["1k", "2k", "4k"].includes(tier)) throw new Error("quality must be 1k, 2k or 4k");
+  return tier;
+}
+
 function isBananaImage(ctx) {
   return (ctx.action === "image_generation" || ctx.action === "image_edit") &&
     (BANANA_MODELS.includes(ctx.model) || BANANA_MODELS.includes(ctx.upstreamModel));
@@ -84,7 +98,7 @@ export const meta = {
     en: "Asynchronous image, video, music, and 3D tasks through a Cangyuan New API upstream",
     zh: "通过沧元 New API 上游调用异步图片、视频、音乐和 3D 任务",
   },
-  version: "1.1.7",
+  version: "1.1.8",
   author: { name: "QuantumNous" },
   models: IMAGE_MODELS.concat(OTHER_VIDEO_MODELS, MUSIC_MODELS, THREED_MODELS),
   fetchMode: "per_task",
@@ -244,6 +258,12 @@ function publicTask(ctx, task) {
     status: statusName(task.status),
     progress: data.progress === undefined ? task.progress : data.progress,
   });
+  // Native GET presenters have no request model. Restore the public name from the fixed tier.
+  if (data.model !== undefined) {
+    if (ctx && bananaPreviewPrefix(ctx.model)) output.model = ctx.model;
+    else if (/^nano-banana-pro-[124]k$/.test(data.model)) output.model = "gemini-3-pro-image-preview";
+    else if (/^nano-banana2-[124]k$/.test(data.model)) output.model = "gemini-3.1-flash-image-preview";
+  }
   if (Array.isArray(data.data)) output.data = publicImageData(ctx, data.data);
   if (ctx && ctx.artifacts && ctx.artifacts.video && ctx.artifacts.video.url) output.video_url = ctx.artifacts.video.url;
   if (data.task_id !== undefined) output.task_id = task.task_id;
@@ -297,6 +317,12 @@ function endpointForAction(action) {
 
 export function buildSubmitRequest(ctx) {
   const body = Object.assign({}, ctx.requestBody || {}, { model: ctx.upstreamModel || ctx.model });
+  const prefix = bananaPreviewPrefix(body.model);
+  if (prefix && (ctx.action === "image_generation" || ctx.action === "image_edit")) {
+    // Keep quality on the decoded request for pricing, never on the fixed-tier wire request.
+    body.model = prefix + bananaPreviewTier(body.quality);
+    delete body.quality;
+  }
   if (ctx.action === "image_generation" || ctx.action === "image_edit" || ctx.action === "threed_generation") body["async"] = true;
   return {
     url: cangyuanBaseURL(ctx.baseUrl) + endpointForAction(ctx.action),
@@ -464,6 +490,7 @@ export const protocols = {
       if (body.n !== undefined && Number(body.n) !== n) throw new Error("n must be an integer between 1 and 128");
       const requestBody = Object.assign({}, body, { model: model, n: n, "async": true });
       const target = ctx.upstreamModel || model;
+      if (bananaPreviewPrefix(target)) requestBody.quality = bananaPreviewTier(body.quality);
       if (SEEDREAM_MODELS.includes(target)) normalizeSeedream(requestBody, target);
       return {
         kind: "submit",

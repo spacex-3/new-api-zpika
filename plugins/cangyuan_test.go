@@ -295,6 +295,70 @@ func TestCangyuanUploadedBananaBillsDeliveredImages(t *testing.T) {
 	}
 }
 
+func TestCangyuanBananaPreviewRouting(t *testing.T) {
+	source, err := os.ReadFile("optional/cangyuan/plugin.js")
+	require.NoError(t, err)
+	plugin, err := jsplugin.NewRegistry().Register(string(source), jsplugin.Options{})
+	require.NoError(t, err)
+	const ref = "https://example.com/reference.jpg"
+	const pro = "gemini-3-pro-image-preview"
+	const flash = "gemini-3.1-flash-image-preview"
+	for _, tc := range []struct{ model, quality, tier, upstream string }{
+		{pro, "", "1k", "nano-banana-pro-1k"},
+		{pro, "2k", "2k", "nano-banana-pro-2k"},
+		{pro, "4k", "4k", "nano-banana-pro-4k"},
+		{flash, "1k", "1k", "nano-banana2-1k"},
+		{flash, "2k", "2k", "nano-banana2-2k"},
+		{flash, "4K", "4k", "nano-banana2-4k"},
+		{pro, "8k", "", ""},
+		{flash, "high", "", ""},
+	} {
+		t.Run(tc.model+"/"+tc.quality, func(t *testing.T) {
+			input := map[string]any{"model": tc.model, "prompt": "blue fruit", "size": "1:1"}
+			if tc.quality != "" {
+				input["quality"] = tc.quality
+			}
+			ctx := map[string]any{"model": tc.model, "operation": "generate", "body": map[string]any{"kind": "json", "value": input}}
+			path := "/v1/images/generations"
+			if tc.tier == "2k" {
+				input["images"], input["async"] = []any{ref}, true
+				ctx["operation"], path = "edit", "/v1/images/edits"
+			}
+			intent, err := plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_image", "decodeRequest"}, ctx)
+			if tc.upstream == "" {
+				require.ErrorContains(t, err, "quality")
+				return
+			}
+			require.NoError(t, err)
+			driver := intent.(map[string]any)
+			assert.Equal(t, tc.model, driver["model"])
+			driver["baseUrl"], driver["upstreamModel"] = "https://ai.cangyuansuanli.cn", tc.model
+			req, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", driver)
+			require.NoError(t, err)
+			wire := req.(map[string]any)
+			assert.Equal(t, "https://ai.cangyuansuanli.cn"+path, wire["url"])
+			body := wire["body"].(map[string]any)
+			assert.Equal(t, tc.upstream, body["model"])
+			assert.NotContains(t, body, "quality")
+			assert.Equal(t, true, body["async"])
+			assert.Equal(t, input["images"], body["images"])
+			assert.Equal(t, "1:1", body["size"])
+			usage, err := plugin.Engine.Call(t.Context(), "extractUsage", driver)
+			require.NoError(t, err)
+			assert.Equal(t, tc.tier, usage.(map[string]any)["quality"])
+			if tc.tier == "2k" {
+				task := map[string]any{"task_id": "local", "status": "SUCCESS", "data": map[string]any{"model": tc.upstream}}
+				response, err := plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_image", "render"}, ctx, task)
+				require.NoError(t, err)
+				assert.Equal(t, tc.model, response.(map[string]any)["model"])
+				response, err = plugin.Engine.CallPath(t.Context(), "native", []string{"imageTask"}, map[string]any{}, task)
+				require.NoError(t, err)
+				assert.Equal(t, tc.model, response.(map[string]any)["model"])
+			}
+		})
+	}
+}
+
 func TestCangyuanSeedream(t *testing.T) {
 	source, err := os.ReadFile("optional/cangyuan/plugin.js")
 	require.NoError(t, err)
