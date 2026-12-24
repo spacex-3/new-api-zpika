@@ -1,5 +1,20 @@
 {
   "schema_version": 1,
+  "banana_routing_20261224": {
+    "business_commit": "36425070cc89115b3bbfbdd297673dc3d5c537b1",
+    "repository_plugin": "cangyuan 1.1.8",
+    "previous_live_override": "1.2.2",
+    "live_override": "cangyuan 1.2.4",
+    "live_source_sha256": "e8cf45a5bb541fb61908a0bed087213f80969326333bd9c16bd89071004adc9d",
+    "base_image_unchanged": true,
+    "verified": [
+      "local plugin tests for repository and live variants",
+      "focused controller, service, adapter and billing tests",
+      "Pro and Flash async URL edits at 1K, 2K and 4K",
+      "public model names on GET, downloads, ledger and restored priority"
+    ],
+    "upstream_sync": "No upstream commits imported. Baseline, comparison, mappings and outstanding list unchanged."
+  },
   "seedream_20261222": {
     "business_commit": "b4cba095445c3ae34b69bf4f0e21c786ab178dfe",
     "scope": "optional task plugin only",
