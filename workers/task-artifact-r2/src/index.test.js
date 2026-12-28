@@ -241,5 +241,13 @@ describe("artifact worker security helpers", () => {
       `https://media.example/artifacts/v1/media?key=${encodedKey}&expires=${expires}&sig=${signature}&download=1&name=image-1`,
     ), { ARTIFACT_BUCKET: imageBucket, MEDIA_HMAC_SECRET: secret });
     expect(imageDownload.headers.get("Content-Disposition")).toBe('attachment; filename="image-1.png"');
+
+    imageObject.writeHttpMetadata = (headers) => headers.set("Content-Type", "image/svg+xml; charset=utf-8");
+    const svgDownload = await worker.fetch(new Request(
+      `https://media.example/artifacts/v1/media?key=${encodedKey}&expires=${expires}&sig=${signature}&download=1&name=image-1`,
+    ), { ARTIFACT_BUCKET: imageBucket, MEDIA_HMAC_SECRET: secret });
+    expect(svgDownload.headers.get("Content-Disposition")).toBe('attachment; filename="image-1.svg"');
+    expect(svgDownload.headers.get("Content-Security-Policy")).toContain("sandbox");
+    expect(svgDownload.headers.get("X-Content-Type-Options")).toBe("nosniff");
   });
 });

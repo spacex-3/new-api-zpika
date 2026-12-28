@@ -414,6 +414,7 @@ function applyObjectHeaders(object, headers) {
 function artifactExtension(contentType) {
   const extensions = {
     "image/png": "png",
+    "image/svg+xml": "svg",
     "image/jpeg": "jpg",
     "image/webp": "webp",
     "image/gif": "gif",
