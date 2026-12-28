@@ -1,5 +1,24 @@
 {
   "schema_version": 1,
+  "epay_rmb_20261228": {
+    "business_commit": "3beb1cc7e1050503ebef56e055b3682219bbb5f9",
+    "supersedes_pricing_from": "4a95c572303d05e12466c22d2dafc1947d37da6e",
+    "build_run": 52305535051,
+    "build_at_recording": "in_progress",
+    "deployed": false,
+    "previous_arm_image": "ghcr.io/spacex-3/new-api-zpika:sha-a319ce1",
+    "plugin_or_schema_changes": false,
+    "pricing": "Discounted RMB before invoice fee. Strict whole USD ranges. Suggest alternatives for gaps. Confirm boundary policy before activation.",
+    "invoice": "Require company, tax ID and recipient email. Add 1% after matching a tier. Preserve the private volume and manual fulfillment.",
+    "verified": ["Go build and affected suites", "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20", "Bun build, types, lint, formatting and 271 tests", "Chromium with simulated API only"],
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "211c37e8eb17dca3e315763ade37d08476476556",
+    "commits_after_tracked_target": 84,
+    "backports_added": [],
+    "pending_changes": [],
+    "diff_at_business_commit": {"feature":[23,402,105],"vs_full_merge_base":[414,35782,1509],"vs_observed_main":[1051,45142,116960]}
+  },
   "epay_wallet_20261228": {
     "business_commit": "4a95c572303d05e12466c22d2dafc1947d37da6e",
     "previous_commit": "7dbe2caaf3488d448b845af2687b5632087a0065",
