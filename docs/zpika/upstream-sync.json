@@ -1,5 +1,61 @@
 {
   "schema_version": 1,
+  "epay_wallet_20261228": {
+    "business_commit": "4a95c572303d05e12466c22d2dafc1947d37da6e",
+    "previous_commit": "7dbe2caaf3488d448b845af2687b5632087a0065",
+    "build_run": 52302459940,
+    "build_at_recording": "in_progress",
+    "deployed": false,
+    "arm_image_observed": "ghcr.io/spacex-3/new-api-zpika:sha-a319ce1",
+    "production_writes": false,
+    "plugin_changes": "None in this change. Keep existing live overrides on deployment.",
+    "schema_changes": false,
+    "settings": {
+      "epay_tiered": false,
+      "epay_invoice": false,
+      "epay_tiers": {
+        "1": 0.16,
+        "10": 0.14,
+        "30": 0.12,
+        "1000": 0.11,
+        "2000": 0.1
+      }
+    },
+    "basis": "Whole wallet face value, inclusive lower thresholds. Optional 1% of discounted payment rounded to fen, no additional credit. Manual invoice fulfillment.",
+    "invoice_files": "epay-invoices/ on persistent working volume, override EPAY_INVOICE_DIR. Preserve separately from SQL backups.",
+    "tests": [
+      "TestEpayTiersAndInvoice and Bark tests with SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20",
+      "Go controller, model, service, setting/config, setting/operation_setting, i18n, build",
+      "Bun 1.4.4 typecheck, lint, formatting, build, 271 wallet and system settings tests",
+      "Local Chromium with mock APIs only. No live payment, Bark delivery or invoice issuance."
+    ],
+    "upstream": {
+      "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+      "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+      "observed_main": "51e3b48e0c4a437403e8363d837457bcc1096a51",
+      "commits_after_tracked_target": 83,
+      "backports_added": [],
+      "pending_changes": [],
+      "review": "Unchanged rc.53 inventory. Later commits have not been classified here."
+    },
+    "diff_at_business_commit": {
+      "feature": [
+        32,
+        869,
+        81
+      ],
+      "vs_full_merge_base": [
+        413,
+        35390,
+        1481
+      ],
+      "vs_observed_main": [
+        1050,
+        44709,
+        116787
+      ]
+    }
+  },
   "muse_svg_20261228": {
     "business_commit": "e492039c50566451f7de5d6ca9712c188f9fa46d",
     "live_source_sha256": {
