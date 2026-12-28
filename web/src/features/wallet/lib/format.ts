@@ -19,6 +19,16 @@ For commercial licensing, please contact support@quantumnous.com
 import type { TFunction } from 'i18next'
 
 import { DEFAULT_DISCOUNT_RATE } from '../constants'
+import type { EpayInvoiceTerms } from '../types'
+
+export function invoiceLabel(terms: EpayInvoiceTerms, t: TFunction) {
+  const kind =
+    terms.kind === 'special' ? t('Special VAT invoice') : t('Ordinary invoice')
+  return t('{{kind}} · Fee {{rate}}%', {
+    kind,
+    rate: formatCurrency(terms.fee_bps / 100),
+  })
+}
 
 // ============================================================================
 // Wallet-specific Formatting Functions

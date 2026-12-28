@@ -122,6 +122,7 @@ export interface WaffoPayMethod {
 export interface TopupInfo {
   epay_bands?: EpayBand[]
   epay_invoice?: boolean
+  epay_invoice_terms?: EpayInvoiceTerms | null
   epay_price?: number
   /** Whether online topup is enabled */
   enable_online_topup: boolean
@@ -189,7 +190,14 @@ export interface EpayBand {
   rate: number
 }
 
+export interface EpayInvoiceTerms {
+  kind: 'ordinary' | 'special'
+  fee_bps: number
+}
+
 export interface EpayInvoice {
+  terms: EpayInvoiceTerms
+  fee_rmb?: string
   company: string
   tax_id: string
   email: string

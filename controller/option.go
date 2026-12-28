@@ -200,6 +200,13 @@ func UpdateOption(c *gin.Context) {
 		option.Value = fmt.Sprintf("%v", option.Value)
 	}
 	switch option.Key {
+	case "payment_setting.epay_invoice_terms":
+		terms := operation_setting.EpayInvoiceTerms{FeeBPS: -1}
+		if common.UnmarshalJsonStr(option.Value.(string), &terms) != nil || !terms.Valid() {
+			common.ApiErrorT(c, "Invalid parameters")
+			return
+		}
+		option.Value = common.GetJsonString(terms)
 	case "payment_setting.epay_tiers":
 		var tiers map[int]float64
 		if common.UnmarshalJsonStr(option.Value.(string), &tiers) != nil || !validEpayTiers(tiers) {

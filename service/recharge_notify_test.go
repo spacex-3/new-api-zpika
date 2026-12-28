@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -76,6 +77,7 @@ func TestLoadAndRenderRechargeNotice(t *testing.T) {
 	order := model.TopUp{UserId: user.Id, Amount: 100, Money: 12.12, TradeNo: "INVUSR1NOtest123", PaymentProvider: model.PaymentProviderEpay, Status: common.TopUpStatusSuccess}
 	invoice := EpayInvoice{Company: "  Example Inc  ", TaxID: " 123456789012345abc ", Email: " billing@example.com "}
 	require.True(t, invoice.Normalize())
+	invoice.Terms = &operation_setting.EpayInvoiceTerms{Kind: "special", FeeBPS: 325}
 	require.Equal(t, "billing@example.com", invoice.Email)
 	for _, email := range []string{"", "bad@", "bad@domain", "one@example.com,two@example.com", "a\nb@example.com", "User <a@example.com>"} {
 		bad := invoice
@@ -90,10 +92,18 @@ func TestLoadAndRenderRechargeNotice(t *testing.T) {
 	loaded, err := LoadEpayInvoice(order.TradeNo)
 	require.NoError(t, err)
 	assert.Equal(t, invoice, *loaded)
+	legacyPath, err := invoicePath("INVUSR1NOlegacy")
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(legacyPath, []byte(`{"company":"Example Inc","tax_id":"123456789012345ABC"}`), 0600))
+	legacy, err := LoadEpayInvoice("INVUSR1NOlegacy")
+	require.NoError(t, err)
+	assert.Equal(t, &operation_setting.EpayInvoiceTerms{Kind: "ordinary", FeeBPS: 100}, legacy.Terms)
 	info, err := loadRechargeNotice(order.TradeNo)
 	require.NoError(t, err)
 	title, content = renderConfiguredRechargeNotice("zh-CN", info, setting.BarkEventTemplate{Title: "到账", Body: "¥{{PaidRMB}}"})
-	assert.Contains(t, title, "普票")
+	assert.Contains(t, title, "专票")
+	assert.Contains(t, title, "3.25%")
+	assert.NotContains(t, title, "普票")
 	assert.True(t, strings.HasPrefix(content, "¥12.12"))
 	assert.Contains(t, content, order.TradeNo)
 	assert.NotContains(t, content, invoice.TaxID)

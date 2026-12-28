@@ -78,7 +78,9 @@ notify.quota_low_gotify: "{{.Prompt}}，目前剩餘額度為 {{.Quota}}，請�
 notify.quota_low_email: "{{.Prompt}}，目前剩餘額度為 {{.Quota}}，為了不影響您的使用，請及時儲值。<br/>儲值連結：<a href='{{.Link}}'>{{.Link}}</a>"
 notify.recharge_subject: "客戶儲值入帳：{{.Name}}（#{{.ID}}）"
 notify.recharge_content: "本次儲值 RMB：¥{{.PaidRMB}}\n電子郵件：{{.Email}}\n本次增加餘額：{{.AddedBalance}}\n剩餘餘額：{{.RemainingBalance}}\n累計儲值 RMB：¥{{.CumulativePaidRMB}}\n全站今日累計儲值（北京時間 {{.Date}}）：¥{{.TodayPaidRMB}}"
-notify.recharge_invoice: "需開 1% 普票"
+notify.recharge_invoice: "需開票，請核對訂單"
+notify.invoice_ordinary: "需開普通發票（附加費 {{.Rate}}%）"
+notify.invoice_special: "需開專用發票（附加費 {{.Rate}}%）"
 
 # Channel notices sent to administrators who receive them and to model update watchers
 channel.notify_disabled_subject: "管道「{{.Name}}」（#{{.Id}}）已被停用"

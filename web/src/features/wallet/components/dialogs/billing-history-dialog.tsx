@@ -54,6 +54,7 @@ import {
   getPaymentMethodName,
   formatTimestamp,
 } from '../../lib/billing'
+import { invoiceLabel } from '../../lib/format'
 
 interface BillingHistoryDialogProps {
   open: boolean
@@ -269,7 +270,12 @@ export function BillingHistoryDialog({
                       {isAdmin && record.invoice && (
                         <div className='bg-muted/50 mt-3 space-y-1 rounded-lg p-3 text-sm wrap-anywhere'>
                           <div className='font-semibold'>
-                            {t('1% ordinary invoice requested')}
+                            {record.invoice.terms
+                              ? invoiceLabel(record.invoice.terms, t)
+                              : t('Invoice requested')}
+                            {record.invoice.fee_rmb && (
+                              <> · ¥{record.invoice.fee_rmb}</>
+                            )}
                           </div>
                           <div>
                             {t('Company name')} · {record.invoice.company}

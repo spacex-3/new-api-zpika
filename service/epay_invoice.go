@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 )
 
 // Only the merchant order number travels through Epay. The prefix lets staff
@@ -21,9 +22,11 @@ var invoiceOrder = regexp.MustCompile("^" + InvoiceOrderPrefix + "USR[0-9]+NO[A-
 var taxpayerID = regexp.MustCompile("^[A-Z0-9]{15,20}$")
 
 type EpayInvoice struct {
-	Company string `json:"company"`
-	TaxID   string `json:"tax_id"`
-	Email   string `json:"email"`
+	Terms   *operation_setting.EpayInvoiceTerms `json:"terms"`
+	FeeRMB  string                              `json:"fee_rmb,omitempty"`
+	Company string                              `json:"company"`
+	TaxID   string                              `json:"tax_id"`
+	Email   string                              `json:"email"`
 }
 
 func (i *EpayInvoice) Normalize() bool {
@@ -57,7 +60,7 @@ func SaveEpayInvoice(order string, invoice EpayInvoice) error {
 	if err != nil {
 		return err
 	}
-	if !invoice.Normalize() {
+	if !invoice.Normalize() || invoice.Terms == nil || !invoice.Terms.Valid() {
 		return errors.New("invalid invoice details")
 	}
 	data, err := common.Marshal(invoice)
@@ -99,6 +102,13 @@ func LoadEpayInvoice(order string) (*EpayInvoice, error) {
 	// Earlier invoice files contained only a company name and tax ID.
 	if common.Unmarshal(data, &invoice) != nil || !invoice.normalizeTaxDetails() {
 		return nil, errors.New("invalid invoice file")
+	}
+	if invoice.Terms == nil {
+		// Pre-configuration orders always used the original 1% ordinary invoice.
+		invoice.Terms = &operation_setting.EpayInvoiceTerms{Kind: "ordinary", FeeBPS: 100}
+	}
+	if !invoice.Terms.Valid() {
+		return nil, errors.New("invalid invoice terms")
 	}
 	return &invoice, nil
 }

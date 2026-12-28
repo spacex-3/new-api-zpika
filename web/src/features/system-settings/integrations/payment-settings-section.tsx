@@ -44,6 +44,13 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { getPaymentErrorTranslation } from '@/features/wallet/lib/payment'
@@ -96,6 +103,7 @@ function isHttpOriginUrl(value: string) {
   }
 }
 
+const invoiceKind = z.enum(['ordinary', 'special'])
 const paymentSchema = z.object({
   PayAddress: z.string().refine((value) => {
     const trimmed = value.trim()
@@ -107,6 +115,13 @@ const paymentSchema = z.object({
   EpayTiered: z.boolean(),
   EpayTiers: z.string(),
   EpayInvoice: z.boolean(),
+  EpayInvoiceKind: invoiceKind,
+  EpayInvoiceRate: z
+    .string()
+    .regex(
+      /^(?:100(?:\.0{1,2})?|\d{1,2}(?:\.\d{1,2})?)$/,
+      'Enter a percentage from 0 to 100 with up to two decimal places.'
+    ),
   Price: z.coerce.number().min(0),
   MinTopUp: z.coerce.number().min(0),
   CustomCallbackAddress: z
@@ -526,6 +541,19 @@ export function PaymentSettingsSection({
       updates.push({
         key: 'payment_setting.epay_tiered',
         value: values.EpayTiered,
+      })
+    }
+    if (
+      values.EpayInvoiceKind !== initialRef.current.EpayInvoiceKind ||
+      Number(values.EpayInvoiceRate) !==
+        Number(initialRef.current.EpayInvoiceRate)
+    ) {
+      updates.push({
+        key: 'payment_setting.epay_invoice_terms',
+        value: JSON.stringify({
+          kind: values.EpayInvoiceKind,
+          fee_bps: Math.round(Number(values.EpayInvoiceRate) * 100),
+        }),
       })
     }
     if (values.EpayInvoice !== initialRef.current.EpayInvoice) {
@@ -1235,7 +1263,7 @@ export function PaymentSettingsSection({
                         <FormLabel>{t('Epay invoice requests')}</FormLabel>
                         <FormDescription>
                           {t(
-                            'An invoice request adds 1% after discounts. Check local rules before enabling. Issue invoices manually from paid orders.'
+                            'The fee applies after discounts. Check local rules before enabling. Issue invoices manually from paid orders.'
                           )}
                         </FormDescription>
                       </SettingsSwitchContent>
@@ -1249,6 +1277,66 @@ export function PaymentSettingsSection({
                   )}
                 />
 
+                {currentFormValues.EpayInvoice && (
+                  <div className='grid gap-4 rounded-lg border p-4 md:grid-cols-2'>
+                    <FormField
+                      control={form.control}
+                      name='EpayInvoiceKind'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Invoice type')}</FormLabel>
+                          <Select
+                            items={{
+                              ordinary: t('Ordinary invoice'),
+                              special: t('Special VAT invoice'),
+                            }}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <FormControl>
+                              <SelectTrigger className='w-full'>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent alignItemWithTrigger={false}>
+                              <SelectItem value='ordinary'>
+                                {t('Ordinary invoice')}
+                              </SelectItem>
+                              <SelectItem value='special'>
+                                {t('Special VAT invoice')}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name='EpayInvoiceRate'
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('Invoice surcharge (%)')}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type='number'
+                              min={0}
+                              step='0.01'
+                              max={100}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            {t(
+                              'Set to 0 to accept invoice requests at no extra charge.'
+                            )}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
                 <div className='grid gap-6 md:grid-cols-2'>
                   <FormField
                     control={form.control}

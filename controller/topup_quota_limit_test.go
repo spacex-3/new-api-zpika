@@ -11,6 +11,7 @@ import (
 	"github.com/Calcium-Ion/go-epay/epay"
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -44,22 +45,32 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 	settings.ComplianceConfirmed = true
 	settings.ComplianceTermsVersion = operation_setting.CurrentComplianceTermsVersion
 	settings.AmountDiscount = map[int]float64{10: 0.16}
-	assert.Equal(t, "20.00", epayAmount(20, "default", false))
+	assert.Equal(t, "20.00", epayAmount(20, "default", nil))
 	assert.Equal(t, int64(10), getMinTopup())
 	settings.EpayTiered = true
 	settings.EpayInvoice = true
+	standard := operation_setting.EpayInvoiceTerms{Kind: "ordinary", FeeBPS: 100}
+	assert.Equal(t, standard, settings.EpayInvoiceTerms)
+	for _, bad := range []operation_setting.EpayInvoiceTerms{{Kind: "other", FeeBPS: 100}, {Kind: "ordinary", FeeBPS: -1}, {Kind: "special", FeeBPS: 10001}} {
+		assert.False(t, bad.Valid())
+	}
 	require.NoError(t, db.Create(&model.User{Id: 42, Username: "epay_user", Group: "default", Quota: 0, Status: common.UserStatusEnabled}).Error)
 	for amount, expected := range map[int64]string{
 		7: "1.12", 50: "8.00", 62: "9.92", 72: "10.08", 100: "14.00", 180: "25.20", 214: "29.96",
 		250: "30.00", 300: "36.00", 4200: "504.00", 5000: "600.00", 8333: "999.96",
 		9091: "1000.01", 13000: "1430.00", 18181: "1999.91", 20000: "2000.00",
 	} {
-		assert.Equal(t, expected, epayAmount(amount, "default", false))
+		assert.Equal(t, expected, epayAmount(amount, "default", nil))
 	}
-	assert.Equal(t, "8.08", epayAmount(50, "default", true))
-	assert.Equal(t, "10.02", epayAmount(62, "default", true))
-	assert.Equal(t, "30.26", epayAmount(214, "default", true))
-	assert.Equal(t, "1010.01", epayAmount(9091, "default", true))
+	assert.Equal(t, "8.08", epayAmount(50, "default", &service.EpayInvoice{Terms: epayInvoiceTerms()}))
+	assert.Equal(t, "10.02", epayAmount(62, "default", &service.EpayInvoice{Terms: epayInvoiceTerms()}))
+	assert.Equal(t, "30.26", epayAmount(214, "default", &service.EpayInvoice{Terms: epayInvoiceTerms()}))
+	assert.Equal(t, "1010.01", epayAmount(9091, "default", &service.EpayInvoice{Terms: epayInvoiceTerms()}))
+	settings.EpayInvoiceTerms = operation_setting.EpayInvoiceTerms{Kind: "special", FeeBPS: 0}
+	assert.Equal(t, "8.00", epayAmount(50, "default", &service.EpayInvoice{Terms: epayInvoiceTerms()}))
+	settings.EpayInvoiceTerms.FeeBPS = 325
+	assert.Equal(t, "8.26", epayAmount(50, "default", &service.EpayInvoice{Terms: epayInvoiceTerms()}))
+	assert.Equal(t, "8.00", epayAmount(50, "default", nil))
 	request := func(handler gin.HandlerFunc, body string) string {
 		w := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(w)
@@ -71,6 +82,7 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 		return w.Body.String()
 	}
 	info := request(GetTopUpInfo, "")
+	assert.Contains(t, info, `"epay_invoice_terms":{"kind":"special","fee_bps":325}`)
 	assert.Contains(t, info, `"min_topup":7`)
 	assert.Contains(t, info, `"amount_options":[72,250,9091,20000]`)
 	for _, amount := range []int{1, 6, 63, 70, 71, 215, 249, 8334, 9090, 18182, 19999} {
@@ -80,8 +92,11 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 	}
 	assert.NotContains(t, info, "预设档次")
 	assert.Contains(t, request(RequestAmount, `{"amount":50}`), `"data":"8.00"`)
-	const body = `{"amount":50,"payment_method":"alipay","expected_money":"8.08","invoice":{"company":"Example Inc","tax_id":"123456789012345ABC","email":"billing@example.com"}}`
-	for _, invalid := range []string{strings.Replace(body, "Example Inc", " ", 1), strings.Replace(body, "123456789012345ABC", "!", 1), strings.Replace(body, "8.08", "8.00", 1), strings.Replace(body, "50,", "0,", 1), strings.Replace(body, "billing@example.com", "bad", 1), strings.Replace(body, `,"email":"billing@example.com"`, "", 1)} {
+	const body = `{"amount":50,"payment_method":"alipay","expected_money":"8.26","invoice":{"company":"Example Inc","tax_id":"123456789012345ABC","email":"billing@example.com","terms":{"kind":"special","fee_bps":325}}}`
+	for _, bad := range []string{strings.Replace(body, "special", "ordinary", 1), strings.Replace(body, "325", "324", 1), strings.Replace(body, "8.26", "8.00", 1)} {
+		assert.Contains(t, request(RequestEpay, bad), `"message":"error"`)
+	}
+	for _, invalid := range []string{strings.Replace(body, "Example Inc", " ", 1), strings.Replace(body, "123456789012345ABC", "!", 1), strings.Replace(body, "50,", "0,", 1), strings.Replace(body, "billing@example.com", "bad", 1), strings.Replace(body, `,"email":"billing@example.com"`, "", 1)} {
 		assert.Contains(t, request(RequestEpay, invalid), `"message":"error"`)
 	}
 	settings.EpayInvoice = false
@@ -95,7 +110,9 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 		Data map[string]string `json:"data"`
 	}
 	require.NoError(t, common.UnmarshalJsonStr(res, &result))
-	require.Equal(t, "8.08", result.Data["money"], res)
+	require.Equal(t, "8.26", result.Data["money"], res)
+	assert.NotContains(t, res, "fee_bps")
+	settings.EpayInvoiceTerms = standard
 	assert.NotContains(t, request(GetAllTopUps, ""), "Example Inc")
 	trade := result.Data["out_trade_no"]
 	callback := func(money string) string {
@@ -112,8 +129,10 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 		return w.Body.String()
 	}
 	assert.Equal(t, "fail", callback("8.00"))
-	require.Equal(t, "success", callback("8.08"))
-	require.Equal(t, "success", callback("8.08"))
+	require.Equal(t, "success", callback("8.26"))
+	require.Equal(t, "success", callback("8.26"))
+	assert.Contains(t, request(GetAllTopUps, ""), `"terms":{"kind":"special","fee_bps":325}`)
+	assert.Contains(t, request(GetAllTopUps, ""), `"fee_rmb":"0.26"`)
 	var user model.User
 	require.NoError(t, db.First(&user, 42).Error)
 	assert.Equal(t, 50*common.QuotaPerUnit, float64(user.Quota))
@@ -126,14 +145,15 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 	assert.False(t, validEpayTiers(map[int]float64{1: 1.01}))
 	assert.False(t, validEpayTiers(map[int]float64{1: 0.1, 10: 0.2}))
 	settings.EpayTiers = map[int]float64{1: 0.5, 5: 0.4}
-	assert.Equal(t, "3.50", epayAmount(7, "default", false))
+	assert.Equal(t, "3.50", epayAmount(7, "default", nil))
 	previousRatios := common.TopupGroupRatio2JSONString()
 	t.Cleanup(func() { require.NoError(t, common.UpdateTopupGroupRatioByJSONString(previousRatios)) })
 	require.NoError(t, common.UpdateTopupGroupRatioByJSONString(`{"default":1.25}`))
 	operation_setting.Price = 2
-	assert.Equal(t, "7.07", epayAmount(7, "default", true))
+	assert.Equal(t, "7.07", epayAmount(7, "default", &service.EpayInvoice{Terms: epayInvoiceTerms()}))
 	t.Setenv("EPAY_INVOICE_DIR", "/dev/null/unwritable")
-	assert.Contains(t, request(RequestEpay, strings.Replace(body, "8.08", "50.50", 1)), `"message":"error"`)
+	settings.EpayInvoiceTerms = operation_setting.EpayInvoiceTerms{Kind: "special", FeeBPS: 325}
+	assert.Contains(t, request(RequestEpay, strings.Replace(body, "8.26", "51.63", 1)), `"message":"error"`)
 	var count int64
 	require.NoError(t, db.Model(&model.TopUp{}).Count(&count).Error)
 	assert.Equal(t, int64(1), count)

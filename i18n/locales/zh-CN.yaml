@@ -78,7 +78,9 @@ notify.quota_low_gotify: "{{.Prompt}}，当前剩余额度为 {{.Quota}}，请�
 notify.quota_low_email: "{{.Prompt}}，当前剩余额度为 {{.Quota}}，为了不影响您的使用，请及时充值。<br/>充值链接：<a href='{{.Link}}'>{{.Link}}</a>"
 notify.recharge_subject: "客户充值到账：{{.Name}}（#{{.ID}}）"
 notify.recharge_content: "本次充值 RMB：¥{{.PaidRMB}}\n邮箱：{{.Email}}\n本次增加余额：{{.AddedBalance}}\n剩余余额：{{.RemainingBalance}}\n累计充值 RMB：¥{{.CumulativePaidRMB}}\n全站今日累计充值（北京时间 {{.Date}}）：¥{{.TodayPaidRMB}}"
-notify.recharge_invoice: "需开 1% 普票"
+notify.recharge_invoice: "需开票，请核对订单"
+notify.invoice_ordinary: "需开普票（附加费 {{.Rate}}%）"
+notify.invoice_special: "需开专票（附加费 {{.Rate}}%）"
 
 # Channel notices sent to administrators who receive them and to model update watchers
 channel.notify_disabled_subject: "通道「{{.Name}}」（#{{.Id}}）已被禁用"

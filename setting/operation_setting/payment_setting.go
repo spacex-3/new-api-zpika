@@ -2,12 +2,24 @@ package operation_setting
 
 import "github.com/QuantumNous/new-api/setting/config"
 
+// The invoice kind and fee are one option so orders never see half an update.
+// FeeBPS is the surcharge in basis points, independent of statutory VAT.
+type EpayInvoiceTerms struct {
+	Kind   string `json:"kind"`
+	FeeBPS int    `json:"fee_bps"`
+}
+
+func (t EpayInvoiceTerms) Valid() bool {
+	return (t.Kind == "ordinary" || t.Kind == "special") && t.FeeBPS >= 0 && t.FeeBPS <= 10000
+}
+
 type PaymentSetting struct {
-	EpayTiered     bool            `json:"epay_tiered"`
-	EpayTiers      map[int]float64 `json:"epay_tiers"`
-	EpayInvoice    bool            `json:"epay_invoice"`
-	AmountOptions  []int           `json:"amount_options"`
-	AmountDiscount map[int]float64 `json:"amount_discount"` // 充值金额对应的折扣，例如 100 元 0.9 表示 100 元充值享受 9 折优惠
+	EpayInvoiceTerms EpayInvoiceTerms `json:"epay_invoice_terms"`
+	EpayTiered       bool             `json:"epay_tiered"`
+	EpayTiers        map[int]float64  `json:"epay_tiers"`
+	EpayInvoice      bool             `json:"epay_invoice"`
+	AmountOptions    []int            `json:"amount_options"`
+	AmountDiscount   map[int]float64  `json:"amount_discount"` // 充值金额对应的折扣，例如 100 元 0.9 表示 100 元充值享受 9 折优惠
 
 	ComplianceConfirmed    bool   `json:"compliance_confirmed"`
 	ComplianceTermsVersion string `json:"compliance_terms_version"`
@@ -20,9 +32,10 @@ const CurrentComplianceTermsVersion = "v1"
 
 // 默认配置
 var paymentSetting = PaymentSetting{
-	EpayTiers:      map[int]float64{1: 0.16, 10: 0.14, 30: 0.12, 1000: 0.11, 2000: 0.10},
-	AmountOptions:  []int{10, 20, 50, 100, 200, 500},
-	AmountDiscount: map[int]float64{},
+	EpayInvoiceTerms: EpayInvoiceTerms{Kind: "ordinary", FeeBPS: 100},
+	EpayTiers:        map[int]float64{1: 0.16, 10: 0.14, 30: 0.12, 1000: 0.11, 2000: 0.10},
+	AmountOptions:    []int{10, 20, 50, 100, 200, 500},
+	AmountDiscount:   map[int]float64{},
 }
 
 func init() {

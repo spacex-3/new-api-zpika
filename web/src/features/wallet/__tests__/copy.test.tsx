@@ -80,7 +80,7 @@ it('requires invoice fields and confirms the fee without changing the credited a
         processing={false}
         calculating={false}
         discountRate={0.16}
-        invoiceEnabled
+        invoiceTerms={{ kind: 'special', fee_bps: 325 }}
       />
     </I18nextProvider>
   )
@@ -89,7 +89,8 @@ it('requires invoice fields and confirms the fee without changing the credited a
   fireEvent.click(checkbox)
   const button = screen.getByRole('button', { name: 'Confirm Payment' })
   expect(button).toBeDisabled()
-  expect(screen.getByText(/8\.08/)).toBeVisible()
+  expect(screen.getByText(/8\.26/)).toBeVisible()
+  expect(screen.getByText(/Special VAT invoice/i)).toHaveTextContent('3.25%')
   fireEvent.change(screen.getByLabelText(/Company name/), {
     target: { value: ' Example ' },
   })
@@ -105,8 +106,9 @@ it('requires invoice fields and confirms the fee without changing the credited a
   expect(button).toBeEnabled()
   fireEvent.click(button)
   expect(confirm).toHaveBeenCalledWith({
-    expected_money: '8.08',
+    expected_money: '8.26',
     invoice: {
+      terms: { kind: 'special', fee_bps: 325 },
       company: 'Example',
       tax_id: '123456789012345ABC',
       email: 'billing@example.com',

@@ -72,6 +72,7 @@ const defaultBillingSettings: BillingSettings = {
   'payment_setting.epay_tiered': false,
   'payment_setting.epay_tiers': '{}',
   'payment_setting.epay_invoice': false,
+  'payment_setting.epay_invoice_terms': '',
   'payment_setting.compliance_confirmed': false,
   'payment_setting.compliance_terms_version': '',
   'payment_setting.compliance_confirmed_at': 0,

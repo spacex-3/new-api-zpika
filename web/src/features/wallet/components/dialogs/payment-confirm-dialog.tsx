@@ -38,8 +38,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 
 import { DEFAULT_DISCOUNT_RATE } from '../../constants'
-import { formatCurrency, getPaymentIcon } from '../../lib'
-import type { PaymentMethod, EpayConfirmation } from '../../types'
+import { formatCurrency, getPaymentIcon, invoiceLabel } from '../../lib'
+import type {
+  PaymentMethod,
+  EpayConfirmation,
+  EpayInvoiceTerms,
+} from '../../types'
 
 const recipientEmail = z.string().email().max(254)
 
@@ -47,7 +51,7 @@ interface PaymentConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: (confirmation: EpayConfirmation) => void
-  invoiceEnabled?: boolean
+  invoiceTerms?: EpayInvoiceTerms | null
   tiered?: boolean
   topupAmount: number
   paymentAmount: number
@@ -62,7 +66,7 @@ export function PaymentConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
-  invoiceEnabled,
+  invoiceTerms,
   tiered,
   topupAmount,
   paymentAmount,
@@ -79,8 +83,9 @@ export function PaymentConfirmDialog({
   const [email, setEmail] = useState('')
   const validEmail = recipientEmail.safeParse(email.trim()).success
   const invoice =
-    invoiceEnabled && requested
+    invoiceTerms && requested
       ? {
+          terms: invoiceTerms,
           company: company.trim(),
           tax_id: taxId.trim().toUpperCase(),
           email: email.trim(),
@@ -92,7 +97,7 @@ export function PaymentConfirmDialog({
       !/^[A-Z0-9]{15,20}$/.test(invoice.tax_id) ||
       !validEmail)
   const cents = Math.round(paymentAmount * 100)
-  const fee = invoice ? Math.round(cents / 100) : 0
+  const fee = invoice ? Math.round((cents * invoice.terms.fee_bps) / 10000) : 0
   const total = invoice ? (cents + fee) / 100 : paymentAmount
   const hasDiscount = discountRate > 0 && discountRate < 1 && paymentAmount > 0
   const originalAmount = hasDiscount ? paymentAmount / discountRate : 0
@@ -135,7 +140,7 @@ export function PaymentConfirmDialog({
             ) : (
               <div className='flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold'>
-                  {(invoiceEnabled || tiered) && '¥'}
+                  {(invoiceTerms || tiered) && '¥'}
                   {formatCurrency(total)}
                 </span>
                 {hasDiscount && (
@@ -160,7 +165,7 @@ export function PaymentConfirmDialog({
             </div>
           )}
 
-          {invoiceEnabled && (
+          {invoiceTerms && (
             <div className='space-y-3 rounded-lg border p-3'>
               <Label htmlFor='invoice-request'>
                 <Checkbox
@@ -169,7 +174,12 @@ export function PaymentConfirmDialog({
                   checked={requested}
                   onCheckedChange={setRequested}
                 />
-                {t('Request a 1% ordinary invoice (+1%)')}
+                <span className='grid gap-1 leading-snug'>
+                  {t('Request invoice')}
+                  <span className='text-muted-foreground font-normal'>
+                    {invoiceLabel(invoiceTerms, t)}
+                  </span>
+                </span>
               </Label>
               {invoice && (
                 <>

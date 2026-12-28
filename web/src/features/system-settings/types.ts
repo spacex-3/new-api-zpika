@@ -323,6 +323,7 @@ export type BillingSettings = {
   'payment_setting.epay_tiered': boolean
   'payment_setting.epay_tiers': string
   'payment_setting.epay_invoice': boolean
+  'payment_setting.epay_invoice_terms': string
   'payment_setting.compliance_confirmed': boolean
   'payment_setting.compliance_terms_version': string
   'payment_setting.compliance_confirmed_at': number

@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { z } from 'zod'
+
 import { parseCurrencyDisplayType } from '@/lib/currency'
 
 import { CheckinSettingsSection } from '../general/checkin-settings-section'
@@ -25,6 +27,23 @@ import { PaymentSettingsSection } from '../integrations/payment-settings-section
 import { RatioSettingsCard } from '../models/ratio-settings-card'
 import type { BillingSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+
+const termsSchema = z.object({
+  kind: z.enum(['ordinary', 'special']),
+  fee_bps: z.number().int().min(0).max(10000),
+})
+
+function invoiceFormDefaults(raw: string) {
+  try {
+    const terms = termsSchema.parse(JSON.parse(raw))
+    return {
+      EpayInvoiceKind: terms.kind,
+      EpayInvoiceRate: String(terms.fee_bps / 100),
+    }
+  } catch {
+    return { EpayInvoiceKind: 'ordinary' as const, EpayInvoiceRate: '1' }
+  }
+}
 
 const getModelDefaults = (settings: BillingSettings) => ({
   ModelPrice: settings.ModelPrice,
@@ -146,6 +165,9 @@ const BILLING_SECTIONS = [
           EpayTiered: settings['payment_setting.epay_tiered'],
           EpayTiers: settings['payment_setting.epay_tiers'],
           EpayInvoice: settings['payment_setting.epay_invoice'],
+          ...invoiceFormDefaults(
+            settings['payment_setting.epay_invoice_terms']
+          ),
           StripeApiSecret: settings.StripeApiSecret,
           StripeWebhookSecret: settings.StripeWebhookSecret,
           StripePriceId: settings.StripePriceId,

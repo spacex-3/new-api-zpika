@@ -77,7 +77,9 @@ notify.quota_low_gotify: "{{.Prompt}}. Your remaining quota is {{.Quota}}. Pleas
 notify.quota_low_email: "{{.Prompt}}. Your remaining quota is {{.Quota}}. Top up soon to keep using the service.<br/>Top-up link: <a href='{{.Link}}'>{{.Link}}</a>"
 notify.recharge_subject: "Customer top-up received: {{.Name}} (#{{.ID}})"
 notify.recharge_content: "This top-up: RMB {{.PaidRMB}}\nEmail: {{.Email}}\nBalance added: {{.AddedBalance}}\nRemaining balance: {{.RemainingBalance}}\nCumulative top-ups: RMB {{.CumulativePaidRMB}}\nSite recharges today (Beijing {{.Date}}): RMB {{.TodayPaidRMB}}"
-notify.recharge_invoice: "1% ordinary invoice requested"
+notify.recharge_invoice: "Invoice requested, check order"
+notify.invoice_ordinary: "Ordinary invoice requested ({{.Rate}}% fee)"
+notify.invoice_special: "Special VAT invoice requested ({{.Rate}}% fee)"
 
 # Channel notices sent to administrators who receive them and to model update watchers
 channel.notify_disabled_subject: "Channel \"{{.Name}}\" (#{{.Id}}) has been disabled"

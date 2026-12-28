@@ -125,7 +125,9 @@ func GetTopUpInfo(c *gin.Context) {
 		"topup_link":              common.TopUpLink,
 	}
 	if isEpayTopUpEnabled() {
-		data["epay_invoice"] = epayInvoicesEnabled()
+		terms := epayInvoiceTerms()
+		data["epay_invoice"] = terms != nil
+		data["epay_invoice_terms"] = terms
 		if tiers := epayTiers(); tiers != nil {
 			price := epayUnitPrice(c.GetString("group"))
 			bands := epayBands(tiers, price)
@@ -194,10 +196,15 @@ func epayTiers() map[int]float64 {
 	return nil
 }
 
-func epayInvoicesEnabled() bool {
+func epayInvoiceTerms() *operation_setting.EpayInvoiceTerms {
 	common.OptionMapRWMutex.RLock()
 	defer common.OptionMapRWMutex.RUnlock()
-	return operation_setting.GetPaymentSetting().EpayInvoice
+	s := operation_setting.GetPaymentSetting()
+	terms := s.EpayInvoiceTerms
+	if !s.EpayInvoice || !terms.Valid() {
+		return nil
+	}
+	return &terms
 }
 
 func epayUnitPrice(group string) decimal.Decimal {
@@ -208,7 +215,7 @@ func epayUnitPrice(group string) decimal.Decimal {
 	return decimal.NewFromFloat(operation_setting.Price).Mul(decimal.NewFromFloat(ratio))
 }
 
-func epayAmount(amount int64, group string, invoice bool) string {
+func epayAmount(amount int64, group string, invoice *service.EpayInvoice) string {
 	dAmount := decimal.NewFromInt(amount)
 	// 充值金额以“展示类型”为准：
 	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
@@ -241,7 +248,7 @@ func epayAmount(amount int64, group string, invoice bool) string {
 	// Preserve legacy rounding for existing exact-amount orders.
 	if tiers == nil {
 		legacy := strconv.FormatFloat(payMoney.InexactFloat64(), 'f', 2, 64)
-		if !invoice {
+		if invoice == nil {
 			return legacy
 		}
 		var err error
@@ -252,8 +259,13 @@ func epayAmount(amount int64, group string, invoice bool) string {
 	} else {
 		payMoney = payMoney.Round(2)
 	}
-	if invoice {
-		payMoney = payMoney.Add(payMoney.Shift(-2).Round(2))
+	if invoice != nil {
+		if invoice.Terms == nil || !invoice.Terms.Valid() {
+			return ""
+		}
+		fee := payMoney.Mul(decimal.New(int64(invoice.Terms.FeeBPS), -4)).Round(2)
+		invoice.FeeRMB = fee.StringFixed(2)
+		payMoney = payMoney.Add(fee)
 	}
 	return payMoney.StringFixed(2)
 }
@@ -386,11 +398,19 @@ func RequestEpay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	if req.Invoice != nil && (!epayInvoicesEnabled() || !isEpayTopUpEnabled() || !req.Invoice.Normalize()) {
-		paymentError(c, common.NewMessage("Invalid parameters"))
-		return
+	if req.Invoice != nil {
+		terms := epayInvoiceTerms()
+		if terms == nil || !isEpayTopUpEnabled() || !req.Invoice.Normalize() {
+			paymentError(c, common.NewMessage("Invalid parameters"))
+			return
+		}
+		if req.Invoice.Terms == nil || *req.Invoice.Terms != *terms {
+			paymentError(c, common.NewMessage("Invoice settings changed. Refresh and confirm again."))
+			return
+		}
+		req.Invoice.Terms = terms
 	}
-	money := epayAmount(req.Amount, group, req.Invoice != nil)
+	money := epayAmount(req.Amount, group, req.Invoice)
 	if money == "" {
 		paymentError(c, common.NewMessage("Choose a recharge amount that matches a payment tier."))
 		return
@@ -633,7 +653,7 @@ func RequestAmount(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	money := epayAmount(req.Amount, group, false)
+	money := epayAmount(req.Amount, group, nil)
 	if money == "" {
 		paymentError(c, common.NewMessage("Choose a recharge amount that matches a payment tier."))
 		return

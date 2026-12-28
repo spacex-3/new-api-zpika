@@ -13,12 +13,14 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/shopspring/decimal"
 )
 
 type rechargeNotice struct {
+	InvoiceTerms         *operation_setting.EpayInvoiceTerms
 	InvoiceOrder         string
 	TopUpID              int
 	CustomerID           int
@@ -82,10 +84,15 @@ func loadRechargeNotice(tradeNo string) (*rechargeNotice, error) {
 	}
 
 	var invoiceOrderNo string
+	var terms *operation_setting.EpayInvoiceTerms
 	if topUp.PaymentProvider == model.PaymentProviderEpay && invoiceOrder.MatchString(tradeNo) {
 		invoiceOrderNo = tradeNo
+		if invoice, err := LoadEpayInvoice(tradeNo); err == nil {
+			terms = invoice.Terms
+		}
 	}
 	return &rechargeNotice{
+		InvoiceTerms: terms,
 		InvoiceOrder: invoiceOrderNo,
 		TopUpID:      topUp.Id, CustomerID: user.Id, CustomerName: name, Email: email,
 		PaidRMB: topUp.Money, AddedQuota: addedQuota, RemainingQuota: user.Quota,
@@ -135,6 +142,13 @@ func renderConfiguredRechargeNotice(lang string, notice *rechargeNotice, templat
 	body := setting.RenderBarkTemplate(template.Body, i18n.Translate(lang, i18n.MsgNotifyRechargeContent, values), values)
 	if notice.InvoiceOrder != "" {
 		label := i18n.Translate(lang, i18n.MsgNotifyRechargeInvoice)
+		if terms := notice.InvoiceTerms; terms != nil {
+			key := i18n.MsgNotifyInvoiceOrdinary
+			if terms.Kind == "special" {
+				key = i18n.MsgNotifyInvoiceSpecial
+			}
+			label = i18n.Translate(lang, key, map[string]any{"Rate": decimal.New(int64(terms.FeeBPS), -2).String()})
+		}
 		title = label + " · " + title
 		body += "\n" + label + " · " + notice.InvoiceOrder
 	}
