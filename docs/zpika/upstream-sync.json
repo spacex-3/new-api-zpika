@@ -1,5 +1,25 @@
 {
   "schema_version": 1,
+  "muse_svg_20261228": {
+    "business_commit": "e492039c50566451f7de5d6ca9712c188f9fa46d",
+    "live_source_sha256": {
+      "banana-svg": "4365cf490c73e6e0e96b3e7bb6a3e18c95256dcc03e9c97c9e026390956b0615",
+      "muse": "2f7297bb62a50e626c2093bc59400a7890802b52fda342b50a340af81e6fb2d2",
+      "cangyuan": "1466e2dd5b275f776943cd5cfee094e350f87b78e173fd7dab4d2df3db453465"
+    },
+    "unchanged_preexisting_plugin": "cangyuan 1.2.5",
+    "base_image_unchanged": true,
+    "worker_base_commit": "665cec5cae737c6444076c9109b277a49eff7577",
+    "live_worker_source_sha256": "63dee3eb0597241fa1ee21740c9fe1dd43edef4cf986bd3c6c13001cf6648512",
+    "verified": [
+      "Local task plugin, controller, adapter, service and billing tests",
+      "Worker signed downloads, MIME extensions, ranges and sandbox headers",
+      "Isolated asynchronous reference edits with 2K request, ordered vector and preview artifacts, short MP4 and settlement",
+      "Test tokens and groups restored, previous image pricing and channel fingerprints unchanged"
+    ],
+    "muse_long": "长片实测提交 32 秒，实际 59.92 秒，按次结算且已提示时长差异。",
+    "upstream_sync": "No upstream commits imported. Baseline, comparison, mappings and outstanding list unchanged."
+  },
   "banana_routing_20261224": {
     "business_commit": "36425070cc89115b3bbfbdd297673dc3d5c537b1",
     "repository_plugin": "cangyuan 1.1.8",
