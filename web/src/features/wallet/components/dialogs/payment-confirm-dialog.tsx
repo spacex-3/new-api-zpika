@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -29,17 +30,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 
 import { DEFAULT_DISCOUNT_RATE } from '../../constants'
 import { formatCurrency, getPaymentIcon } from '../../lib'
-import type { PaymentMethod } from '../../types'
+import type { PaymentMethod, EpayConfirmation } from '../../types'
 
 interface PaymentConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onConfirm: () => void
+  onConfirm: (confirmation: EpayConfirmation) => void
+  invoiceEnabled?: boolean
   topupAmount: number
   paymentAmount: number
   paymentMethod: PaymentMethod | undefined
@@ -53,6 +58,7 @@ export function PaymentConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
+  invoiceEnabled,
   topupAmount,
   paymentAmount,
   paymentMethod,
@@ -62,13 +68,25 @@ export function PaymentConfirmDialog({
   usdExchangeRate = 1,
 }: PaymentConfirmDialogProps) {
   const { t } = useTranslation()
+  const [requested, setRequested] = useState(false)
+  const [company, setCompany] = useState('')
+  const [taxId, setTaxId] = useState('')
+  const invoice =
+    invoiceEnabled && requested
+      ? { company: company.trim(), tax_id: taxId.trim().toUpperCase() }
+      : undefined
+  const invalidInvoice =
+    invoice && (!invoice.company || !/^[A-Z0-9]{15,20}$/.test(invoice.tax_id))
+  const cents = Math.round(paymentAmount * 100)
+  const fee = invoice ? Math.round(cents / 100) : 0
+  const total = invoice ? (cents + fee) / 100 : paymentAmount
   const hasDiscount = discountRate > 0 && discountRate < 1 && paymentAmount > 0
   const originalAmount = hasDiscount ? paymentAmount / discountRate : 0
   const discountAmount = hasDiscount ? originalAmount - paymentAmount : 0
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className='max-sm:w-[calc(100vw-1.5rem)] sm:max-w-md'>
+      <AlertDialogContent className='max-h-[90dvh] overflow-y-auto max-sm:w-[calc(100vw-1.5rem)] sm:max-w-md'>
         <AlertDialogHeader>
           <AlertDialogTitle className='text-xl font-semibold'>
             {t('Confirm Payment')}
@@ -101,7 +119,8 @@ export function PaymentConfirmDialog({
             ) : (
               <div className='flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold'>
-                  {formatCurrency(paymentAmount)}
+                  {invoiceEnabled && '¥'}
+                  {formatCurrency(total)}
                 </span>
                 {hasDiscount && (
                   <span className='text-muted-foreground text-sm line-through'>
@@ -112,7 +131,7 @@ export function PaymentConfirmDialog({
             )}
           </div>
 
-          {hasDiscount && !calculating && (
+          {hasDiscount && !calculating && !invoice && (
             <div className='bg-muted/50 rounded-lg p-3'>
               <div className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>{t('You save')}</span>
@@ -123,6 +142,63 @@ export function PaymentConfirmDialog({
             </div>
           )}
 
+          {invoiceEnabled && (
+            <div className='space-y-3 rounded-lg border p-3'>
+              <Label htmlFor='invoice-request'>
+                <Checkbox
+                  id='invoice-request'
+                  disabled={processing}
+                  checked={requested}
+                  onCheckedChange={setRequested}
+                />
+                {t('Request a 1% ordinary invoice (+1%)')}
+              </Label>
+              {invoice && (
+                <>
+                  <div className='text-muted-foreground text-sm'>
+                    {t(
+                      'After discount: ¥{{base}} · Extra fee: ¥{{fee}} (not credited)',
+                      {
+                        base: formatCurrency(paymentAmount),
+                        fee: formatCurrency(fee / 100),
+                      }
+                    )}
+                  </div>
+                  <Label required htmlFor='invoice-company'>
+                    {t('Company name')}
+                  </Label>
+                  <Input
+                    id='invoice-company'
+                    required
+                    maxLength={128}
+                    value={company}
+                    onChange={(event) => setCompany(event.target.value)}
+                    autoComplete='off'
+                    disabled={processing}
+                  />
+                  <Label required htmlFor='invoice-tax'>
+                    {t('Taxpayer ID')}
+                  </Label>
+                  <Input
+                    id='invoice-tax'
+                    required
+                    maxLength={20}
+                    value={taxId}
+                    onChange={(event) => setTaxId(event.target.value)}
+                    autoComplete='off'
+                    disabled={processing}
+                    aria-describedby='invoice-format'
+                  />
+                  <p
+                    id='invoice-format'
+                    className='text-muted-foreground text-xs'
+                  >
+                    {t('15–20 letters or digits')}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
           <div className='border-t pt-4'>
             <div className='flex items-center justify-between'>
               <span className='text-muted-foreground text-sm'>
@@ -145,7 +221,17 @@ export function PaymentConfirmDialog({
           <AlertDialogCancel disabled={processing}>
             {t('Cancel')}
           </AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} disabled={processing}>
+          <AlertDialogAction
+            onClick={() =>
+              onConfirm({
+                expected_money: total.toFixed(2),
+                ...(invoice ? { invoice } : {}),
+              })
+            }
+            disabled={
+              processing || calculating || !(total > 0) || invalidInvoice
+            }
+          >
             {processing && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
             {t('Confirm Payment')}
           </AlertDialogAction>

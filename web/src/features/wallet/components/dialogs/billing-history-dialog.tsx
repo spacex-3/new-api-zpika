@@ -266,6 +266,24 @@ export function BillingHistoryDialog({
                       </div>
 
                       {/* Admin Actions */}
+                      {isAdmin && record.invoice && (
+                        <div className='bg-muted/50 mt-3 space-y-1 rounded-lg p-3 text-sm wrap-anywhere'>
+                          <div className='font-semibold'>
+                            {t('1% ordinary invoice requested')}
+                          </div>
+                          <div>
+                            {t('Company name')} · {record.invoice.company}
+                          </div>
+                          <div>
+                            {t('Taxpayer ID')} · {record.invoice.tax_id}
+                          </div>
+                        </div>
+                      )}
+                      {isAdmin && record.invoice_unavailable && (
+                        <div className='text-destructive mt-3 text-sm'>
+                          {t('Invoice details unavailable')}
+                        </div>
+                      )}
                       {isAdmin && record.status === 'pending' && (
                         <div className='mt-4 flex justify-end'>
                           <Button

@@ -93,6 +93,23 @@ export function isStripePayment(paymentType: string): boolean {
   return paymentType === PAYMENT_TYPES.STRIPE
 }
 
+export function isEpayMethod(type: string) {
+  return (
+    !isStripePayment(type) &&
+    !isWaffoPayment(type) &&
+    !isWaffoPancakePayment(type) &&
+    type !== PAYMENT_TYPES.CREEM
+  )
+}
+
+export function epayDiscount(tiers: Record<number, number>, amount: number) {
+  const lower = Object.keys(tiers).reduce(
+    (best, key) => (Number(key) <= amount ? Math.max(best, Number(key)) : best),
+    0
+  )
+  return tiers[lower] ?? 1
+}
+
 /**
  * Check if payment method is Waffo
  */

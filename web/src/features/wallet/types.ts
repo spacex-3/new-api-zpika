@@ -120,6 +120,9 @@ export interface WaffoPayMethod {
  * Topup configuration information
  */
 export interface TopupInfo {
+  epay_tiers?: Record<number, number>
+  epay_invoice?: boolean
+  epay_price?: number
   /** Whether online topup is enabled */
   enable_online_topup: boolean
   /** Whether Stripe topup is enabled */
@@ -179,7 +182,17 @@ export interface RedemptionRequest {
 /**
  * Payment request parameters
  */
-export interface PaymentRequest {
+export interface EpayInvoice {
+  company: string
+  tax_id: string
+}
+
+export interface EpayConfirmation {
+  invoice?: EpayInvoice
+  expected_money: string
+}
+
+export interface PaymentRequest extends Partial<EpayConfirmation> {
   /** Topup amount */
   amount: number
   /** Payment method identifier */
@@ -253,6 +266,8 @@ export type TopupStatus = 'success' | 'pending' | 'expired'
  * Topup billing record
  */
 export interface TopupRecord {
+  invoice?: EpayInvoice
+  invoice_unavailable?: boolean
   /** Record ID */
   id: number
   /** User ID */

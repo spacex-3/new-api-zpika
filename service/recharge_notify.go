@@ -19,6 +19,7 @@ import (
 )
 
 type rechargeNotice struct {
+	InvoiceOrder         string
 	TopUpID              int
 	CustomerID           int
 	CustomerName         string
@@ -80,8 +81,13 @@ func loadRechargeNotice(tradeNo string) (*rechargeNotice, error) {
 		return nil, err
 	}
 
+	var invoiceOrderNo string
+	if topUp.PaymentProvider == model.PaymentProviderEpay && invoiceOrder.MatchString(tradeNo) {
+		invoiceOrderNo = tradeNo
+	}
 	return &rechargeNotice{
-		TopUpID: topUp.Id, CustomerID: user.Id, CustomerName: name, Email: email,
+		InvoiceOrder: invoiceOrderNo,
+		TopUpID:      topUp.Id, CustomerID: user.Id, CustomerName: name, Email: email,
 		PaidRMB: topUp.Money, AddedQuota: addedQuota, RemainingQuota: user.Quota,
 		CumulativePaidRMB: cumulativePaidRMB,
 		TodayPaidRMB:      "-", CustomerTodayPaidRMB: "-", PaymentProvider: topUp.PaymentProvider,
@@ -125,8 +131,14 @@ func renderConfiguredRechargeNotice(lang string, notice *rechargeNotice, templat
 		"TodayPaidRMB":      notice.TodayPaidRMB, "CustomerTodayPaidRMB": notice.CustomerTodayPaidRMB,
 		"Date": notice.Date, "OrderID": notice.TopUpID, "PaymentProvider": notice.PaymentProvider,
 	}
-	return setting.RenderBarkTemplate(template.Title, i18n.Translate(lang, i18n.MsgNotifyRechargeSubject, values), values),
-		setting.RenderBarkTemplate(template.Body, i18n.Translate(lang, i18n.MsgNotifyRechargeContent, values), values)
+	title := setting.RenderBarkTemplate(template.Title, i18n.Translate(lang, i18n.MsgNotifyRechargeSubject, values), values)
+	body := setting.RenderBarkTemplate(template.Body, i18n.Translate(lang, i18n.MsgNotifyRechargeContent, values), values)
+	if notice.InvoiceOrder != "" {
+		label := i18n.Translate(lang, i18n.MsgNotifyRechargeInvoice)
+		title = label + " · " + title
+		body += "\n" + label + " · " + notice.InvoiceOrder
+	}
+	return title, body
 }
 
 // QueueRechargeNotification snapshots committed recharge data before returning

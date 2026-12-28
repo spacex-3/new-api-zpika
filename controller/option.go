@@ -200,6 +200,12 @@ func UpdateOption(c *gin.Context) {
 		option.Value = fmt.Sprintf("%v", option.Value)
 	}
 	switch option.Key {
+	case "payment_setting.epay_tiers":
+		var tiers map[int]float64
+		if common.UnmarshalJsonStr(option.Value.(string), &tiers) != nil || !validEpayTiers(tiers) {
+			common.ApiErrorT(c, "Start tiers at 1 and use payment rates above 0 and up to 1.")
+			return
+		}
 	case "QuotaForInviter", "QuotaForInvitee":
 		if isPositiveOptionValue(option.Value.(string)) && !operation_setting.IsPaymentComplianceConfirmed() {
 			common.ApiErrorT(c, "Payment, redemption, subscription, and invitation reward features are disabled. The administrator must confirm compliance terms before enabling them.")

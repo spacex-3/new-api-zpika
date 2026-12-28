@@ -46,9 +46,12 @@ import {
   getDefaultPaymentType,
   getMinTopupAmount,
   dispatchSelectedPayment,
+  isEpayMethod,
+  epayDiscount,
 } from './lib'
 import type {
   UserWalletData,
+  EpayConfirmation,
   PaymentMethod,
   PresetAmount,
   CreemProduct,
@@ -183,15 +186,15 @@ export function Wallet(props: WalletProps) {
       }
 
       // Calculate payment amount and show confirmation dialog
-      await calculatePaymentAmount(topupAmount, method.type)
-      setConfirmDialogOpen(true)
+      const quote = await calculatePaymentAmount(topupAmount, method.type)
+      if (quote > 0) setConfirmDialogOpen(true)
     } finally {
       setPaymentLoading(null)
     }
   }
 
   // Handle payment confirmation
-  const handlePaymentConfirm = async () => {
+  const handlePaymentConfirm = async (confirmation: EpayConfirmation) => {
     if (!selectedPaymentMethod) return
 
     const success = await dispatchSelectedPayment(
@@ -199,7 +202,12 @@ export function Wallet(props: WalletProps) {
       topupAmount,
       selectedWaffoMethodIndex,
       {
-        regular: processPayment,
+        regular: (amount, type) =>
+          processPayment(
+            amount,
+            type,
+            isEpayMethod(type) ? confirmation : undefined
+          ),
         waffo: processWaffoPayment,
         waffoPancake: processWaffoPancakePayment,
       }
@@ -271,9 +279,17 @@ export function Wallet(props: WalletProps) {
   }
 
   // Get discount rate for current topup amount
-  const getDiscountRate = useCallback(() => {
-    return topupInfo?.discount?.[topupAmount] || DEFAULT_DISCOUNT_RATE
-  }, [topupInfo, topupAmount])
+  const epay = isEpayMethod(getCurrentPaymentType())
+  const tiers = epay ? topupInfo?.epay_tiers : undefined
+  const visiblePresets = tiers
+    ? Object.entries(tiers)
+        .filter(([min]) => Number(min) > 1)
+        .map(([min, discount]) => ({ value: Number(min), discount }))
+        .sort((a, b) => a.value - b.value)
+    : presetAmounts
+  const discountRate = tiers
+    ? epayDiscount(tiers, topupAmount)
+    : topupInfo?.discount?.[topupAmount] || DEFAULT_DISCOUNT_RATE
 
   const handleSubscriptionAvailabilityChange = useCallback(
     (available: boolean) => {
@@ -300,7 +316,7 @@ export function Wallet(props: WalletProps) {
               <div id='wallet-add-funds' className='scroll-mt-4'>
                 <RechargeFormCard
                   topupInfo={topupInfo}
-                  presetAmounts={presetAmounts}
+                  presetAmounts={visiblePresets}
                   selectedPreset={selectedPreset}
                   onSelectPreset={handleSelectPreset}
                   topupAmount={topupAmount}
@@ -315,7 +331,12 @@ export function Wallet(props: WalletProps) {
                   redeeming={redeeming}
                   topupLink={topupInfo?.topup_link}
                   loading={topupLoading}
-                  priceRatio={(status?.price as number) || 1}
+                  priceRatio={
+                    (tiers && topupInfo?.epay_price) ||
+                    (status?.price as number) ||
+                    1
+                  }
+                  tierDiscount={tiers ? discountRate : undefined}
                   usdExchangeRate={effectiveUsdExchangeRate}
                   onOpenBilling={() => setBillingDialogOpen(true)}
                   creemProducts={topupInfo?.creem_products}
@@ -353,6 +374,8 @@ export function Wallet(props: WalletProps) {
       </SectionPageLayout>
 
       <PaymentConfirmDialog
+        key={String(confirmDialogOpen)}
+        invoiceEnabled={epay && topupInfo?.epay_invoice}
         open={confirmDialogOpen}
         onOpenChange={setConfirmDialogOpen}
         onConfirm={handlePaymentConfirm}
@@ -361,7 +384,7 @@ export function Wallet(props: WalletProps) {
         paymentMethod={selectedPaymentMethod}
         calculating={calculating}
         processing={processing || waffoProcessing || pancakeProcessing}
-        discountRate={getDiscountRate()}
+        discountRate={discountRate}
         usdExchangeRate={effectiveUsdExchangeRate}
       />
 

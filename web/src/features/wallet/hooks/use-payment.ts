@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import i18next from 'i18next'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 
 import { handleServerError } from '@/lib/handle-server-error'
@@ -37,7 +37,7 @@ import {
   isWaffoPancakePayment,
   submitPaymentForm,
 } from '../lib'
-import type { AmountRequest, AmountResponse } from '../types'
+import type { AmountRequest, AmountResponse, EpayConfirmation } from '../types'
 
 // ============================================================================
 // Payment Hook
@@ -85,23 +85,26 @@ export function usePayment() {
   const [amount, setAmount] = useState<number>(0)
   const [calculating, setCalculating] = useState(false)
   const [processing, setProcessing] = useState(false)
+  const latestQuote = useRef(0)
 
   // Calculate payment amount
   const calculatePaymentAmount = useCallback(
     async (topupAmount: number, paymentType: string) => {
+      const id = ++latestQuote.current
       try {
         setCalculating(true)
-        const calculatedAmount = await requestPaymentAmount(
-          topupAmount,
-          paymentType
-        )
+        const calculatedAmount =
+          topupAmount > 0
+            ? await requestPaymentAmount(topupAmount, paymentType)
+            : 0
+        if (id !== latestQuote.current) return 0
         setAmount(calculatedAmount)
         return calculatedAmount
       } catch {
-        setAmount(0)
+        if (id === latestQuote.current) setAmount(0)
         return 0
       } finally {
-        setCalculating(false)
+        if (id === latestQuote.current) setCalculating(false)
       }
     },
     []
@@ -109,7 +112,11 @@ export function usePayment() {
 
   // Process payment
   const processPayment = useCallback(
-    async (topupAmount: number, paymentType: string) => {
+    async (
+      topupAmount: number,
+      paymentType: string,
+      confirmation?: EpayConfirmation
+    ) => {
       try {
         setProcessing(true)
 
@@ -124,6 +131,7 @@ export function usePayment() {
           : await requestPayment({
               amount,
               payment_method: paymentType,
+              ...confirmation,
             })
 
         if (!isApiSuccess(response)) {

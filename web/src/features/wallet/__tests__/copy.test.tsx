@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider, initReactI18next } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -26,7 +26,9 @@ import en from '@/i18n/locales/en.json'
 import zh from '@/i18n/locales/zh.json'
 import { api } from '@/lib/api'
 
+import { PaymentConfirmDialog } from '../components/dialogs/payment-confirm-dialog'
 import { RechargeFormCard } from '../components/recharge-form-card'
+import { epayDiscount } from '../lib'
 
 const i18n = createInstance()
 
@@ -38,6 +40,57 @@ beforeEach(async () => {
     resources: { en, zh },
     interpolation: { escapeValue: false },
   })
+})
+
+it('uses the highest applicable threshold, including custom amounts', () => {
+  const tiers = { 1: 0.16, 10: 0.14, 30: 0.12, 1000: 0.11, 2000: 0.1 }
+  expect(
+    [1, 9, 10, 29, 30, 999, 1000, 1999, 2000, 9999].map((amount) =>
+      epayDiscount(tiers, amount)
+    )
+  ).toEqual([0.16, 0.16, 0.14, 0.14, 0.12, 0.12, 0.11, 0.11, 0.1, 0.1])
+})
+
+it('requires invoice fields and confirms the fee without changing the credited amount', async () => {
+  await act(() => i18n.changeLanguage('en'))
+  const confirm = vi.fn()
+  render(
+    <I18nextProvider i18n={i18n}>
+      <PaymentConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        onConfirm={confirm}
+        topupAmount={20}
+        paymentAmount={2.8}
+        paymentMethod={{ type: 'alipay', name: 'Alipay' }}
+        processing={false}
+        calculating={false}
+        discountRate={0.14}
+        invoiceEnabled
+      />
+    </I18nextProvider>
+  )
+  const checkbox = await screen.findByRole('checkbox')
+  expect(checkbox).not.toBeChecked()
+  fireEvent.click(checkbox)
+  const button = screen.getByRole('button', { name: 'Confirm Payment' })
+  expect(button).toBeDisabled()
+  expect(screen.getByText(/2\.83/)).toBeVisible()
+  fireEvent.change(screen.getByLabelText(/Company name/), {
+    target: { value: ' Example ' },
+  })
+  expect(button).toBeDisabled()
+  fireEvent.change(screen.getByLabelText(/Taxpayer ID/), {
+    target: { value: '123456789012345abc' },
+  })
+  fireEvent.click(button)
+  expect(confirm).toHaveBeenCalledWith({
+    expected_money: '2.83',
+    invoice: { company: 'Example', tax_id: '123456789012345ABC' },
+  })
+  fireEvent.click(checkbox)
+  fireEvent.click(button)
+  expect(confirm).toHaveBeenLastCalledWith({ expected_money: '2.80' })
 })
 
 it('translates billing history statuses and updates them when the language changes', async () => {

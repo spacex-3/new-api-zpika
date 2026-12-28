@@ -71,6 +71,27 @@ func TestLoadAndRenderRechargeNotice(t *testing.T) {
 	assert.Contains(t, content, "alice@example.com")
 	assert.Contains(t, content, "¥1.00")
 	assert.Contains(t, content, "¥38.60")
+
+	t.Setenv("EPAY_INVOICE_DIR", t.TempDir())
+	order := model.TopUp{UserId: user.Id, Amount: 100, Money: 12.12, TradeNo: "INVUSR1NOtest123", PaymentProvider: model.PaymentProviderEpay, Status: common.TopUpStatusSuccess}
+	invoice := EpayInvoice{Company: "  Example Inc  ", TaxID: " 123456789012345abc "}
+	require.True(t, invoice.Normalize())
+	require.Equal(t, "123456789012345ABC", invoice.TaxID)
+	require.NoError(t, SaveEpayInvoice(order.TradeNo, invoice))
+	require.Error(t, SaveEpayInvoice(order.TradeNo, invoice))
+	require.Error(t, SaveEpayInvoice("../invalid", invoice))
+	require.NoError(t, database.Create(&order).Error)
+	loaded, err := LoadEpayInvoice(order.TradeNo)
+	require.NoError(t, err)
+	assert.Equal(t, invoice, *loaded)
+	info, err := loadRechargeNotice(order.TradeNo)
+	require.NoError(t, err)
+	title, content = renderConfiguredRechargeNotice("zh-CN", info, setting.BarkEventTemplate{Title: "到账", Body: "¥{{PaidRMB}}"})
+	assert.Contains(t, title, "普票")
+	assert.True(t, strings.HasPrefix(content, "¥12.12"))
+	assert.Contains(t, content, order.TradeNo)
+	assert.NotContains(t, content, invoice.TaxID)
+	assert.NotContains(t, content, invoice.Company)
 }
 
 func TestBarkRechargeDatabaseMatrix(t *testing.T) {

@@ -61,6 +61,7 @@ interface RechargeFormCardProps {
   topupAmount: number
   onTopupAmountChange: (amount: number) => void
   paymentAmount: number
+  tierDiscount?: number
   calculating: boolean
   onPaymentMethodSelect: (method: PaymentMethod) => void
   paymentLoading: string | null
@@ -91,6 +92,7 @@ export function RechargeFormCard({
   topupAmount,
   onTopupAmountChange,
   paymentAmount,
+  tierDiscount,
   calculating,
   onPaymentMethodSelect,
   paymentLoading,
@@ -124,10 +126,10 @@ export function RechargeFormCard({
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)
-    const numValue = Number.parseInt(value) || 0
-    if (numValue >= 0) {
-      onTopupAmountChange(numValue)
-    }
+    const numValue = Number(value)
+    onTopupAmountChange(
+      Number.isSafeInteger(numValue) && numValue > 0 ? numValue : 0
+    )
   }
 
   const hasConfigurableTopup =
@@ -141,6 +143,7 @@ export function RechargeFormCard({
   const hasWaffoPaymentMethods =
     Array.isArray(waffoPayMethods) && waffoPayMethods.length > 0
   const minTopup = getMinTopupAmount(topupInfo)
+  const currencyPrefix = tierDiscount !== undefined ? '¥' : ''
   const redemptionEnabled = topupInfo?.enable_redemption !== false
 
   if (loading) {
@@ -271,8 +274,12 @@ export function RechargeFormCard({
                                 t={t}
                                 i18nKey='Pay {{amount}} <savings>• Save {{saved}}</savings>'
                                 values={{
-                                  amount: formatCurrency(actualPrice),
-                                  saved: formatCurrency(savedAmount),
+                                  amount:
+                                    currencyPrefix +
+                                    formatCurrency(actualPrice),
+                                  saved:
+                                    currencyPrefix +
+                                    formatCurrency(savedAmount),
                                 }}
                                 components={{
                                   savings: <span className='text-green-600' />,
@@ -280,7 +287,8 @@ export function RechargeFormCard({
                               />
                             ) : (
                               t('Pay {{amount}}', {
-                                amount: formatCurrency(actualPrice),
+                                amount:
+                                  currencyPrefix + formatCurrency(actualPrice),
                               })
                             )}
                           </div>
@@ -297,11 +305,17 @@ export function RechargeFormCard({
                   className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
                 >
                   {t('Custom Amount')}
+                  {tierDiscount !== undefined && tierDiscount < 1 && (
+                    <span className='text-green-600'>
+                      {getDiscountLabel(tierDiscount, t)}
+                    </span>
+                  )}
                 </Label>
                 <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
                   <Input
                     id='topup-amount'
                     type='number'
+                    step={1}
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     min={minTopup}
@@ -316,6 +330,7 @@ export function RechargeFormCard({
                       <Skeleton className='h-5 w-16' />
                     ) : (
                       <span className='text-sm font-semibold'>
+                        {currencyPrefix}
                         {formatCurrency(paymentAmount)}
                       </span>
                     )}

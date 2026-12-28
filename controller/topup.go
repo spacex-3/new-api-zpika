@@ -6,7 +6,9 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -122,12 +124,41 @@ func GetTopUpInfo(c *gin.Context) {
 		"discount":                operation_setting.GetPaymentSetting().AmountDiscount,
 		"topup_link":              common.TopUpLink,
 	}
+	if isEpayTopUpEnabled() {
+		data["epay_invoice"] = epayInvoicesEnabled()
+		if tiers := epayTiers(); tiers != nil {
+			options := make([]int, 0, len(tiers))
+			for min := range tiers {
+				if min > 1 {
+					options = append(options, min)
+				}
+			}
+			slices.Sort(options)
+			data["epay_tiers"] = tiers
+			data["epay_price"] = epayUnitPrice(c.GetString("group")).InexactFloat64()
+			data["min_topup"] = 1
+			if !isStripeTopUpEnabled() && !enableWaffo && !enableWaffoPancake {
+				data["amount_options"] = options
+				data["discount"] = tiers
+			}
+			methods := slices.Clone(payMethods)
+			for i, m := range methods {
+				if m["type"] == "alipay" && strings.Contains(m["name"], "预设档次才有折扣") {
+					methods[i] = maps.Clone(m)
+					methods[i]["name"] = "支付宝"
+				}
+			}
+			data["pay_methods"] = methods
+		}
+	}
 	common.ApiSuccess(c, data)
 }
 
 type EpayRequest struct {
-	Amount        int64  `json:"amount"`
-	PaymentMethod string `json:"payment_method"`
+	Invoice       *service.EpayInvoice `json:"invoice"`
+	ExpectedMoney string               `json:"expected_money"`
+	Amount        int64                `json:"amount"`
+	PaymentMethod string               `json:"payment_method"`
 }
 
 type AmountRequest struct {
@@ -148,7 +179,43 @@ func GetEpayClient() *epay.Client {
 	return withUrl
 }
 
-func getPayMoney(amount int64, group string) float64 {
+func validEpayTiers(tiers map[int]float64) bool {
+	if tiers[1] <= 0 || len(tiers) > 100 {
+		return false
+	}
+	for min, rate := range tiers {
+		if min <= 0 || min > common.MaxWalletQuota || !(rate > 0 && rate <= 1) {
+			return false
+		}
+	}
+	return true
+}
+
+func epayTiers() map[int]float64 {
+	common.OptionMapRWMutex.RLock()
+	defer common.OptionMapRWMutex.RUnlock()
+	s := operation_setting.GetPaymentSetting()
+	if s.EpayTiered && operation_setting.GetQuotaDisplayType() != operation_setting.QuotaDisplayTypeTokens && validEpayTiers(s.EpayTiers) {
+		return s.EpayTiers
+	}
+	return nil
+}
+
+func epayInvoicesEnabled() bool {
+	common.OptionMapRWMutex.RLock()
+	defer common.OptionMapRWMutex.RUnlock()
+	return operation_setting.GetPaymentSetting().EpayInvoice
+}
+
+func epayUnitPrice(group string) decimal.Decimal {
+	ratio := common.GetTopupGroupRatio(group)
+	if ratio == 0 {
+		ratio = 1
+	}
+	return decimal.NewFromFloat(operation_setting.Price).Mul(decimal.NewFromFloat(ratio))
+}
+
+func epayAmount(amount int64, group string, invoice bool) string {
 	dAmount := decimal.NewFromInt(amount)
 	// 充值金额以“展示类型”为准：
 	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
@@ -157,28 +224,46 @@ func getPayMoney(amount int64, group string) float64 {
 		dAmount = dAmount.Div(dQuotaPerUnit)
 	}
 
-	topupGroupRatio := common.GetTopupGroupRatio(group)
-	if topupGroupRatio == 0 {
-		topupGroupRatio = 1
-	}
-
-	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
-	dPrice := decimal.NewFromFloat(operation_setting.Price)
-	// apply optional preset discount by the original request amount (if configured), default 1.0
+	tiers := epayTiers()
 	discount := 1.0
-	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
+	if tiers != nil {
+		lower := 0
+		for min, rate := range tiers {
+			if min > lower && int64(min) <= amount {
+				lower, discount = min, rate
+			}
+		}
+	} else if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
 		if ds > 0 {
 			discount = ds
 		}
 	}
-	dDiscount := decimal.NewFromFloat(discount)
+	payMoney := dAmount.Mul(epayUnitPrice(group)).Mul(decimal.NewFromFloat(discount))
 
-	payMoney := dAmount.Mul(dPrice).Mul(dTopupGroupRatio).Mul(dDiscount)
-
-	return payMoney.InexactFloat64()
+	// Preserve legacy rounding for existing exact-amount orders.
+	if tiers == nil {
+		legacy := strconv.FormatFloat(payMoney.InexactFloat64(), 'f', 2, 64)
+		if !invoice {
+			return legacy
+		}
+		var err error
+		payMoney, err = decimal.NewFromString(legacy)
+		if err != nil {
+			return "0.00"
+		}
+	} else {
+		payMoney = payMoney.Round(2)
+	}
+	if invoice {
+		payMoney = payMoney.Add(payMoney.Shift(-2).Round(2))
+	}
+	return payMoney.StringFixed(2)
 }
 
 func getMinTopup() int64 {
+	if epayTiers() != nil {
+		return 1
+	}
 	minTopup := operation_setting.MinTopUp
 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
 		dMinTopup := decimal.NewFromInt(int64(minTopup))
@@ -283,6 +368,7 @@ func rejectInvalidTopUpQuota(c *gin.Context, userId int, amount int64) bool {
 
 func RequestEpay(c *gin.Context) {
 	var req EpayRequest
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 8192)
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		paymentError(c, common.NewMessage("Invalid parameters"))
@@ -302,8 +388,17 @@ func RequestEpay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
-	if payMoney < 0.01 {
+	if req.Invoice != nil && (!epayInvoicesEnabled() || !isEpayTopUpEnabled() || !req.Invoice.Normalize()) {
+		paymentError(c, common.NewMessage("Invalid parameters"))
+		return
+	}
+	money := epayAmount(req.Amount, group, req.Invoice != nil)
+	if (req.Invoice != nil || req.ExpectedMoney != "") && req.ExpectedMoney != money {
+		paymentError(c, common.NewMessage("Payment amount changed. Refresh and confirm again."))
+		return
+	}
+	payMoney, err := strconv.ParseFloat(money, 64)
+	if err != nil || payMoney < 0.01 {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
 	}
@@ -318,6 +413,9 @@ func RequestEpay(c *gin.Context) {
 	notifyUrl, _ := url.Parse(callBackAddress + "/api/user/epay/notify")
 	tradeNo := fmt.Sprintf("%s%d", common.GetRandomString(6), time.Now().Unix())
 	tradeNo = fmt.Sprintf("USR%dNO%s", id, tradeNo)
+	if req.Invoice != nil {
+		tradeNo = service.InvoiceOrderPrefix + tradeNo
+	}
 	client := GetEpayClient()
 	if client == nil {
 		paymentError(c, common.NewMessage("Payment information has not been configured by administrator"))
@@ -327,7 +425,7 @@ func RequestEpay(c *gin.Context) {
 		Type:           req.PaymentMethod,
 		ServiceTradeNo: tradeNo,
 		Name:           fmt.Sprintf("TUC%d", req.Amount),
-		Money:          strconv.FormatFloat(payMoney, 'f', 2, 64),
+		Money:          money,
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
 		ReturnUrl:      returnUrl,
@@ -353,13 +451,19 @@ func RequestEpay(c *gin.Context) {
 		CreateTime:      time.Now().Unix(),
 		Status:          common.TopUpStatusPending,
 	}
+	if req.Invoice != nil {
+		if err = service.SaveEpayInvoice(tradeNo, *req.Invoice); err != nil {
+			paymentError(c, common.NewMessage("Failed to create order"))
+			return
+		}
+	}
 	err = topUp.Insert()
 	if err != nil {
 		logger.LogError(c.Request.Context(), common.LogText("Epay failed to create top-up order user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
 		paymentError(c, common.NewMessage("Failed to create order"))
 		return
 	}
-	logger.LogInfo(c.Request.Context(), common.LogText("Epay top-up order created user_id=%d trade_no=%s payment_method=%s amount=%d money=%.2f uri=%q params=%q", id, tradeNo, req.PaymentMethod, req.Amount, payMoney, uri, common.GetJsonString(params)))
+	logger.LogInfo(c.Request.Context(), common.LogText("Epay top-up order created user_id=%d trade_no=%s payment_method=%s amount=%d money=%.2f", id, tradeNo, req.PaymentMethod, req.Amount, payMoney))
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": params, "url": uri})
 }
 
@@ -432,7 +536,7 @@ func EpayNotify(c *gin.Context) {
 			return r
 		}, map[string]string{})
 	}
-	logger.LogInfo(c.Request.Context(), common.LogText("Epay webhook received request path=%q client_ip=%s method=%s params=%q", c.Request.RequestURI, c.ClientIP(), c.Request.Method, common.GetJsonString(params)))
+	logger.LogInfo(c.Request.Context(), common.LogText("Epay webhook received request path=%q client_ip=%s method=%s", c.Request.URL.Path, c.ClientIP(), c.Request.Method))
 
 	if len(params) == 0 {
 		logger.LogWarn(c.Request.Context(), common.LogText("Epay webhook params are empty path=%q client_ip=%s", c.Request.RequestURI, c.ClientIP()))
@@ -467,6 +571,14 @@ func EpayNotify(c *gin.Context) {
 		// 数据库行锁 + 事务内状态校验保证（多实例部署下同样安全）。
 		LockOrder(verifyInfo.ServiceTradeNo)
 		defer UnlockOrder(verifyInfo.ServiceTradeNo)
+		if strings.HasPrefix(verifyInfo.ServiceTradeNo, service.InvoiceOrderPrefix) {
+			order := model.GetTopUpByTradeNo(verifyInfo.ServiceTradeNo)
+			paid, parseErr := decimal.NewFromString(verifyInfo.Money)
+			if order == nil || parseErr != nil || !paid.Equal(decimal.NewFromFloat(order.Money)) {
+				_, _ = c.Writer.Write([]byte("fail"))
+				return
+			}
+		}
 		alreadyDone, err := model.RechargeEpay(verifyInfo.ServiceTradeNo, verifyInfo.Type, c.ClientIP())
 		if err != nil {
 			switch {
@@ -519,12 +631,13 @@ func RequestAmount(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
-	if payMoney <= 0.01 {
+	money := epayAmount(req.Amount, group, false)
+	payMoney, err := strconv.ParseFloat(money, 64)
+	if err != nil || payMoney < 0.01 {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "success", "data": strconv.FormatFloat(payMoney, 'f', 2, 64)})
+	c.JSON(http.StatusOK, gin.H{"message": "success", "data": money})
 }
 
 func GetUserTopUps(c *gin.Context) {
@@ -572,8 +685,23 @@ func GetAllTopUps(c *gin.Context) {
 		return
 	}
 
+	type adminTopUp struct {
+		*model.TopUp
+		Invoice            *service.EpayInvoice `json:"invoice,omitempty"`
+		InvoiceUnavailable bool                 `json:"invoice_unavailable,omitempty"`
+	}
+	items := make([]adminTopUp, len(topups))
+	for i, order := range topups {
+		items[i].TopUp = order
+		if order.Status == common.TopUpStatusSuccess && order.PaymentProvider == model.PaymentProviderEpay && strings.HasPrefix(order.TradeNo, service.InvoiceOrderPrefix) {
+			invoice, err := service.LoadEpayInvoice(order.TradeNo)
+			items[i].Invoice = invoice
+			items[i].InvoiceUnavailable = err != nil
+		}
+	}
+	c.Header("Cache-Control", "private, no-store")
 	pageInfo.SetTotal(int(total))
-	pageInfo.SetItems(topups)
+	pageInfo.SetItems(items)
 	common.ApiSuccess(c, pageInfo)
 }
 

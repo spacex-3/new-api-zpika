@@ -95,6 +95,7 @@ const (
 	MsgNotifyQuotaLowGotify            = "notify.quota_low_gotify"
 	MsgNotifyQuotaLowEmail             = "notify.quota_low_email"
 	MsgNotifyRechargeSubject           = "notify.recharge_subject"
+	MsgNotifyRechargeInvoice           = "notify.recharge_invoice"
 	MsgNotifyRechargeContent           = "notify.recharge_content"
 )
 

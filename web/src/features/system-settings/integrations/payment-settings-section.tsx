@@ -104,6 +104,9 @@ const paymentSchema = z.object({
   }, 'Provide a valid callback URL starting with http:// or https://'),
   EpayId: z.string(),
   EpayKey: z.string(),
+  EpayTiered: z.boolean(),
+  EpayTiers: z.string(),
+  EpayInvoice: z.boolean(),
   Price: z.coerce.number().min(0),
   MinTopUp: z.coerce.number().min(0),
   CustomCallbackAddress: z
@@ -509,6 +512,28 @@ export function PaymentSettingsSection({
     }
 
     const updates: Array<{ key: string; value: string | number | boolean }> = []
+
+    if (
+      normalizeJsonForComparison(values.EpayTiers) !==
+      normalizeJsonForComparison(initialRef.current.EpayTiers)
+    ) {
+      updates.push({
+        key: 'payment_setting.epay_tiers',
+        value: values.EpayTiers,
+      })
+    }
+    if (values.EpayTiered !== initialRef.current.EpayTiered) {
+      updates.push({
+        key: 'payment_setting.epay_tiered',
+        value: values.EpayTiered,
+      })
+    }
+    if (values.EpayInvoice !== initialRef.current.EpayInvoice) {
+      updates.push({
+        key: 'payment_setting.epay_invoice',
+        value: values.EpayInvoice,
+      })
+    }
 
     if (sanitized.PayAddress !== initial.PayAddress) {
       updates.push({ key: 'PayAddress', value: sanitized.PayAddress })
@@ -1157,6 +1182,71 @@ export function PaymentSettingsSection({
                     )}
                   </AlertDescription>
                 </Alert>
+
+                <FormField
+                  control={form.control}
+                  name='EpayTiered'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Tiered Epay discounts')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'The full wallet amount gets the rate at the highest threshold reached. The minimum is 1. Higher thresholds replace the preset buttons.'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
+                {currentFormValues.EpayTiered && (
+                  <FormField
+                    control={form.control}
+                    name='EpayTiers'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Amount discount')}</FormLabel>
+                        <AmountDiscountVisualEditor
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                        <FormDescription>
+                          {t(
+                            'Start tiers at 1 and use payment rates above 0 and up to 1.'
+                          )}
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
+                )}
+                <FormField
+                  control={form.control}
+                  name='EpayInvoice'
+                  render={({ field }) => (
+                    <SettingsSwitchItem>
+                      <SettingsSwitchContent>
+                        <FormLabel>{t('Epay invoice requests')}</FormLabel>
+                        <FormDescription>
+                          {t(
+                            'An invoice request adds 1% after discounts. Check local rules before enabling. Issue invoices manually from paid orders.'
+                          )}
+                        </FormDescription>
+                      </SettingsSwitchContent>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </SettingsSwitchItem>
+                  )}
+                />
 
                 <div className='grid gap-6 md:grid-cols-2'>
                   <FormField
