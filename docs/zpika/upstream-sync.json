@@ -1,5 +1,24 @@
 {
   "schema_version": 1,
+  "epay_invoice_terms_20261228": {
+    "business_commit": "09201bd1c779d6b142aba85cbf2e4850a4ec394d",
+    "build_run": 52311561101,
+    "build_at_recording": "queued",
+    "deployed": false,
+    "previous_arm_image": "ghcr.io/spacex-3/new-api-zpika:sha-a319ce1",
+    "arm_rechecked": false,
+    "plugin_or_schema_changes": false,
+    "invoice": "One site-wide invoice kind and surcharge from 0 to 100 percent in basis points. Opt-in, off by default. Snapshot at order creation. Legacy files default to ordinary at 1 percent. Manual fulfillment.",
+    "rollback": "Disable invoice requests, retain private files and check them for actual order terms before relying on an older UI.",
+    "verified": ["Go build and affected suites", "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20", "Bun build, types, lint, formatting and 271 tests", "Chromium mocked admin and wallet flows at 0, 1 and 3.25 percent. No live payment or Bark."],
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "06d1b71dee9c73b632ad6082d982b5d2cea1b4ab",
+    "commits_after_tracked_target": 86,
+    "backports_added": [],
+    "pending_changes": [],
+    "diff_at_business_commit": {"feature":[28,392,61],"vs_full_merge_base":[415,36146,1514],"vs_observed_main":[1054,45506,117042]}
+  },
   "epay_rmb_20261228": {
     "business_commit": "3beb1cc7e1050503ebef56e055b3682219bbb5f9",
     "supersedes_pricing_from": "4a95c572303d05e12466c22d2dafc1947d37da6e",
