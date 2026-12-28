@@ -28,7 +28,7 @@ import { api } from '@/lib/api'
 
 import { PaymentConfirmDialog } from '../components/dialogs/payment-confirm-dialog'
 import { RechargeFormCard } from '../components/recharge-form-card'
-import { epayDiscount } from '../lib'
+import { epayBand } from '../lib'
 
 const i18n = createInstance()
 
@@ -42,13 +42,27 @@ beforeEach(async () => {
   })
 })
 
-it('uses the highest applicable threshold, including custom amounts', () => {
-  const tiers = { 1: 0.16, 10: 0.14, 30: 0.12, 1000: 0.11, 2000: 0.1 }
+it('only offers amounts covered by the server’s pre-fee RMB ranges', () => {
+  const bands = [
+    { min: 7, max: 62, rate: 0.16, threshold: 1 },
+    { min: 72, max: 214, rate: 0.14, threshold: 10 },
+  ]
   expect(
-    [1, 9, 10, 29, 30, 999, 1000, 1999, 2000, 9999].map((amount) =>
-      epayDiscount(tiers, amount)
+    [6, 7, 50, 62, 63, 70, 71, 72, 180, 214].map(
+      (amount) => epayBand(bands, amount)?.rate
     )
-  ).toEqual([0.16, 0.16, 0.14, 0.14, 0.12, 0.12, 0.11, 0.11, 0.1, 0.1])
+  ).toEqual([
+    undefined,
+    0.16,
+    0.16,
+    0.16,
+    undefined,
+    undefined,
+    undefined,
+    0.14,
+    0.14,
+    0.14,
+  ])
 })
 
 it('requires invoice fields and confirms the fee without changing the credited amount', async () => {
@@ -60,12 +74,12 @@ it('requires invoice fields and confirms the fee without changing the credited a
         open
         onOpenChange={vi.fn()}
         onConfirm={confirm}
-        topupAmount={20}
-        paymentAmount={2.8}
+        topupAmount={50}
+        paymentAmount={8}
         paymentMethod={{ type: 'alipay', name: 'Alipay' }}
         processing={false}
         calculating={false}
-        discountRate={0.14}
+        discountRate={0.16}
         invoiceEnabled
       />
     </I18nextProvider>
@@ -75,7 +89,7 @@ it('requires invoice fields and confirms the fee without changing the credited a
   fireEvent.click(checkbox)
   const button = screen.getByRole('button', { name: 'Confirm Payment' })
   expect(button).toBeDisabled()
-  expect(screen.getByText(/2\.83/)).toBeVisible()
+  expect(screen.getByText(/8\.08/)).toBeVisible()
   fireEvent.change(screen.getByLabelText(/Company name/), {
     target: { value: ' Example ' },
   })
@@ -83,14 +97,24 @@ it('requires invoice fields and confirms the fee without changing the credited a
   fireEvent.change(screen.getByLabelText(/Taxpayer ID/), {
     target: { value: '123456789012345abc' },
   })
+  expect(button).toBeDisabled()
+  const email = screen.getByLabelText(/Invoice recipient email/)
+  fireEvent.change(email, { target: { value: 'invalid@' } })
+  expect(button).toBeDisabled()
+  fireEvent.change(email, { target: { value: 'billing@example.com' } })
+  expect(button).toBeEnabled()
   fireEvent.click(button)
   expect(confirm).toHaveBeenCalledWith({
-    expected_money: '2.83',
-    invoice: { company: 'Example', tax_id: '123456789012345ABC' },
+    expected_money: '8.08',
+    invoice: {
+      company: 'Example',
+      tax_id: '123456789012345ABC',
+      email: 'billing@example.com',
+    },
   })
   fireEvent.click(checkbox)
   fireEvent.click(button)
-  expect(confirm).toHaveBeenLastCalledWith({ expected_money: '2.80' })
+  expect(confirm).toHaveBeenLastCalledWith({ expected_money: '8.00' })
 })
 
 it('translates billing history statuses and updates them when the language changes', async () => {

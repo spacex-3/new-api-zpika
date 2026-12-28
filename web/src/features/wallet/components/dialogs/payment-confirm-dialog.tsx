@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { z } from 'zod'
 
 import {
   AlertDialog,
@@ -40,11 +41,14 @@ import { DEFAULT_DISCOUNT_RATE } from '../../constants'
 import { formatCurrency, getPaymentIcon } from '../../lib'
 import type { PaymentMethod, EpayConfirmation } from '../../types'
 
+const recipientEmail = z.string().email().max(254)
+
 interface PaymentConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: (confirmation: EpayConfirmation) => void
   invoiceEnabled?: boolean
+  tiered?: boolean
   topupAmount: number
   paymentAmount: number
   paymentMethod: PaymentMethod | undefined
@@ -59,6 +63,7 @@ export function PaymentConfirmDialog({
   onOpenChange,
   onConfirm,
   invoiceEnabled,
+  tiered,
   topupAmount,
   paymentAmount,
   paymentMethod,
@@ -71,12 +76,21 @@ export function PaymentConfirmDialog({
   const [requested, setRequested] = useState(false)
   const [company, setCompany] = useState('')
   const [taxId, setTaxId] = useState('')
+  const [email, setEmail] = useState('')
+  const validEmail = recipientEmail.safeParse(email.trim()).success
   const invoice =
     invoiceEnabled && requested
-      ? { company: company.trim(), tax_id: taxId.trim().toUpperCase() }
+      ? {
+          company: company.trim(),
+          tax_id: taxId.trim().toUpperCase(),
+          email: email.trim(),
+        }
       : undefined
   const invalidInvoice =
-    invoice && (!invoice.company || !/^[A-Z0-9]{15,20}$/.test(invoice.tax_id))
+    invoice &&
+    (!invoice.company ||
+      !/^[A-Z0-9]{15,20}$/.test(invoice.tax_id) ||
+      !validEmail)
   const cents = Math.round(paymentAmount * 100)
   const fee = invoice ? Math.round(cents / 100) : 0
   const total = invoice ? (cents + fee) / 100 : paymentAmount
@@ -102,11 +116,13 @@ export function PaymentConfirmDialog({
               {t('Topup Amount')}
             </span>
             <span className='text-lg font-semibold'>
-              {formatLocalCurrencyAmount(topupAmount * usdExchangeRate, {
-                digitsLarge: 2,
-                digitsSmall: 2,
-                abbreviate: false,
-              })}
+              {tiered
+                ? `$${formatCurrency(topupAmount)}`
+                : formatLocalCurrencyAmount(topupAmount * usdExchangeRate, {
+                    digitsLarge: 2,
+                    digitsSmall: 2,
+                    abbreviate: false,
+                  })}
             </span>
           </div>
 
@@ -119,11 +135,12 @@ export function PaymentConfirmDialog({
             ) : (
               <div className='flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold'>
-                  {invoiceEnabled && '¥'}
+                  {(invoiceEnabled || tiered) && '¥'}
                   {formatCurrency(total)}
                 </span>
                 {hasDiscount && (
                   <span className='text-muted-foreground text-sm line-through'>
+                    {tiered && '¥'}
                     {formatCurrency(originalAmount)}
                   </span>
                 )}
@@ -136,6 +153,7 @@ export function PaymentConfirmDialog({
               <div className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>{t('You save')}</span>
                 <span className='font-semibold text-green-600'>
+                  {tiered && '¥'}
                   {formatCurrency(discountAmount)}
                 </span>
               </div>
@@ -195,6 +213,31 @@ export function PaymentConfirmDialog({
                   >
                     {t('15–20 letters or digits')}
                   </p>
+                  <Label required htmlFor='invoice-email'>
+                    {t('Invoice recipient email')}
+                  </Label>
+                  <Input
+                    type='email'
+                    id='invoice-email'
+                    required
+                    maxLength={254}
+                    value={email}
+                    autoComplete='email'
+                    onChange={(event) => setEmail(event.target.value)}
+                    disabled={processing}
+                    aria-invalid={!!email && !validEmail}
+                    aria-describedby={
+                      email && !validEmail ? 'invoice-email-error' : undefined
+                    }
+                  />
+                  {email && !validEmail && (
+                    <p
+                      id='invoice-email-error'
+                      className='text-destructive text-xs'
+                    >
+                      {t('Please enter a valid email address')}
+                    </p>
+                  )}
                 </>
               )}
             </div>

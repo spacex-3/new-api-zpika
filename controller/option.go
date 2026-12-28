@@ -203,7 +203,7 @@ func UpdateOption(c *gin.Context) {
 	case "payment_setting.epay_tiers":
 		var tiers map[int]float64
 		if common.UnmarshalJsonStr(option.Value.(string), &tiers) != nil || !validEpayTiers(tiers) {
-			common.ApiErrorT(c, "Start tiers at 1 and use payment rates above 0 and up to 1.")
+			common.ApiErrorT(c, "Start at ¥1. Payment rates must be positive, at most 1 and cannot increase at higher tiers.")
 			return
 		}
 	case "QuotaForInviter", "QuotaForInvitee":

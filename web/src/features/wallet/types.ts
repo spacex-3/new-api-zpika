@@ -120,7 +120,7 @@ export interface WaffoPayMethod {
  * Topup configuration information
  */
 export interface TopupInfo {
-  epay_tiers?: Record<number, number>
+  epay_bands?: EpayBand[]
   epay_invoice?: boolean
   epay_price?: number
   /** Whether online topup is enabled */
@@ -182,9 +182,17 @@ export interface RedemptionRequest {
 /**
  * Payment request parameters
  */
+export interface EpayBand {
+  threshold: number
+  min: number
+  max: number
+  rate: number
+}
+
 export interface EpayInvoice {
   company: string
   tax_id: string
+  email: string
 }
 
 export interface EpayConfirmation {

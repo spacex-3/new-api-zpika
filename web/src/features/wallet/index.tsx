@@ -47,7 +47,7 @@ import {
   getMinTopupAmount,
   dispatchSelectedPayment,
   isEpayMethod,
-  epayDiscount,
+  epayBand,
 } from './lib'
 import type {
   UserWalletData,
@@ -144,11 +144,13 @@ export function Wallet(props: WalletProps) {
   useEffect(() => {
     if (topupInfo && !topupAmountInitializedRef.current) {
       topupAmountInitializedRef.current = true
-      const minTopup = getMinTopupAmount(topupInfo)
+      const defaultPaymentType = getDefaultPaymentType(topupInfo)
+      const minTopup =
+        (isEpayMethod(defaultPaymentType) && topupInfo.epay_bands?.[0]?.min) ||
+        getMinTopupAmount(topupInfo)
       setTopupAmount(minTopup)
 
       // Calculate initial payment amount with default payment type
-      const defaultPaymentType = getDefaultPaymentType(topupInfo)
       calculatePaymentAmount(minTopup, defaultPaymentType)
     }
   }, [topupInfo, calculatePaymentAmount])
@@ -169,7 +171,12 @@ export function Wallet(props: WalletProps) {
   const handleTopupAmountChange = (amount: number) => {
     setTopupAmount(amount)
     setSelectedPreset(null)
-    calculatePaymentAmount(amount, getCurrentPaymentType())
+    const type = getCurrentPaymentType()
+    const bands = topupInfo?.epay_bands
+    calculatePaymentAmount(
+      isEpayMethod(type) && bands && !epayBand(bands, amount) ? 0 : amount,
+      type
+    )
   }
 
   // Handle payment method selection
@@ -180,7 +187,9 @@ export function Wallet(props: WalletProps) {
 
     try {
       // Validate minimum topup
-      const minTopup = getMinTopupAmount(topupInfo)
+      const minTopup =
+        (isEpayMethod(method.type) && topupInfo?.epay_bands?.[0]?.min) ||
+        getMinTopupAmount(topupInfo)
       if (topupAmount < minTopup) {
         return
       }
@@ -280,15 +289,14 @@ export function Wallet(props: WalletProps) {
 
   // Get discount rate for current topup amount
   const epay = isEpayMethod(getCurrentPaymentType())
-  const tiers = epay ? topupInfo?.epay_tiers : undefined
+  const tiers = epay ? topupInfo?.epay_bands : undefined
   const visiblePresets = tiers
-    ? Object.entries(tiers)
-        .filter(([min]) => Number(min) > 1)
-        .map(([min, discount]) => ({ value: Number(min), discount }))
-        .sort((a, b) => a.value - b.value)
+    ? tiers
+        .filter((band) => band.threshold > 1)
+        .map(({ min, rate }) => ({ value: min, discount: rate }))
     : presetAmounts
   const discountRate = tiers
-    ? epayDiscount(tiers, topupAmount)
+    ? (epayBand(tiers, topupAmount)?.rate ?? 1)
     : topupInfo?.discount?.[topupAmount] || DEFAULT_DISCOUNT_RATE
 
   const handleSubscriptionAvailabilityChange = useCallback(
@@ -337,7 +345,7 @@ export function Wallet(props: WalletProps) {
                     1
                   }
                   tierDiscount={tiers ? discountRate : undefined}
-                  usdExchangeRate={effectiveUsdExchangeRate}
+                  usdExchangeRate={tiers ? 1 : effectiveUsdExchangeRate}
                   onOpenBilling={() => setBillingDialogOpen(true)}
                   creemProducts={topupInfo?.creem_products}
                   enableCreemTopup={topupInfo?.enable_creem_topup}
@@ -376,6 +384,7 @@ export function Wallet(props: WalletProps) {
       <PaymentConfirmDialog
         key={String(confirmDialogOpen)}
         invoiceEnabled={epay && topupInfo?.epay_invoice}
+        tiered={!!tiers}
         open={confirmDialogOpen}
         onOpenChange={setConfirmDialogOpen}
         onConfirm={handlePaymentConfirm}

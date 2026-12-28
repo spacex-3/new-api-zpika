@@ -24,7 +24,7 @@ import {
   DEFAULT_PAYMENT_TYPE,
   DEFAULT_MIN_TOPUP,
 } from '../constants'
-import type { PaymentMethod, PresetAmount, TopupInfo } from '../types'
+import type { PaymentMethod, PresetAmount, TopupInfo, EpayBand } from '../types'
 
 // ============================================================================
 // Payment Processing Functions
@@ -102,12 +102,8 @@ export function isEpayMethod(type: string) {
   )
 }
 
-export function epayDiscount(tiers: Record<number, number>, amount: number) {
-  const lower = Object.keys(tiers).reduce(
-    (best, key) => (Number(key) <= amount ? Math.max(best, Number(key)) : best),
-    0
-  )
-  return tiers[lower] ?? 1
+export function epayBand(bands: EpayBand[], amount: number) {
+  return bands.find(({ min, max }) => amount >= min && amount <= max)
 }
 
 /**

@@ -43,6 +43,8 @@ import {
   getPaymentIcon,
   getMinTopupAmount,
   calculatePresetPricing,
+  epayBand,
+  isEpayMethod,
 } from '../lib'
 import type {
   PaymentMethod,
@@ -142,7 +144,18 @@ export function RechargeFormCard({
     Array.isArray(topupInfo?.pay_methods) && topupInfo.pay_methods.length > 0
   const hasWaffoPaymentMethods =
     Array.isArray(waffoPayMethods) && waffoPayMethods.length > 0
-  const minTopup = getMinTopupAmount(topupInfo)
+  const bands = topupInfo?.epay_bands
+  const tiered = tierDiscount !== undefined
+  const invalidEpay = !!bands && !epayBand(bands, topupAmount)
+  const showGap = tiered && invalidEpay && topupAmount > 0
+  const alternatives =
+    showGap && bands
+      ? [
+          [...bands].reverse().find((b) => b.max < topupAmount)?.max,
+          bands.find((b) => b.min > topupAmount)?.min,
+        ].filter((value): value is number => value !== undefined)
+      : []
+  const minTopup = (tiered && bands?.[0]?.min) || getMinTopupAmount(topupInfo)
   const currencyPrefix = tierDiscount !== undefined ? '¥' : ''
   const redemptionEnabled = topupInfo?.enable_redemption !== false
 
@@ -260,6 +273,7 @@ export function RechargeFormCard({
                         >
                           <div className='flex w-full items-center justify-between'>
                             <div className='text-base font-semibold sm:text-lg'>
+                              {tiered && '$'}
                               {formatNumber(displayValue)}
                             </div>
                             {hasDiscount && (
@@ -304,7 +318,7 @@ export function RechargeFormCard({
                   htmlFor='topup-amount'
                   className='text-muted-foreground text-xs font-medium tracking-wider uppercase'
                 >
-                  {t('Custom Amount')}
+                  {tiered ? t('Recharge Amount (USD)') : t('Custom Amount')}
                   {tierDiscount !== undefined && tierDiscount < 1 && (
                     <span className='text-green-600'>
                       {getDiscountLabel(tierDiscount, t)}
@@ -314,6 +328,7 @@ export function RechargeFormCard({
                 <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
                   <Input
                     id='topup-amount'
+                    aria-invalid={showGap}
                     type='number'
                     step={1}
                     value={localAmount}
@@ -330,12 +345,35 @@ export function RechargeFormCard({
                       <Skeleton className='h-5 w-16' />
                     ) : (
                       <span className='text-sm font-semibold'>
-                        {currencyPrefix}
-                        {formatCurrency(paymentAmount)}
+                        {tiered && (!paymentAmount || showGap)
+                          ? '—'
+                          : currencyPrefix + formatCurrency(paymentAmount)}
                       </span>
                     )}
                   </div>
                 </div>
+                {showGap && (
+                  <div
+                    className='flex flex-wrap items-center gap-2 text-sm'
+                    role='status'
+                  >
+                    <span className='text-muted-foreground'>
+                      {t(
+                        'Choose a recharge amount that matches a payment tier.'
+                      )}
+                    </span>
+                    {alternatives.map((value) => (
+                      <Button
+                        key={value}
+                        size='sm'
+                        variant='outline'
+                        onClick={() => onTopupAmountChange(value)}
+                      >
+                        ${formatNumber(value)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className='space-y-2.5 sm:space-y-3'>
@@ -347,17 +385,29 @@ export function RechargeFormCard({
                     {topupInfo?.pay_methods?.map((method) => {
                       const minTopup = Math.max(
                         method.min_topup || 0,
-                        getMinTopupAmount(topupInfo)
+                        (isEpayMethod(method.type) && bands?.[0]?.min) ||
+                          getMinTopupAmount(topupInfo)
                       )
-                      const disabled = minTopup > topupAmount
-                      const disabledReason = disabled
-                        ? t('Minimum topup amount: {{amount}}', {
-                            amount: minTopup,
-                          })
-                        : undefined
-                      const disabledLabel = disabled
-                        ? `${t('Minimum:')} ${minTopup}`
-                        : undefined
+                      const gap =
+                        isEpayMethod(method.type) &&
+                        invalidEpay &&
+                        topupAmount >= minTopup
+                      const disabled = gap || minTopup > topupAmount
+                      const minReason =
+                        minTopup > topupAmount
+                          ? t('Minimum topup amount: {{amount}}', {
+                              amount: minTopup,
+                            })
+                          : undefined
+                      const disabledReason = gap
+                        ? t(
+                            'Choose a recharge amount that matches a payment tier.'
+                          )
+                        : minReason
+                      const disabledLabel =
+                        disabled && !gap
+                          ? `${t('Minimum:')} ${minTopup}`
+                          : undefined
 
                       const button = (
                         <Button

@@ -127,19 +127,24 @@ func GetTopUpInfo(c *gin.Context) {
 	if isEpayTopUpEnabled() {
 		data["epay_invoice"] = epayInvoicesEnabled()
 		if tiers := epayTiers(); tiers != nil {
-			options := make([]int, 0, len(tiers))
-			for min := range tiers {
-				if min > 1 {
-					options = append(options, min)
+			price := epayUnitPrice(c.GetString("group"))
+			bands := epayBands(tiers, price)
+			options := make([]int64, 0, len(bands))
+			discounts := make(map[int64]float64, len(bands))
+			for _, band := range bands {
+				if band.Threshold > 1 {
+					options = append(options, band.Min)
+					discounts[band.Min] = band.Rate
 				}
 			}
-			slices.Sort(options)
-			data["epay_tiers"] = tiers
-			data["epay_price"] = epayUnitPrice(c.GetString("group")).InexactFloat64()
-			data["min_topup"] = 1
+			data["epay_bands"] = bands
+			data["epay_price"] = price.InexactFloat64()
 			if !isStripeTopUpEnabled() && !enableWaffo && !enableWaffoPancake {
+				if len(bands) > 0 {
+					data["min_topup"] = bands[0].Min
+				}
 				data["amount_options"] = options
-				data["discount"] = tiers
+				data["discount"] = discounts
 			}
 			methods := slices.Clone(payMethods)
 			for i, m := range methods {
@@ -179,18 +184,6 @@ func GetEpayClient() *epay.Client {
 	return withUrl
 }
 
-func validEpayTiers(tiers map[int]float64) bool {
-	if tiers[1] <= 0 || len(tiers) > 100 {
-		return false
-	}
-	for min, rate := range tiers {
-		if min <= 0 || min > common.MaxWalletQuota || !(rate > 0 && rate <= 1) {
-			return false
-		}
-	}
-	return true
-}
-
 func epayTiers() map[int]float64 {
 	common.OptionMapRWMutex.RLock()
 	defer common.OptionMapRWMutex.RUnlock()
@@ -225,20 +218,25 @@ func epayAmount(amount int64, group string, invoice bool) string {
 	}
 
 	tiers := epayTiers()
+	price := epayUnitPrice(group)
 	discount := 1.0
 	if tiers != nil {
-		lower := 0
-		for min, rate := range tiers {
-			if min > lower && int64(min) <= amount {
-				lower, discount = min, rate
+		discount = 0
+		for _, band := range epayBands(tiers, price) {
+			if amount >= band.Min && amount <= band.Max {
+				discount = band.Rate
+				break
 			}
+		}
+		if discount == 0 {
+			return ""
 		}
 	} else if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
 		if ds > 0 {
 			discount = ds
 		}
 	}
-	payMoney := dAmount.Mul(epayUnitPrice(group)).Mul(decimal.NewFromFloat(discount))
+	payMoney := dAmount.Mul(price).Mul(decimal.NewFromFloat(discount))
 
 	// Preserve legacy rounding for existing exact-amount orders.
 	if tiers == nil {
@@ -393,6 +391,10 @@ func RequestEpay(c *gin.Context) {
 		return
 	}
 	money := epayAmount(req.Amount, group, req.Invoice != nil)
+	if money == "" {
+		paymentError(c, common.NewMessage("Choose a recharge amount that matches a payment tier."))
+		return
+	}
 	if (req.Invoice != nil || req.ExpectedMoney != "") && req.ExpectedMoney != money {
 		paymentError(c, common.NewMessage("Payment amount changed. Refresh and confirm again."))
 		return
@@ -632,6 +634,10 @@ func RequestAmount(c *gin.Context) {
 		return
 	}
 	money := epayAmount(req.Amount, group, false)
+	if money == "" {
+		paymentError(c, common.NewMessage("Choose a recharge amount that matches a payment tier."))
+		return
+	}
 	payMoney, err := strconv.ParseFloat(money, 64)
 	if err != nil || payMoney < 0.01 {
 		paymentError(c, common.NewMessage("Payment amount is too low"))

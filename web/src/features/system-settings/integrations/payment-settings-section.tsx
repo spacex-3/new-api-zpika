@@ -1192,7 +1192,7 @@ export function PaymentSettingsSection({
                         <FormLabel>{t('Tiered Epay discounts')}</FormLabel>
                         <FormDescription>
                           {t(
-                            'The full wallet amount gets the rate at the highest threshold reached. The minimum is 1. Higher thresholds replace the preset buttons.'
+                            'Tiers use the discounted RMB payment before the invoice fee. Only whole USD amounts matching a tier can be paid.'
                           )}
                         </FormDescription>
                       </SettingsSwitchContent>
@@ -1213,12 +1213,13 @@ export function PaymentSettingsSection({
                       <FormItem>
                         <FormLabel>{t('Amount discount')}</FormLabel>
                         <AmountDiscountVisualEditor
+                          rmb
                           value={field.value}
                           onChange={field.onChange}
                         />
                         <FormDescription>
                           {t(
-                            'Start tiers at 1 and use payment rates above 0 and up to 1.'
+                            'Start at ¥1. Payment rates must be positive, at most 1 and cannot increase at higher tiers.'
                           )}
                         </FormDescription>
                       </FormItem>

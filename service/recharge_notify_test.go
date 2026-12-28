@@ -74,8 +74,14 @@ func TestLoadAndRenderRechargeNotice(t *testing.T) {
 
 	t.Setenv("EPAY_INVOICE_DIR", t.TempDir())
 	order := model.TopUp{UserId: user.Id, Amount: 100, Money: 12.12, TradeNo: "INVUSR1NOtest123", PaymentProvider: model.PaymentProviderEpay, Status: common.TopUpStatusSuccess}
-	invoice := EpayInvoice{Company: "  Example Inc  ", TaxID: " 123456789012345abc "}
+	invoice := EpayInvoice{Company: "  Example Inc  ", TaxID: " 123456789012345abc ", Email: " billing@example.com "}
 	require.True(t, invoice.Normalize())
+	require.Equal(t, "billing@example.com", invoice.Email)
+	for _, email := range []string{"", "bad@", "bad@domain", "one@example.com,two@example.com", "a\nb@example.com", "User <a@example.com>"} {
+		bad := invoice
+		bad.Email = email
+		require.False(t, bad.Normalize())
+	}
 	require.Equal(t, "123456789012345ABC", invoice.TaxID)
 	require.NoError(t, SaveEpayInvoice(order.TradeNo, invoice))
 	require.Error(t, SaveEpayInvoice(order.TradeNo, invoice))
@@ -92,6 +98,7 @@ func TestLoadAndRenderRechargeNotice(t *testing.T) {
 	assert.Contains(t, content, order.TradeNo)
 	assert.NotContains(t, content, invoice.TaxID)
 	assert.NotContains(t, content, invoice.Company)
+	assert.NotContains(t, content, invoice.Email)
 }
 
 func TestBarkRechargeDatabaseMatrix(t *testing.T) {

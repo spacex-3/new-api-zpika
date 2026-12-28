@@ -33,11 +33,13 @@ import {
 } from './amount-discount-dialog'
 
 type AmountDiscountVisualEditorProps = {
+  rmb?: boolean
   value: string
   onChange: (value: string) => void
 }
 
 export function AmountDiscountVisualEditor({
+  rmb,
   value,
   onChange,
 }: AmountDiscountVisualEditorProps) {
@@ -151,9 +153,14 @@ export function AmountDiscountVisualEditor({
             columns={[
               {
                 id: 'amount',
-                header: t('Recharge Amount'),
+                header: rmb
+                  ? t('Minimum payment before invoice fee (RMB)')
+                  : t('Recharge Amount'),
                 cell: (discount) => (
-                  <span className='font-mono text-sm'>${discount.amount}</span>
+                  <span className='font-mono text-sm'>
+                    {rmb ? '¥' : '$'}
+                    {discount.amount}
+                  </span>
                 ),
               },
               {
@@ -203,7 +210,8 @@ export function AmountDiscountVisualEditor({
                 <div className='mb-3 flex items-start justify-between'>
                   <div className='flex-1'>
                     <div className='mb-2 font-mono text-base font-medium'>
-                      ${discount.amount}
+                      {rmb ? '¥' : '$'}
+                      {discount.amount}
                     </div>
                     <StatusBadge
                       variant={discount.discountRate < 1 ? 'info' : 'neutral'}
@@ -255,6 +263,7 @@ export function AmountDiscountVisualEditor({
       )}
 
       <AmountDiscountDialog
+        rmb={rmb}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onSave={handleSave}

@@ -59,6 +59,7 @@ export type AmountDiscountData = {
 }
 
 type AmountDiscountDialogProps = {
+  rmb?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onSave: (data: AmountDiscountData) => void
@@ -66,6 +67,7 @@ type AmountDiscountDialogProps = {
 }
 
 export function AmountDiscountDialog({
+  rmb,
   open,
   onOpenChange,
   onSave,
@@ -147,7 +149,11 @@ export function AmountDiscountDialog({
             name='amount'
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('Recharge Amount (USD)')}</FormLabel>
+                <FormLabel>
+                  {rmb
+                    ? t('Minimum payment before invoice fee (RMB)')
+                    : t('Recharge Amount (USD)')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     type='number'

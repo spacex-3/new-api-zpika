@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"net/mail"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -22,9 +23,20 @@ var taxpayerID = regexp.MustCompile("^[A-Z0-9]{15,20}$")
 type EpayInvoice struct {
 	Company string `json:"company"`
 	TaxID   string `json:"tax_id"`
+	Email   string `json:"email"`
 }
 
 func (i *EpayInvoice) Normalize() bool {
+	i.Email = strings.TrimSpace(i.Email)
+	if len(i.Email) > 254 {
+		return false
+	}
+	address, err := mail.ParseAddress(i.Email)
+	_, domain, _ := strings.Cut(i.Email, "@")
+	return err == nil && address.Address == i.Email && strings.Contains(domain, ".") && i.normalizeTaxDetails()
+}
+
+func (i *EpayInvoice) normalizeTaxDetails() bool {
 	i.Company = strings.TrimSpace(i.Company)
 	i.TaxID = strings.ToUpper(strings.TrimSpace(i.TaxID))
 	return i.Company != "" && utf8.RuneCountInString(i.Company) <= 128 &&
@@ -84,7 +96,8 @@ func LoadEpayInvoice(order string) (*EpayInvoice, error) {
 		return nil, err
 	}
 	var invoice EpayInvoice
-	if common.Unmarshal(data, &invoice) != nil || !invoice.Normalize() {
+	// Earlier invoice files contained only a company name and tax ID.
+	if common.Unmarshal(data, &invoice) != nil || !invoice.normalizeTaxDetails() {
 		return nil, errors.New("invalid invoice file")
 	}
 	return &invoice, nil

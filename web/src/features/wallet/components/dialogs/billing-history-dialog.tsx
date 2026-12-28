@@ -277,6 +277,12 @@ export function BillingHistoryDialog({
                           <div>
                             {t('Taxpayer ID')} · {record.invoice.tax_id}
                           </div>
+                          {record.invoice.email && (
+                            <div>
+                              {t('Invoice recipient email')} ·{' '}
+                              {record.invoice.email}
+                            </div>
+                          )}
                         </div>
                       )}
                       {isAdmin && record.invoice_unavailable && (
