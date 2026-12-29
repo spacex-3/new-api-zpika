@@ -291,9 +291,12 @@ export function Wallet(props: WalletProps) {
   const epay = isEpayMethod(getCurrentPaymentType())
   const tiers = epay ? topupInfo?.epay_bands : undefined
   const visiblePresets = tiers
-    ? tiers
-        .filter((band) => band.threshold > 1)
-        .map(({ min, rate }) => ({ value: min, discount: rate }))
+    ? (topupInfo?.epay_presets ?? tiers.map((band) => band.min)).map(
+        (value) => ({
+          value,
+          discount: epayBand(tiers, value)?.rate,
+        })
+      )
     : presetAmounts
   const discountRate = tiers
     ? (epayBand(tiers, topupAmount)?.rate ?? 1)

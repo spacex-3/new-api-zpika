@@ -42,27 +42,86 @@ beforeEach(async () => {
   })
 })
 
-it('only offers amounts covered by the server’s pre-fee RMB ranges', () => {
+it('uses whole USD thresholds including amounts formerly in gaps', () => {
   const bands = [
-    { min: 7, max: 62, rate: 0.16, threshold: 1 },
-    { min: 72, max: 214, rate: 0.14, threshold: 10 },
+    { min: 7, max: 71, rate: 0.16, threshold: 7 },
+    { min: 72, max: 249, rate: 0.14, threshold: 72 },
   ]
   expect(
-    [6, 7, 50, 62, 63, 70, 71, 72, 180, 214].map(
-      (amount) => epayBand(bands, amount)?.rate
+    [6, 7, 70, 71, 72, 215, 249].map((amount) => epayBand(bands, amount)?.rate)
+  ).toEqual([undefined, 0.16, 0.16, 0.16, 0.14, 0.14, 0.14])
+})
+
+it('shows collapsible USD tiers, marks the current one and updates the translated label', async () => {
+  render(
+    <I18nextProvider i18n={i18n}>
+      <RechargeFormCard
+        topupInfo={{
+          enable_online_topup: true,
+          enable_stripe_topup: false,
+          pay_methods: [{ type: 'alipay', name: 'Alipay' }],
+          min_topup: 7,
+          stripe_min_topup: 1,
+          amount_options: [10, 100],
+          discount: {},
+          epay_bands: [
+            { min: 7, max: 71, threshold: 7, rate: 0.16 },
+            { min: 72, max: 19999, threshold: 72, rate: 0.14 },
+            { min: 20000, max: 100000, threshold: 20000, rate: 0.1 },
+          ],
+        }}
+        presetAmounts={[
+          { value: 10, discount: 0.16 },
+          { value: 100, discount: 0.14 },
+        ]}
+        selectedPreset={null}
+        topupAmount={70}
+        paymentAmount={11.2}
+        tierDiscount={0.16}
+        calculating={false}
+        paymentLoading={null}
+        redemptionCode=''
+        redeeming={false}
+        onSelectPreset={vi.fn()}
+        onTopupAmountChange={vi.fn()}
+        onPaymentMethodSelect={vi.fn()}
+        onRedemptionCodeChange={vi.fn()}
+        onRedeem={vi.fn()}
+      />
+    </I18nextProvider>
+  )
+  const toggle = screen.getByRole('button', { name: '充值优惠规则' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const active = screen.getByRole('listitem', { current: true })
+  expect(active).toHaveTextContent('$7 – $71')
+  expect(active).toHaveTextContent('×0.16')
+  expect(active).toHaveTextContent('优惠 84%')
+  expect(screen.getByRole('button', { name: 'Alipay' })).toBeEnabled()
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.click(toggle)
+  await act(() => i18n.changeLanguage('en'))
+  expect(
+    screen.getByRole('button', { name: 'Top-up discounts' })
+  ).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('listitem', { current: true })).toHaveTextContent(
+    '84% OFF'
+  )
+  for (const [language, upper] of [
+    ['zhCN', '19,999'],
+    ['zhTW', '19,999'],
+    ['fr', '19 999'],
+    ['ru', '19 999'],
+    ['ja', '19,999'],
+    ['vi', '19.999'],
+    ['en', '19,999'],
+    ['invalid_locale', '19,999'],
+  ]) {
+    await act(() => i18n.changeLanguage(language))
+    expect(screen.getAllByRole('listitem')[1]).toHaveTextContent(
+      `$72 – $${upper}`
     )
-  ).toEqual([
-    undefined,
-    0.16,
-    0.16,
-    0.16,
-    undefined,
-    undefined,
-    undefined,
-    0.14,
-    0.14,
-    0.14,
-  ])
+  }
 })
 
 it('requires invoice fields and confirms the fee without changing the credited amount', async () => {

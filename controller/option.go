@@ -207,10 +207,21 @@ func UpdateOption(c *gin.Context) {
 			return
 		}
 		option.Value = common.GetJsonString(terms)
-	case "payment_setting.epay_tiers":
+	case "payment_setting.epay_usd_presets":
+		var presets []int64
+		limit := min(getMaxTopUpAmount(), int64(common.MaxWalletQuota))
+		if common.UnmarshalJsonStr(option.Value.(string), &presets) != nil || presets == nil || slices.ContainsFunc(presets, func(amount int64) bool {
+			return amount <= 0 || amount > limit
+		}) {
+			common.ApiErrorT(c, "Invalid parameters")
+			return
+		}
+		slices.Sort(presets)
+		option.Value = common.GetJsonString(slices.Compact(presets))
+	case "payment_setting.epay_usd_tiers":
 		var tiers map[int]float64
 		if common.UnmarshalJsonStr(option.Value.(string), &tiers) != nil || !validEpayTiers(tiers) {
-			common.ApiErrorT(c, "Start at ¥1. Payment rates must be positive, at most 1 and cannot increase at higher tiers.")
+			common.ApiErrorT(c, "Use positive whole USD thresholds. Rates must be positive, at most 1 and cannot increase at higher tiers.")
 			return
 		}
 	case "QuotaForInviter", "QuotaForInvitee":

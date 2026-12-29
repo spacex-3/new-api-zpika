@@ -162,8 +162,9 @@ const BILLING_SECTIONS = [
           PayMethods: settings.PayMethods,
           AmountOptions: settings['payment_setting.amount_options'],
           AmountDiscount: settings['payment_setting.amount_discount'],
-          EpayTiered: settings['payment_setting.epay_tiered'],
-          EpayTiers: settings['payment_setting.epay_tiers'],
+          EpayTiered: settings['payment_setting.epay_usd_tiered'],
+          EpayTiers: settings['payment_setting.epay_usd_tiers'],
+          EpayPresets: settings['payment_setting.epay_usd_presets'],
           EpayInvoice: settings['payment_setting.epay_invoice'],
           ...invoiceFormDefaults(
             settings['payment_setting.epay_invoice_terms']

@@ -114,6 +114,7 @@ const paymentSchema = z.object({
   EpayKey: z.string(),
   EpayTiered: z.boolean(),
   EpayTiers: z.string(),
+  EpayPresets: z.string(),
   EpayInvoice: z.boolean(),
   EpayInvoiceKind: invoiceKind,
   EpayInvoiceRate: z
@@ -533,13 +534,22 @@ export function PaymentSettingsSection({
       normalizeJsonForComparison(initialRef.current.EpayTiers)
     ) {
       updates.push({
-        key: 'payment_setting.epay_tiers',
+        key: 'payment_setting.epay_usd_tiers',
         value: values.EpayTiers,
+      })
+    }
+    if (
+      normalizeJsonForComparison(values.EpayPresets) !==
+      normalizeJsonForComparison(initialRef.current.EpayPresets)
+    ) {
+      updates.push({
+        key: 'payment_setting.epay_usd_presets',
+        value: values.EpayPresets,
       })
     }
     if (values.EpayTiered !== initialRef.current.EpayTiered) {
       updates.push({
-        key: 'payment_setting.epay_tiered',
+        key: 'payment_setting.epay_usd_tiered',
         value: values.EpayTiered,
       })
     }
@@ -1220,7 +1230,7 @@ export function PaymentSettingsSection({
                         <FormLabel>{t('Tiered Epay discounts')}</FormLabel>
                         <FormDescription>
                           {t(
-                            'Tiers use the discounted RMB payment before the invoice fee. Only whole USD amounts matching a tier can be paid.'
+                            'The first USD threshold sets the minimum top-up. Each rate applies to the full amount before invoice fees.'
                           )}
                         </FormDescription>
                       </SettingsSwitchContent>
@@ -1241,13 +1251,34 @@ export function PaymentSettingsSection({
                       <FormItem>
                         <FormLabel>{t('Amount discount')}</FormLabel>
                         <AmountDiscountVisualEditor
-                          rmb
+                          tiered
                           value={field.value}
                           onChange={field.onChange}
                         />
                         <FormDescription>
                           {t(
-                            'Start at ¥1. Payment rates must be positive, at most 1 and cannot increase at higher tiers.'
+                            'Use positive whole USD thresholds. Rates must be positive, at most 1 and cannot increase at higher tiers.'
+                          )}
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
+                )}
+                {currentFormValues.EpayTiered && (
+                  <FormField
+                    control={form.control}
+                    name='EpayPresets'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Epay quick amounts (USD)')}</FormLabel>
+                        <AmountOptionsVisualEditor
+                          wholeUSD
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                        <FormDescription>
+                          {t(
+                            'Only whole USD amounts in a tier are shown. A tier without a preset uses its minimum.'
                           )}
                         </FormDescription>
                       </FormItem>

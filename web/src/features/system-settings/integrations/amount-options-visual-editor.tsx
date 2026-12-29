@@ -29,17 +29,25 @@ import { safeJsonParseWithValidation } from '../utils/json-parser'
 import { isArray } from '../utils/json-validators'
 
 type AmountOptionsVisualEditorProps = {
+  wholeUSD?: boolean
   value: string
   onChange: (value: string) => void
 }
 
 export function AmountOptionsVisualEditor({
+  wholeUSD,
   value,
   onChange,
 }: AmountOptionsVisualEditorProps) {
   const { t } = useTranslation()
   const [newAmount, setNewAmount] = useState('')
 
+  const inputId = wholeUSD ? 'epay-usd-preset' : 'new-amount'
+  const amount = Number(newAmount)
+  const canAdd =
+    Number.isFinite(amount) &&
+    amount > 0 &&
+    (!wholeUSD || Number.isSafeInteger(amount))
   const amounts = useMemo(() => {
     const parsed = safeJsonParseWithValidation<unknown[]>(value, {
       fallback: [],
@@ -49,14 +57,13 @@ export function AmountOptionsVisualEditor({
     })
 
     return parsed
-      .filter((item) => typeof item === 'number' || !isNaN(Number(item)))
+      .filter((item) => typeof item === 'number' || !Number.isNaN(Number(item)))
       .map(Number)
       .sort((a, b) => a - b)
   }, [value, t])
 
   const handleAdd = () => {
-    const amount = parseFloat(newAmount)
-    if (isNaN(amount) || amount <= 0) {
+    if (!canAdd) {
       return
     }
 
@@ -135,14 +142,14 @@ export function AmountOptionsVisualEditor({
 
       <div className='flex flex-col gap-2 sm:flex-row sm:items-end'>
         <div className='flex-1'>
-          <Label htmlFor='new-amount' className='mb-2 block'>
+          <Label htmlFor={inputId} className='mb-2 block'>
             {t('Add new amount')}
           </Label>
           <Input
-            id='new-amount'
+            id={inputId}
             type='number'
-            step='0.01'
-            min='0'
+            step={wholeUSD ? '1' : '0.01'}
+            min={wholeUSD ? '1' : '0'}
             placeholder={t('e.g., 100')}
             value={newAmount}
             onChange={(e) => setNewAmount(e.target.value)}
@@ -156,7 +163,7 @@ export function AmountOptionsVisualEditor({
             e.stopPropagation()
             handleAdd()
           }}
-          disabled={!newAmount || parseFloat(newAmount) <= 0}
+          disabled={!canAdd}
           className='w-full sm:w-auto'
         >
           <Plus className='h-4 w-4 sm:mr-2' />

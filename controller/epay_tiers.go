@@ -5,11 +5,10 @@ import (
 	"slices"
 
 	"github.com/QuantumNous/new-api/common"
-	"github.com/shopspring/decimal"
 )
 
-// A threshold is in pre-invoice RMB. Min and Max are inclusive whole USD
-// amounts credited to the wallet, including the current group's price ratio.
+// Bands are inclusive whole USD amounts credited to the wallet. The unit
+// price, group ratio and invoice fee only affect the final charge.
 type epayBand struct {
 	Threshold int     `json:"threshold"`
 	Min       int64   `json:"min"`
@@ -18,13 +17,14 @@ type epayBand struct {
 }
 
 func validEpayTiers(tiers map[int]float64) bool {
-	if tiers[1] <= 0 || len(tiers) > 100 {
+	if len(tiers) == 0 || len(tiers) > 100 {
 		return false
 	}
+	limit := min(getMaxTopUpAmount(), int64(common.MaxWalletQuota))
 	previous := 1.0
 	for _, min := range slices.Sorted(maps.Keys(tiers)) {
 		rate := tiers[min]
-		if min <= 0 || min > common.MaxWalletQuota || !(rate > 0 && rate <= previous) {
+		if min <= 0 || int64(min) > limit || !(rate > 0 && rate <= previous) {
 			return false
 		}
 		previous = rate
@@ -32,38 +32,34 @@ func validEpayTiers(tiers map[int]float64) bool {
 	return true
 }
 
-// Minimum integral face value whose rounded charge reaches the threshold.
-// Divide with a remainder so that precision near a half-fen boundary cannot
-// round the quotient onto the wrong side of an integer.
-func firstEpayAmount(threshold int, unit decimal.Decimal, limit int64) int64 {
-	target := decimal.NewFromInt(int64(threshold)).Sub(decimal.New(5, -3))
-	if target.GreaterThan(unit.Mul(decimal.NewFromInt(limit))) {
-		return limit + 1
-	}
-	q, rem := target.QuoRem(unit, 0)
-	if rem.IsPositive() {
-		return q.IntPart() + 1
-	}
-	return q.IntPart()
-}
-
-func epayBands(tiers map[int]float64, price decimal.Decimal) []epayBand {
+func epayBands(tiers map[int]float64) []epayBand {
 	bands := make([]epayBand, 0, len(tiers))
-	if !price.IsPositive() {
-		return bands
-	}
+	starts := slices.Sorted(maps.Keys(tiers))
 	limit := min(getMaxTopUpAmount(), int64(common.MaxWalletQuota))
-	thresholds := slices.Sorted(maps.Keys(tiers))
-	for index, start := range thresholds {
-		rate := tiers[start]
-		unit := price.Mul(decimal.NewFromFloat(rate))
-		low, high := firstEpayAmount(start, unit, limit), limit
-		if index+1 < len(thresholds) {
-			high = firstEpayAmount(thresholds[index+1], unit, limit) - 1
+	for i, start := range starts {
+		end := limit
+		if i+1 < len(starts) {
+			end = int64(starts[i+1]) - 1
 		}
-		if low <= high {
-			bands = append(bands, epayBand{Threshold: start, Min: low, Max: high, Rate: rate})
-		}
+		bands = append(bands, epayBand{Threshold: start, Min: int64(start), Max: end, Rate: tiers[start]})
 	}
 	return bands
+}
+
+// Keep each tier discoverable even after the admin removes its last preset.
+func epayPresets(bands []epayBand, configured []int64) ([]int64, map[int64]float64) {
+	discounts := make(map[int64]float64, len(configured))
+	for _, band := range bands {
+		covered := false
+		for _, amount := range configured {
+			if amount >= band.Min && amount <= band.Max {
+				discounts[amount] = band.Rate
+				covered = true
+			}
+		}
+		if !covered {
+			discounts[band.Min] = band.Rate
+		}
+	}
+	return slices.Sorted(maps.Keys(discounts)), discounts
 }

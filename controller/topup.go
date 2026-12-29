@@ -130,15 +130,12 @@ func GetTopUpInfo(c *gin.Context) {
 		data["epay_invoice_terms"] = terms
 		if tiers := epayTiers(); tiers != nil {
 			price := epayUnitPrice(c.GetString("group"))
-			bands := epayBands(tiers, price)
-			options := make([]int64, 0, len(bands))
-			discounts := make(map[int64]float64, len(bands))
-			for _, band := range bands {
-				if band.Threshold > 1 {
-					options = append(options, band.Min)
-					discounts[band.Min] = band.Rate
-				}
-			}
+			bands := epayBands(tiers)
+			common.OptionMapRWMutex.RLock()
+			presets := slices.Clone(operation_setting.GetPaymentSetting().EpayPresets)
+			common.OptionMapRWMutex.RUnlock()
+			options, discounts := epayPresets(bands, presets)
+			data["epay_presets"] = options
 			data["epay_bands"] = bands
 			data["epay_price"] = price.InexactFloat64()
 			if !isStripeTopUpEnabled() && !enableWaffo && !enableWaffoPancake {
@@ -229,7 +226,7 @@ func epayAmount(amount int64, group string, invoice *service.EpayInvoice) string
 	discount := 1.0
 	if tiers != nil {
 		discount = 0
-		for _, band := range epayBands(tiers, price) {
+		for _, band := range epayBands(tiers) {
 			if amount >= band.Min && amount <= band.Max {
 				discount = band.Rate
 				break
@@ -271,8 +268,8 @@ func epayAmount(amount int64, group string, invoice *service.EpayInvoice) string
 }
 
 func getMinTopup() int64 {
-	if epayTiers() != nil {
-		return 1
+	if tiers := epayTiers(); tiers != nil {
+		return epayBands(tiers)[0].Min
 	}
 	minTopup := operation_setting.MinTopUp
 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
