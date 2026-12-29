@@ -7,12 +7,16 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/base64"
 	"encoding/pem"
 	"fmt"
 	"io"
 	"math/big"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/http"
+	"net/mail"
 	"net/smtp"
 	"strconv"
 	"strings"
@@ -589,6 +593,60 @@ func TestNoticeEmailIsPrivateEscapedAndBounded(t *testing.T) {
 }
 
 type noticeTestRoundTripper func(*http.Request) (*http.Response, error)
+
+func TestInvoiceMailAttachments(t *testing.T) {
+	server := newFakeSMTPServerWithSTARTTLSAdvertisement(t, false)
+	defer server.close()
+	withSMTPSettings(t)
+	SMTPServer, SMTPPort = server.host, server.port
+	SMTPSSLEnabled, SMTPStartTLSEnabled = false, false
+	SMTPAccount, SMTPToken, SMTPFrom = "", "", "sender@example.com"
+	previous, previousClient := OptionMap, resendEmailClient
+	t.Cleanup(func() { OptionMap, resendEmailClient = previous, previousClient })
+	OptionMap = map[string]string{"EmailProvider": "smtp"}
+	m := InvoiceMail{To: "finance@example.org", CC: "owner@example.org", Subject: "充值发票", HTML: "<img src=\"cid:invoice-logo\">", Logo: []byte("logo"), PDF: []byte("%PDF-1.7\n" + strings.Repeat("binary\x00", 100) + "%%EOF")}
+	require.Equal(t, "sent", SendInvoiceMail(m))
+	msg, err := mail.ReadMessage(strings.NewReader(<-server.messages))
+	require.NoError(t, err)
+	require.Equal(t, m.CC, msg.Header.Get("Cc"))
+	require.Equal(t, m.To, msg.Header.Get("To"))
+	_, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	require.NoError(t, err)
+	parts := multipart.NewReader(msg.Body, params["boundary"])
+	related, err := parts.NextPart()
+	require.NoError(t, err)
+	html, err := io.ReadAll(related)
+	require.NoError(t, err)
+	require.Contains(t, string(html), "Content-Id: <invoice-logo>")
+	attachment, err := parts.NextPart()
+	require.NoError(t, err)
+	require.Equal(t, "invoice.pdf", attachment.FileName())
+	require.Equal(t, "application/pdf", attachment.Header.Get("Content-Type"))
+	pdf, err := io.ReadAll(base64.NewDecoder(base64.StdEncoding, attachment))
+	require.NoError(t, err)
+	require.Equal(t, m.PDF, pdf)
+	OptionMap = map[string]string{"EmailProvider": "resend", "ResendFrom": SMTPFrom, "ResendApiKey": "fixture-only"}
+	resendEmailClient = &http.Client{Transport: noticeTestRoundTripper(func(r *http.Request) (*http.Response, error) {
+		var fields struct {
+			To, CC      []string
+			Attachments []struct {
+				Filename string
+				Content  []byte
+			}
+		}
+		require.NoError(t, DecodeJson(r.Body, &fields))
+		require.Equal(t, []string{m.To}, fields.To)
+		require.Empty(t, fields.CC)
+		require.Len(t, fields.Attachments, 2)
+		require.Equal(t, "invoice.pdf", fields.Attachments[0].Filename)
+		require.Equal(t, m.PDF, fields.Attachments[0].Content)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"id":"mock"}`))}, nil
+	})}
+	m.CC = ""
+	require.Equal(t, "sent", SendInvoiceMail(m))
+	m.CC = "invalid@example.org\r\nBcc: other@example.org"
+	require.Equal(t, "failed", SendInvoiceMail(m))
+}
 
 func (f noticeTestRoundTripper) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 

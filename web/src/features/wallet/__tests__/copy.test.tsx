@@ -190,8 +190,10 @@ it('translates billing history statuses and updates them when the language chang
           amount: 10,
           money: 10,
           trade_no: `order-${id}`,
+          invoice_ready: status === 'success',
+          invoice_expires_at: Math.floor(Date.now() / 1000) + 86400,
           payment_method: 'stripe',
-          create_time: 1,
+          create_time: Math.floor(Date.now() / 1000),
         })),
       },
     },
@@ -202,6 +204,8 @@ it('translates billing history statuses and updates them when the language chang
     </I18nextProvider>
   )
   await screen.findByText('order-0')
+  expect(screen.getByRole('button', { name: '下载发票 PDF' })).toBeVisible()
+  expect(screen.queryByText('上传发票 PDF')).toBeNull()
   for (const label of ['成功', '待确认', '已过期']) {
     expect(screen.getByText(label)).toBeVisible()
   }

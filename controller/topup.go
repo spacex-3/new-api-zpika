@@ -683,8 +683,24 @@ func GetUserTopUps(c *gin.Context) {
 		return
 	}
 
+	type userTopUp struct {
+		*model.TopUp
+		InvoiceReady     bool  `json:"invoice_ready,omitempty"`
+		InvoiceExpiresAt int64 `json:"invoice_expires_at,omitempty"`
+	}
+	items := make([]userTopUp, len(topups))
+	for i, order := range topups {
+		items[i].TopUp = order
+		if paidInvoiceOrder(order) && order.UserId == userId {
+			if d, err := service.LoadInvoiceDelivery(order.TradeNo); err == nil && d != nil && d.SentAt > 0 && d.Status != "expired" {
+				items[i].InvoiceReady = true
+				items[i].InvoiceExpiresAt = d.ExpiresAt
+			}
+		}
+	}
+	c.Header("Cache-Control", "private, no-store")
 	pageInfo.SetTotal(int(total))
-	pageInfo.SetItems(topups)
+	pageInfo.SetItems(items)
 	common.ApiSuccess(c, pageInfo)
 }
 
@@ -710,8 +726,9 @@ func GetAllTopUps(c *gin.Context) {
 
 	type adminTopUp struct {
 		*model.TopUp
-		Invoice            *service.EpayInvoice `json:"invoice,omitempty"`
-		InvoiceUnavailable bool                 `json:"invoice_unavailable,omitempty"`
+		Invoice            *service.EpayInvoice     `json:"invoice,omitempty"`
+		InvoiceUnavailable bool                     `json:"invoice_unavailable,omitempty"`
+		Delivery           *service.InvoiceDelivery `json:"invoice_delivery,omitempty"`
 	}
 	items := make([]adminTopUp, len(topups))
 	for i, order := range topups {
@@ -720,6 +737,10 @@ func GetAllTopUps(c *gin.Context) {
 			invoice, err := service.LoadEpayInvoice(order.TradeNo)
 			items[i].Invoice = invoice
 			items[i].InvoiceUnavailable = err != nil
+			if err == nil && paidInvoiceOrder(order) {
+				items[i].Delivery, err = service.LoadInvoiceDelivery(order.TradeNo)
+				items[i].InvoiceUnavailable = err != nil
+			}
 		}
 	}
 	c.Header("Cache-Control", "private, no-store")

@@ -125,6 +125,10 @@ func sendResendNotice(key, from, subject, receiver, content string) (string, str
 	if err != nil {
 		return "failed", "Invalid parameters"
 	}
+	return postResendNotice(key, payload)
+}
+
+func postResendNotice(key string, payload []byte) (string, string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(payload))

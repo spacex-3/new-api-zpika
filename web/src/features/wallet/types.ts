@@ -282,7 +282,17 @@ export type TopupStatus = 'success' | 'pending' | 'expired'
 /**
  * Topup billing record
  */
+export interface InvoiceDelivery {
+  status: 'uploaded' | 'sent' | 'failed' | 'uncertain' | 'expired'
+  sent_at?: number
+  expires_at: number
+  digest: string
+}
+
 export interface TopupRecord {
+  invoice_ready?: boolean
+  invoice_expires_at?: number
+  invoice_delivery?: InvoiceDelivery
   invoice?: EpayInvoice
   invoice_unavailable?: boolean
   /** Record ID */

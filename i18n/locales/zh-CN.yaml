@@ -1,6 +1,15 @@
 # Chinese (Simplified) translations
 # 中文（简体）翻译文件
 
+invoice.subject: "平台充值电子发票"
+invoice.intro: "您好，您在 Zpika 平台的充值电子发票已开具，请查收邮件附件。"
+invoice.company: "发票抬头"
+invoice.taxid: "纳税人识别号"
+invoice.total: "开票金额"
+invoice.format: "附件格式"
+invoice.closing: "请核对发票信息。如有疑问，直接回复本邮件即可。感谢您对 Zpika 的支持！"
+invoice.team: "运营团队"
+
 # Errors returned to AI clients
 common.database_error: "数据库出错，请联系管理员"
 auth.user_banned: "用户已被封禁"

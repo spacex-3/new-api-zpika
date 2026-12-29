@@ -1,5 +1,14 @@
 # English translations
 
+invoice.subject: "Recharge e-invoice"
+invoice.intro: "Hello, your electronic invoice is attached to this email."
+invoice.company: "Company"
+invoice.taxid: "Taxpayer ID"
+invoice.total: "Invoice total"
+invoice.format: "Attachment"
+invoice.closing: "Please check the invoice and reply to this email if you have questions. Thank you for choosing Zpika."
+invoice.team: "Operations Team"
+
 # Errors returned to AI clients
 common.database_error: "Database error, please contact the administrator"
 auth.user_banned: "User has been banned"

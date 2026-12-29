@@ -1,6 +1,15 @@
 # Chinese (Traditional) translations
 # 中文（繁體）翻譯檔案
 
+invoice.subject: "平台儲值電子發票"
+invoice.intro: "您好，您在 Zpika 平台的儲值電子發票已開立，請查收郵件附件。"
+invoice.company: "發票抬頭"
+invoice.taxid: "納稅人識別號"
+invoice.total: "開票金額"
+invoice.format: "附件格式"
+invoice.closing: "請核對發票資訊。如有疑問，直接回覆本郵件即可。感謝您對 Zpika 的支持！"
+invoice.team: "營運團隊"
+
 # Errors returned to AI clients
 common.database_error: "資料庫出錯，請聯繫管理員"
 auth.user_banned: "使用者已被封禁"

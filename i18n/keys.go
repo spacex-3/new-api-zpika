@@ -4,6 +4,17 @@ package i18n
 // errors returned to AI clients, emails and notifications. Web console messages
 // are not listed here; the web console translates them (see common.Message).
 
+const (
+	MsgInvoiceSubject = "invoice.subject"
+	MsgInvoiceIntro   = "invoice.intro"
+	MsgInvoiceCompany = "invoice.company"
+	MsgInvoiceTaxID   = "invoice.taxid"
+	MsgInvoiceTotal   = "invoice.total"
+	MsgInvoiceFormat  = "invoice.format"
+	MsgInvoiceClosing = "invoice.closing"
+	MsgInvoiceTeam    = "invoice.team"
+)
+
 // Errors returned to AI clients
 const (
 	MsgDatabaseError          = "common.database_error"

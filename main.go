@@ -113,6 +113,8 @@ func main() {
 
 	stopTaskInputRetention := controller.StartTaskInputRetention()
 	defer stopTaskInputRetention()
+	stopInvoiceRetention := service.StartInvoiceRetention()
+	defer stopInvoiceRetention()
 
 	service.InitUserMail()
 

@@ -55,6 +55,7 @@ import {
   formatTimestamp,
 } from '../../lib/billing'
 import { invoiceLabel } from '../../lib/format'
+import { InvoiceActions } from './invoice-actions'
 
 interface BillingHistoryDialogProps {
   open: boolean
@@ -79,6 +80,7 @@ export function BillingHistoryDialog({
     handlePageSizeChange,
     handleSearch,
     handleCompleteOrder,
+    refresh,
   } = useBillingHistory()
 
   const [confirmTradeNo, setConfirmTradeNo] = useState<string | null>(null)
@@ -296,6 +298,16 @@ export function BillingHistoryDialog({
                           {t('Invoice details unavailable')}
                         </div>
                       )}
+                      {record.status === 'success' &&
+                        (isAdmin
+                          ? record.invoice?.email && !record.invoice_unavailable
+                          : record.invoice_ready) && (
+                          <InvoiceActions
+                            record={record}
+                            admin={isAdmin}
+                            refresh={refresh}
+                          />
+                        )}
                       {isAdmin && record.status === 'pending' && (
                         <div className='mt-4 flex justify-end'>
                           <Button
