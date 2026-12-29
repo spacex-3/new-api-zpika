@@ -1,5 +1,28 @@
 {
   "schema_version": 1,
+  "epay_usd_20261229": {
+    "business_commit": "2686b79f2e23409f6bf0c30da2bc8aaaf24d641b",
+    "supersedes_pricing_from": "3beb1cc7e1050503ebef56e055b3682219bbb5f9",
+    "build_run": 52431147197,
+    "build_at_first_check": "queued",
+    "deployed": false,
+    "previous_arm_image": "ghcr.io/spacex-3/new-api-zpika:sha-a319ce1",
+    "arm_rechecked": false,
+    "plugin_or_schema_changes": false,
+    "default_enabled": false,
+    "thresholds_usd": {"7":0.16,"72":0.14,"250":0.12,"9091":0.11,"20000":0.10},
+    "presets_usd": [10,30,100,500,1000,2000,10000,20000],
+    "pricing": "Whole-order discount by credited USD. Total charge may drop at thresholds. Invoice surcharge applied separately.",
+    "rollback": "Disable USD tiers to restore exact-amount pricing. Verify legacy switches before rolling back. Retain invoice files.",
+    "verified": ["Go build and targeted packages", "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20", "Bun types, lint, formatting, build, 273 tests", "Chromium mock admin and wallet. No live payment or Bark."],
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "06d1b71dee9c73b632ad6082d982b5d2cea1b4ab",
+    "commits_after_tracked_target": 86,
+    "backports_added": [],
+    "pending_changes": [],
+    "diff_at_business_commit": {"feature":[24,412,119],"vs_full_merge_base":[417,36474,1521],"vs_observed_main":[1056,45833,117048]}
+  },
   "epay_invoice_terms_20261228": {
     "business_commit": "09201bd1c779d6b142aba85cbf2e4850a4ec394d",
     "build_run": 52311561101,
