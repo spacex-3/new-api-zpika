@@ -1,5 +1,47 @@
 {
   "schema_version": 1,
+  "invoice_delivery_20261229": {
+    "business_commit": "3dd04b6d5af38c5756e9610dd933aa0eafb326da",
+    "build_run": 52550300334,
+    "build_at_first_check": "queued",
+    "previous_build_run_52431147197": "success",
+    "deployed": false,
+    "previous_arm_image": "ghcr.io/spacex-3/new-api-zpika:sha-a319ce1",
+    "arm_image_rechecked": false,
+    "plugin_or_schema_changes": false,
+    "delivery": "Admin confirms a PDF attachment to the registered recipient with distinct account CC. No automatic resend. Customer download requires acceptance and ownership.",
+    "retention": "Private PDF only, maximum 30 days with 15 minutes reserved for cleanup. Cleanup on startup and every 15 minutes. No renewal. Retain application and delivery receipt.",
+    "rollback": "Keep the private volume. Check expired PDFs separately on versions without cleanup.",
+    "verified": [
+      "Go build, focused packages and invoice tests",
+      "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20",
+      "Local SMTP and stubbed Resend attachment equality, no external delivery",
+      "Bun types, lint, format, build, 273 tests, Chromium mocked wallet"
+    ],
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "06d1b71dee9c73b632ad6082d982b5d2cea1b4ab",
+    "commits_after_tracked_target": 86,
+    "backports_added": [],
+    "pending_changes": [],
+    "diff_at_business_commit": {
+      "feature": [
+        29,
+        1287,
+        4
+      ],
+      "vs_full_merge_base": [
+        424,
+        37791,
+        1523
+      ],
+      "vs_observed_main": [
+        1063,
+        47149,
+        117049
+      ]
+    }
+  },
   "epay_usd_20261229": {
     "business_commit": "2686b79f2e23409f6bf0c30da2bc8aaaf24d641b",
     "supersedes_pricing_from": "3beb1cc7e1050503ebef56e055b3682219bbb5f9",

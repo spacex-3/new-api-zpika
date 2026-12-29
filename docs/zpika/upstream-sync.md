@@ -1,5 +1,15 @@
 # Zpika 上游同步与发布台账
 
+## 2026-12-29 易支付充值发票邮件与站内限时下载
+
+业务提交 `3dd04b6d5` 已推送，[多架构镜像工作流](https://github.com/spacex-3/new-api-zpika/actions/runs/52550300334) 首次查询时在排队。上一版 `2686b79f2` 的构建已成功。本次未切换 ARM，沿用上次镜像记录 `sha-a319ce1`。未调整插件、支付、定价、开票费率和数据库结构。
+
+- 管理员在钱包订单历史的已支付易支付开票订单下上传 PDF，预览附件与邮件并确认。发送到登记邮箱，抄送不同的账户邮箱。SMTP 或 Resend 接受后才开放本人下载。状态不明须人工核对，禁止自动重发。无开票记录或缺少邮箱的旧订单不自动补录。
+- 私有目录 `EPAY_INVOICE_DIR` 沿用申请文件位置，需持久化并排除 PDF 长期备份。每单单个 PDF 上限 5 MiB，首次上传起预留 15 分钟清理时间，正常运行最多 30 天。启动及每 15 分钟清理，停机期间顺延至启动。过期拒绝下载与发送。重传草稿和重发不续期。保留原申请和发送状态。客户可见范围仍限订单创建后 30 天。回滚保留目录，旧镜像无清理任务，需另行核对过期文件。
+- 本地 `go test -count=1 -p 2 ./common ./controller ./middleware ./router ./service ./model ./setting/operation_setting ./setting/config ./i18n`、`go build -buildvcs=false -o /tmp/new-api .` 通过。分别运行 `TEST_MANAGE_USER_DIALECT=sqlite|mysql|postgres go test -count=1 -v ./controller -run '^(TestEpayTiersAndInvoice|TestInvoiceDelivery)$'`，SQLite 3.50.4、MySQL 8.0.46、PostgreSQL 15.20 通过。收紧清理时间后复跑发票及邮件测试。SMTP 本地接收、Resend 模拟请求均核对附件字节。未实际发信或支付。
+- 前端复用订单历史、Dialog、Input、Button、Checkbox 和隔离邮件预览。oxlint、oxfmt、`bun check -b`、`bun run build`、`bun run test src/features/wallet src/features/system-settings` 273 项通过。Chromium 模拟管理员上传与确认及本人下载。参照 OWASP ASVS 5.0.0 的 5.2.1–2、5.3.2、8.2.1–3、8.3.1 及文件上传、认证、授权、会话和 CSRF 指南。实测越权、过期、重复确认、收件信息变化。仅做 PDF 基础格式检查，无恶意文件扫描。单实例按单加锁，未验证多实例或真实投递。
+- 上游完整基线 `bd6bb5301`，跟踪目标 rc.53 `014325359`，比较 `06d1b71de`（目标后 86 个提交）。未引入上游提交，既有待合并清单不变。本次 29 文件 +1287/−4，业务提交相对完整基线 424 文件 +37791/−1523，相对比较点 1063 文件 +47149/−117049。同步重点检查充值历史、路由、访问令牌策略和翻译，整体风险中高。
+
 ## 2026-12-29 易支付按到账美元分档，支持独立快捷面额
 
 业务提交 `2686b79f2` 取代 `3beb1cc7e` 的人民币选档，保留 `09201bd1c` 的开票设置。[镜像工作流](https://github.com/spacex-3/new-api-zpika/actions/runs/52431147197) 已触发，首次检查时排队中。未访问或更新 ARM，沿用上次记录 `sha-a319ce1`。未动插件覆盖、线上配置和数据库结构。
