@@ -427,3 +427,107 @@ func TestMAITokenConvertsCanvasSeedanceReferences(t *testing.T) {
 	assert.NotContains(t, framePayload, "first_image_url")
 	assert.NotContains(t, framePayload, "last_image_url")
 }
+
+func TestSeedanceJimengStandalone(t *testing.T) {
+	source, err := os.ReadFile("optional/seedance-jimeng/plugin.js")
+	require.NoError(t, err)
+	p, err := jsplugin.NewRegistry().RegisterFactory(string(source), jsplugin.Options{Key: "seedance-jimeng"})
+	require.NoError(t, err)
+	const base = "https://upstream.example"
+	const flagship = "doubao-seedance-2-5-260628"
+	dec := func(m string, b map[string]any) (any, error) {
+		return p.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "decodeRequest"}, map[string]any{"model": m, "body": map[string]any{"kind": "json", "value": b}})
+	}
+	for model, target := range map[string]string{flagship: "2.5", "doubao-seedance-2-0-260128": "2.0", "doubao-seedance-2-0-fast-260128": "fast", "doubao-seedance-2-0-mini-260615": "mini"} {
+		for _, video := range []bool{false, true} {
+			req := map[string]any{"prompt": "lake", "duration": 15, "resolution": "720p", "ratio": "16:9", "images": []any{"https://media.example/a.jpg"}, "generate_audio": false}
+			if video {
+				req["referenceVideos"] = "https://media.example/a.mp4"
+			}
+			v, err := dec(model, req)
+			require.NoError(t, err)
+			ctx := map[string]any{"model": model, "upstreamModel": "seedance-jimeng-" + target, "baseUrl": base, "requestBody": v.(map[string]any)["requestBody"]}
+			v, err = p.Engine.Call(t.Context(), "buildSubmitRequest", ctx)
+			require.NoError(t, err)
+			desc := v.(map[string]any)
+			assert.Equal(t, base+"/v1/videos", desc["url"])
+			body := desc["body"].(map[string]any)
+			assert.Equal(t, ctx["upstreamModel"], body["model"])
+			assert.Equal(t, false, body["generate_audio"])
+			v, err = p.Engine.Call(t.Context(), "extractUsage", ctx)
+			require.NoError(t, err)
+			facts := v.(map[string]any)
+			assert.EqualValues(t, 324000, facts["tokens"])
+			assert.Equal(t, map[bool]string{true: "video", false: "none"}[video], facts["video_input"])
+		}
+	}
+	for _, params := range []map[string]any{
+		{"metadata": map[string]any{"video_urls": "https://media.example/x.mp4", "duration": 5, "ratio": "16:9"}},
+		{"videos": "https://media.example/x.mp4", "duration": 30, "ratio": "1:1"},
+		{"duration": 31}, {"duration": -1}, {"frames": 100}, {"extra": map[string]any{"draft_task_id": "unowned"}},
+		{"parameters": map[string]any{"duration": 30}}, {"fps": 48},
+	} {
+		params["prompt"] = "lake"
+		_, err = dec(flagship, params)
+		require.Error(t, err)
+	}
+	ctx := map[string]any{"model": flagship, "taskId": "task_vendor", "state": map[string]any{"resolution": "720p"}}
+	for _, st := range []string{"not_start", "submitted", "queued", "pending"} {
+		v, err := p.Engine.Call(t.Context(), "parseTaskResult", ctx, map[string]any{"status": st, "pending": true})
+		require.NoError(t, err)
+		assert.Equal(t, "QUEUED", v.(map[string]any)["status"])
+	}
+	for _, tc := range []struct {
+		res     string
+		minimum int
+	}{{"480p", 26}, {"720p", 12}, {"1080p", 14}} {
+		req := map[string]any{"model": flagship, "resolution": tc.res, "duration": tc.minimum, "ratio": "16:9", "content": []any{
+			map[string]any{"type": "text", "text": "lake"},
+			map[string]any{"type": "video_url", "role": "reference_video", "video_url": map[string]any{"url": "https://media.example/video.mp4"}},
+		}}
+		native := map[string]any{"body": map[string]any{"kind": "json", "value": req}}
+		_, err = p.Engine.CallPath(t.Context(), "native", []string{"createArkTask"}, native)
+		require.NoError(t, err)
+		req["duration"] = tc.minimum - 1
+		_, err = p.Engine.CallPath(t.Context(), "native", []string{"createArkTask"}, native)
+		require.ErrorContains(t, err, "unsupported reference video")
+	}
+	data := map[string]any{"status": "completed", "usage": map[string]any{"reference_tokens": 972000, "output_video_duration": 15, "billing_seconds": 45}, "metadata": map[string]any{"url": "/video.mp4", "jm_video_url": "https://cdn.example/private"}}
+	v, err := p.Engine.Call(t.Context(), "extractUsageOnComplete", ctx, nil, data)
+	require.NoError(t, err)
+	assert.EqualValues(t, 324000, v.(map[string]any)["tokens"])
+	v, err = p.Engine.Call(t.Context(), "parseTaskResult", ctx, data)
+	require.NoError(t, err)
+	assert.Equal(t, "SUCCESS", v.(map[string]any)["status"])
+	for _, url := range []string{"/video.mp4", "https://cdn.example/file.mp4", ""} {
+		v, err = p.Engine.Call(t.Context(), "buildContentRequest", map[string]any{"upstreamTaskId": "task_vendor", "artifactKey": "video", "baseUrl": base, "apiKey": "test-only", "clientRequest": map[string]any{"method": "GET"}, "data": map[string]any{"metadata": map[string]any{"url": url}}})
+		require.NoError(t, err)
+		d := v.(map[string]any)
+		if url == "https://cdn.example/file.mp4" {
+			assert.NotContains(t, d, "headers")
+			assert.Equal(t, true, d["credentialless"])
+		} else {
+			assert.Equal(t, "Bearer test-only", d["headers"].(map[string]any)["Authorization"])
+			if url == "" {
+				assert.Equal(t, base+"/v1/videos/task_vendor/content", d["url"])
+			}
+		}
+	}
+	v, err = p.Engine.Call(t.Context(), "buildContentRequest", map[string]any{
+		"upstreamTaskId": "task_vendor", "artifactKey": "video", "baseUrl": base, "apiKey": "test-only",
+		"clientRequest": map[string]any{"method": "GET"},
+		"data":          map[string]any{"jm_video_url": base + "/direct.mp4"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, true, v.(map[string]any)["credentialless"])
+	assert.NotContains(t, v, "headers")
+	ctx["artifacts"] = map[string]any{"video": map[string]any{"url": "https://gateway.example/video"}}
+	v, err = p.Engine.CallPath(t.Context(), "native", []string{"arkTaskStatus"}, ctx, map[string]any{"task_id": "task_public", "status": "SUCCESS", "data": data})
+	require.NoError(t, err)
+	assert.NotContains(t, v, "metadata")
+	assert.Equal(t, "https://gateway.example/video", v.(map[string]any)["content"].(map[string]any)["video_url"])
+	v, err = p.Engine.Call(t.Context(), "parseTaskResult", ctx, map[string]any{"status": "failed", "error": map[string]any{"message": "invalid https://cdn.example/private"}})
+	require.NoError(t, err)
+	assert.Equal(t, "FAILURE", v.(map[string]any)["status"])
+	assert.NotContains(t, v.(map[string]any)["reason"], "cdn.example")
+}

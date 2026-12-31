@@ -3274,5 +3274,27 @@
     "deployed_at": "2026-12-12T03:17:43.594618+00:00",
     "manifest_index_digest": "sha256:e586c97b4bbcffc76bc47f93df8a72585f46aa48038208e7313fd410c7076b4f",
     "arm64_manifest_digest": "sha256:c4538223bb7ed904b3eaa9445cc3843f6719ee16928b4fae02c5bca6bd56247c"
+  },
+  "seedance_jimeng_20261231": {
+    "date": "2026-12-31",
+    "plugin": "seedance-jimeng",
+    "version": "1.0.2",
+    "path": "plugins/optional/seedance-jimeng/plugin.js",
+    "source_sha256": "13a6944ecd4fe191f9e9f93191446bc454be57a0a264367f75a2b98a34e647c8",
+    "activation": "Standalone JS enabled after isolated testing. No image or schema change.",
+    "arm_image_verified": "sha-a319ce1",
+    "verification": [
+      "2.5 text and reference-image jobs at 480p, 5s",
+      "2.5 reference-video job at 720p, 12s",
+      "Existing pricing linked, settlement and upstream bills checked",
+      "Local plugin suite, focused routing and wallet refund tests",
+      "Four model mappings checked with dry runs"
+    ],
+    "rollback": "Disable new route. Keep plugin and credentials for task queries. Restore saved routing after checking provider support.",
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "06d1b71dee9c73b632ad6082d982b5d2cea1b4ab",
+    "backports_added": [],
+    "pending_changes": []
   }
 }
