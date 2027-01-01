@@ -1,5 +1,56 @@
 {
   "schema_version": 1,
+  "arm_wallet_conversion_20270101": {
+    "business_commit": "4d49a6a2c27ad77f62abb14ca702f38289aa7969",
+    "previous_business_commit": "5a1b6c1c730d1aee2743cf59b1a3602ead3353ac",
+    "build_run": 53144027732,
+    "build_result": "success",
+    "deployed": true,
+    "arm_image": "ghcr.io/spacex-3/new-api-zpika:sha-4d49a6a",
+    "index_digest": "sha256:39e779c509a470d7d17b0891bb286018718c97986cf5a2dfdad692ebec43cf4d",
+    "arm64_manifest": "sha256:1b1ac7344ad3d975e017e51831731fbf30ec42d1c922166a30fffe465b40a975",
+    "arm64_id": "sha256:ded9cb39b26e40dd97819f499b0822a7711c843568e2e398aa44e464da6f6a29",
+    "switch_cst": "2027-01-01T21:46:34+08:00",
+    "status_ready_cst": "21:46:37",
+    "healthy_cst": "21:47:06",
+    "backup": "backups/release-20270101-214544-4d49a6a",
+    "pg_dump_bytes": 161060804,
+    "rollback_tag": "rollback-20270101-214544-5a1b6c1-arm64",
+    "schema_changed": false,
+    "config_changed": [],
+    "pricing_changed": false,
+    "plugin_overrides_unchanged": true,
+    "enabled_overrides": 11,
+    "verified": [
+      "Bun types, lint, format, build and 274 tests. Chromium mock wallet at 360, 390 and 1366 px.",
+      "Backup archive listing and checksums. Schema, options, models, channels and task plugins matched before and after.",
+      "Identity, task and usage logs, channels, top-ups, wallet bundle, group rates, invoice notice and access control. Nine quotes and one below minimum.",
+      "At 21:48:56 CST, 26 streams ended normally and one non-stream response recorded output. One separate request had four 503 attempts. No available accounts also observed before deployment on the same route. Recovery unconfirmed."
+    ],
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "ed47b314c0779298515cd3c9d75488eb5526432b",
+    "commits_after_tracked_target": 113,
+    "backports_added": [],
+    "pending_changes": [],
+    "diff_at_business_commit": {
+      "feature": [
+        9,
+        64,
+        1
+      ],
+      "vs_full_merge_base": [
+        427,
+        39330,
+        1524
+      ],
+      "vs_observed_main": [
+        1343,
+        59154,
+        133666
+      ]
+    }
+  },
   "arm_wallet_groups_20270101": {
     "business_commit": "5a1b6c1c730d1aee2743cf59b1a3602ead3353ac",
     "previous_business_commit": "3dd04b6d5af38c5756e9610dd933aa0eafb326da",
