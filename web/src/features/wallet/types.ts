@@ -123,6 +123,7 @@ export interface TopupInfo {
   epay_bands?: EpayBand[]
   epay_presets?: number[]
   epay_invoice?: boolean
+  epay_invoice_notice?: string
   epay_invoice_terms?: EpayInvoiceTerms | null
   epay_price?: number
   /** Whether online topup is enabled */

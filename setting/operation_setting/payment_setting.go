@@ -14,7 +14,8 @@ func (t EpayInvoiceTerms) Valid() bool {
 }
 
 type PaymentSetting struct {
-	EpayInvoiceTerms EpayInvoiceTerms `json:"epay_invoice_terms"`
+	EpayInvoiceNotice string           `json:"epay_invoice_notice"`
+	EpayInvoiceTerms  EpayInvoiceTerms `json:"epay_invoice_terms"`
 	// Separate keys prevent legacy RMB thresholds from being treated as USD.
 	EpayPresets    []int64         `json:"epay_usd_presets"`
 	EpayTiered     bool            `json:"epay_usd_tiered"`

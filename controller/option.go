@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
@@ -200,6 +201,13 @@ func UpdateOption(c *gin.Context) {
 		option.Value = fmt.Sprintf("%v", option.Value)
 	}
 	switch option.Key {
+	case "payment_setting.epay_invoice_notice":
+		notice := strings.TrimSpace(option.Value.(string))
+		if utf8.RuneCountInString(notice) > 500 || strings.ContainsRune(notice, 0) {
+			common.ApiErrorT(c, "Invalid parameters")
+			return
+		}
+		option.Value = notice
 	case "payment_setting.epay_invoice_terms":
 		terms := operation_setting.EpayInvoiceTerms{FeeBPS: -1}
 		if common.UnmarshalJsonStr(option.Value.(string), &terms) != nil || !terms.Valid() {

@@ -386,6 +386,7 @@ export function Wallet(props: WalletProps) {
 
       <PaymentConfirmDialog
         key={String(confirmDialogOpen)}
+        invoiceNotice={topupInfo?.epay_invoice_notice}
         invoiceTerms={
           epay && topupInfo?.epay_invoice
             ? topupInfo.epay_invoice_terms

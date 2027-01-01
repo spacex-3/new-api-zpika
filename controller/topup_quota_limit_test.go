@@ -88,6 +88,20 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 	assert.Contains(t, info, `"epay_presets":[10,30,100,500,1000,2000,10000,20000]`)
 	assert.Equal(t, int64(7), getMinTopup())
 	require.NoError(t, db.AutoMigrate(&model.Option{}))
+	const noticeKey = "payment_setting.epay_invoice_notice"
+	setNotice := func(text string) string {
+		return request(UpdateOption, common.GetJsonString(map[string]string{"key": noticeKey, "value": text}))
+	}
+	assert.NotContains(t, info, "epay_invoice_notice")
+	require.Contains(t, setNotice("  Contact support\nBefore paying  "), `"success":true`)
+	assert.Contains(t, request(GetTopUpInfo, ""), `"epay_invoice_notice":"Contact support\nBefore paying"`)
+	assert.Contains(t, setNotice(strings.Repeat("字", 501)), `"success":false`)
+	settings.EpayInvoice = false
+	assert.NotContains(t, request(GetTopUpInfo, ""), "epay_invoice_notice")
+	settings.EpayInvoice = true
+	require.Contains(t, setNotice("   "), `"success":true`)
+	assert.NotContains(t, request(GetTopUpInfo, ""), "epay_invoice_notice")
+	require.Contains(t, setNotice("Private wallet notice"), `"success":true`)
 	settings.EpayPresets = nil // keep the original slice untouched during config reloads
 	assert.Contains(t, request(UpdateOption, `{"key":"payment_setting.epay_usd_presets","value":"[10,1.5]"}`), `"success":false`)
 	require.Contains(t, request(UpdateOption, `{"key":"payment_setting.epay_usd_presets","value":"[500,100,50,500,1]"}`), `"success":true`)
@@ -119,6 +133,7 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 	assert.Contains(t, request(RequestEpay, body), `"message":"error"`)
 	settings.EpayInvoice = true
 	res := request(RequestEpay, body)
+	assert.NotContains(t, res, "Private wallet notice")
 	assert.NotContains(t, res, "Example Inc")
 	assert.NotContains(t, res, "123456789012345ABC")
 	assert.NotContains(t, res, "billing@example.com")

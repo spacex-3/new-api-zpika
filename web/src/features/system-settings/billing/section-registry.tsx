@@ -166,6 +166,7 @@ const BILLING_SECTIONS = [
           EpayTiers: settings['payment_setting.epay_usd_tiers'],
           EpayPresets: settings['payment_setting.epay_usd_presets'],
           EpayInvoice: settings['payment_setting.epay_invoice'],
+          EpayInvoiceNotice: settings['payment_setting.epay_invoice_notice'],
           ...invoiceFormDefaults(
             settings['payment_setting.epay_invoice_terms']
           ),

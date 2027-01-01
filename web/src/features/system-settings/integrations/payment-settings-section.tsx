@@ -53,6 +53,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
 import { getPaymentErrorTranslation } from '@/features/wallet/lib/payment'
 import { handleServerError } from '@/lib/handle-server-error'
 import { cn } from '@/lib/utils'
@@ -116,6 +117,7 @@ const paymentSchema = z.object({
   EpayTiers: z.string(),
   EpayPresets: z.string(),
   EpayInvoice: z.boolean(),
+  EpayInvoiceNotice: z.string().trim().max(500),
   EpayInvoiceKind: invoiceKind,
   EpayInvoiceRate: z
     .string()
@@ -564,6 +566,12 @@ export function PaymentSettingsSection({
           kind: values.EpayInvoiceKind,
           fee_bps: Math.round(Number(values.EpayInvoiceRate) * 100),
         }),
+      })
+    }
+    if (values.EpayInvoiceNotice !== initialRef.current.EpayInvoiceNotice) {
+      updates.push({
+        key: 'payment_setting.epay_invoice_notice',
+        value: values.EpayInvoiceNotice,
       })
     }
     if (values.EpayInvoice !== initialRef.current.EpayInvoice) {
@@ -1360,6 +1368,24 @@ export function PaymentSettingsSection({
                           <FormDescription>
                             {t(
                               'Set to 0 to accept invoice requests at no extra charge.'
+                            )}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name='EpayInvoiceNotice'
+                      render={({ field }) => (
+                        <FormItem className='md:col-span-2'>
+                          <FormLabel>{t('Invoice request notice')}</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} rows={3} maxLength={500} />
+                          </FormControl>
+                          <FormDescription>
+                            {t(
+                              'Shown when a customer selects Request invoice. Enter up to 500 characters or leave blank to hide.'
                             )}
                           </FormDescription>
                           <FormMessage />

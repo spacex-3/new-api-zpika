@@ -324,6 +324,7 @@ export type BillingSettings = {
   'payment_setting.epay_usd_tiers': string
   'payment_setting.epay_usd_presets': string
   'payment_setting.epay_invoice': boolean
+  'payment_setting.epay_invoice_notice': string
   'payment_setting.epay_invoice_terms': string
   'payment_setting.compliance_confirmed': boolean
   'payment_setting.compliance_terms_version': string

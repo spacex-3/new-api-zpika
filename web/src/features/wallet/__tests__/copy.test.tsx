@@ -140,12 +140,17 @@ it('requires invoice fields and confirms the fee without changing the credited a
         calculating={false}
         discountRate={0.16}
         invoiceTerms={{ kind: 'special', fee_bps: 325 }}
+        invoiceNotice='Contact support <b>before payment</b>'
       />
     </I18nextProvider>
   )
   const checkbox = await screen.findByRole('checkbox')
   expect(checkbox).not.toBeChecked()
+  expect(screen.queryByText(/Contact support/)).toBeNull()
   fireEvent.click(checkbox)
+  expect(
+    screen.getByText('Contact support <b>before payment</b>')
+  ).toBeVisible()
   const button = screen.getByRole('button', { name: 'Confirm Payment' })
   expect(button).toBeDisabled()
   expect(screen.getByText(/8\.26/)).toBeVisible()
@@ -174,6 +179,7 @@ it('requires invoice fields and confirms the fee without changing the credited a
     },
   })
   fireEvent.click(checkbox)
+  expect(screen.queryByText(/Contact support/)).toBeNull()
   fireEvent.click(button)
   expect(confirm).toHaveBeenLastCalledWith({ expected_money: '8.00' })
 })

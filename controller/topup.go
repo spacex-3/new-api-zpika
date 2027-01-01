@@ -128,6 +128,14 @@ func GetTopUpInfo(c *gin.Context) {
 		terms := epayInvoiceTerms()
 		data["epay_invoice"] = terms != nil
 		data["epay_invoice_terms"] = terms
+		if terms != nil {
+			common.OptionMapRWMutex.RLock()
+			notice := operation_setting.GetPaymentSetting().EpayInvoiceNotice
+			common.OptionMapRWMutex.RUnlock()
+			if notice != "" {
+				data["epay_invoice_notice"] = notice
+			}
+		}
 		if tiers := epayTiers(); tiers != nil {
 			price := epayUnitPrice(c.GetString("group"))
 			bands := epayBands(tiers)

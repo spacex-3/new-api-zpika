@@ -73,6 +73,7 @@ const defaultBillingSettings: BillingSettings = {
   'payment_setting.epay_usd_tiers': '{}',
   'payment_setting.epay_usd_presets': '[]',
   'payment_setting.epay_invoice': false,
+  'payment_setting.epay_invoice_notice': '',
   'payment_setting.epay_invoice_terms': '',
   'payment_setting.compliance_confirmed': false,
   'payment_setting.compliance_terms_version': '',

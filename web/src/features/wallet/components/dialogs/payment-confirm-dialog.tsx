@@ -16,11 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Loader2 } from 'lucide-react'
+import { Info, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -52,6 +53,7 @@ interface PaymentConfirmDialogProps {
   onOpenChange: (open: boolean) => void
   onConfirm: (confirmation: EpayConfirmation) => void
   invoiceTerms?: EpayInvoiceTerms | null
+  invoiceNotice?: string
   tiered?: boolean
   topupAmount: number
   paymentAmount: number
@@ -67,6 +69,7 @@ export function PaymentConfirmDialog({
   onOpenChange,
   onConfirm,
   invoiceTerms,
+  invoiceNotice,
   tiered,
   topupAmount,
   paymentAmount,
@@ -183,6 +186,14 @@ export function PaymentConfirmDialog({
               </Label>
               {invoice && (
                 <>
+                  {invoiceNotice?.trim() && (
+                    <Alert className='bg-muted/50'>
+                      <Info />
+                      <AlertDescription className='text-foreground wrap-anywhere whitespace-pre-wrap'>
+                        {invoiceNotice}
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   <div className='text-muted-foreground text-sm'>
                     {t(
                       'After discount: ¥{{base}} · Extra fee: ¥{{fee}} (not credited)',
