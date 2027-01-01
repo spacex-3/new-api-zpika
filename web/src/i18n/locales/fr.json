@@ -712,6 +712,7 @@
     "At least one valid key source is required": "Au moins une source de clé valide est requise",
     "At most 50 notification rules are allowed": "50 règles de notification maximum",
     "At most eight conditions are allowed": "Huit conditions maximum",
+    "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.": "Avec ce palier et ce groupe, <strong>{{cost}} CNY</strong> couvrent 1,00 USD d’utilisation de l’API. 1 CNY couvre environ <strong>{{credit}} USD</strong>.",
     "Attach": "Joindre",
     "Attempt": "Tentative",
     "Attempts": "Tentatives",

@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 import {
   Collapsible,
@@ -66,6 +66,8 @@ export function EpayDiscounts({
       : 'grid-cols-[1.5fr_1fr_1fr]'
   )
   const currentPrice = current && current.rate * price
+  const cost =
+    group && currentPrice !== undefined ? currentPrice * group.ratio : 0
   return (
     <Collapsible
       defaultOpen
@@ -181,6 +183,25 @@ export function EpayDiscounts({
             <strong className='text-emerald-700 dark:text-emerald-400'>
               {effective(currentPrice, group.ratio)}
             </strong>
+          </p>
+        )}
+        {cost > 0 && Number.isFinite(cost) && Number.isFinite(1 / cost) && (
+          <p className='mt-1 text-xs leading-relaxed tabular-nums @lg:text-sm'>
+            <Trans
+              t={t}
+              i18nKey='At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.'
+              values={{
+                cost: cost.toLocaleString(locale, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 6,
+                }),
+                credit: (1 / cost).toLocaleString(locale, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }),
+              }}
+              components={{ strong: <strong className='whitespace-nowrap' /> }}
+            />
           </p>
         )}
         <p className='text-muted-foreground mt-2 text-xs leading-relaxed'>

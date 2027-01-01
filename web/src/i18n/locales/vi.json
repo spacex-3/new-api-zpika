@@ -712,6 +712,7 @@
     "At least one valid key source is required": "Cần ít nhất một nguồn khóa hợp lệ",
     "At most 50 notification rules are allowed": "Tối đa 50 quy tắc thông báo",
     "At most eight conditions are allowed": "Tối đa tám điều kiện",
+    "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.": "Với mức nạp và nhóm đã chọn, <strong>{{cost}} CNY</strong> tương ứng với 1,00 USD hạn mức API. Mỗi 1 CNY tương ứng với khoảng <strong>{{credit}} USD</strong> hạn mức API.",
     "Attach": "Đính kèm",
     "Attempt": "Lần thử",
     "Attempts": "Số lần thử",

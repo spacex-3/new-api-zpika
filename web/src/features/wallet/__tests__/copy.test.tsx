@@ -27,6 +27,7 @@ import zh from '@/i18n/locales/zh.json'
 import { api } from '@/lib/api'
 
 import { PaymentConfirmDialog } from '../components/dialogs/payment-confirm-dialog'
+import { EpayDiscounts } from '../components/epay-discounts'
 import { RechargeFormCard } from '../components/recharge-form-card'
 import { epayBand } from '../lib'
 
@@ -129,6 +130,40 @@ it('shows collapsible USD tiers, marks the current one and updates the translate
     expect(screen.getAllByRole('listitem')[1]).toHaveTextContent(
       `$72 – $${upper}`
     )
+    const comma = ['fr', 'ru', 'vi'].includes(language)
+    expect(screen.getByText(comma ? '¥0,32' : '¥0.32')).toBeVisible()
+    expect(screen.getByText(comma ? '$3,13' : '$3.13')).toBeVisible()
+  }
+})
+
+it('updates both API estimates with the tier and group rate and hides unavailable conversions', () => {
+  const bands = [
+    { min: 10, max: 71, threshold: 10, rate: 0.16 },
+    { min: 72, max: 249, threshold: 72, rate: 0.14 },
+  ]
+  const panel = (index: number, ratio?: number) => (
+    <I18nextProvider i18n={i18n}>
+      <EpayDiscounts
+        bands={bands}
+        current={bands[index]}
+        groups={ratio === undefined ? [] : [{ name: 'demo', ratio }]}
+      />
+    </I18nextProvider>
+  )
+  const { rerender } = render(panel(1, 2))
+  expect(screen.getByText('¥0.28')).toBeVisible()
+  expect(screen.getByText('$3.57')).toBeVisible()
+  rerender(panel(0, 2))
+  expect(screen.getByText('$3.13')).toBeVisible()
+  rerender(panel(0, 1.125))
+  expect(screen.getByText('¥0.18')).toBeVisible()
+  expect(screen.getByText('$5.56')).toBeVisible()
+  rerender(panel(1, 1.25))
+  expect(screen.getByText('¥0.175')).toBeVisible()
+  expect(screen.getByText('$5.71')).toBeVisible()
+  for (const state of [panel(1, 0), panel(1), panel(-1, 2)]) {
+    rerender(state)
+    expect(screen.queryByText(/API 额度/)).not.toBeInTheDocument()
   }
 })
 

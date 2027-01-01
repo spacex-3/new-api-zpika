@@ -712,6 +712,7 @@
     "At least one valid key source is required": "至少需要一个有效的密钥来源",
     "At most 50 notification rules are allowed": "最多支持 50 条通知规则",
     "At most eight conditions are allowed": "最多支持 8 个条件",
+    "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.": "按当前充值档位和所选分组计算，每消费 <strong>¥{{cost}}</strong>，即可使用 $1.00 的 API 额度。相当于每 ¥1 可使用约 <strong>${{credit}}</strong> 的 API 额度。",
     "Attach": "附加",
     "Attempt": "尝试",
     "Attempts": "尝试次数",

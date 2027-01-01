@@ -712,6 +712,7 @@
     "At least one valid key source is required": "Требуется хотя бы один действительный источник ключа",
     "At most 50 notification rules are allowed": "Не более 50 правил уведомлений",
     "At most eight conditions are allowed": "Не более восьми условий",
+    "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.": "При выбранных уровне пополнения и группе 1,00 USD на использование API стоит <strong>{{cost}} CNY</strong>. За 1 CNY можно использовать API примерно на <strong>{{credit}} USD</strong>.",
     "Attach": "Прикрепить",
     "Attempt": "Попытка",
     "Attempts": "Попытки",

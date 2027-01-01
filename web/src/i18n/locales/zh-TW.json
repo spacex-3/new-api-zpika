@@ -712,6 +712,7 @@
     "At least one valid key source is required": "至少需要一個有效的金鑰來源",
     "At most 50 notification rules are allowed": "最多支援 50 條通知規則",
     "At most eight conditions are allowed": "最多支援 8 個條件",
+    "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.": "依目前儲值級距和所選群組計算，每消費 <strong>¥{{cost}}</strong>，即可使用 $1.00 的 API 額度。相當於每 ¥1 可使用約 <strong>${{credit}}</strong> 的 API 額度。",
     "Attach": "附加",
     "Attempt": "嘗試",
     "Attempts": "嘗試次數",

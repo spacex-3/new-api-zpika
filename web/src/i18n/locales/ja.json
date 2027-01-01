@@ -712,6 +712,7 @@
     "At least one valid key source is required": "少なくとも1つの有効なキーソースが必要です",
     "At most 50 notification rules are allowed": "通知ルールは最大 50 件です",
     "At most eight conditions are allowed": "条件は最大 8 件です",
+    "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.": "現在のチャージ額と選択したグループでは、1.00 米ドル分の API 利用料は <strong>{{cost}} 人民元</strong>です。1 人民元で約 <strong>{{credit}} 米ドル</strong>分の API を利用できます。",
     "Attach": "添付",
     "Attempt": "試行",
     "Attempts": "試行回数",

@@ -712,6 +712,7 @@
     "At least one valid key source is required": "At least one valid key source is required",
     "At most 50 notification rules are allowed": "At most 50 notification rules are allowed",
     "At most eight conditions are allowed": "At most eight conditions are allowed",
+    "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.": "At this tier and group rate, <strong>¥{{cost}}</strong> covers $1.00 of API usage. ¥1 covers about <strong>${{credit}}</strong>.",
     "Attach": "Attach",
     "Attempt": "Attempt",
     "Attempts": "Attempts",
