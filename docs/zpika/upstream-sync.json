@@ -1,5 +1,66 @@
 {
   "schema_version": 1,
+  "arm_wallet_groups_20270101": {
+    "business_commit": "5a1b6c1c730d1aee2743cf59b1a3602ead3353ac",
+    "previous_business_commit": "3dd04b6d5af38c5756e9610dd933aa0eafb326da",
+    "includes_invoice_notice": "8e28482ca63e25b089042f63926e57da0024eca1",
+    "build_run": 53105834670,
+    "build_result": "success",
+    "deployed": true,
+    "arm_image": "ghcr.io/spacex-3/new-api-zpika:sha-5a1b6c1",
+    "index_digest": "sha256:1c6f416277364620c9255c0ee15b220b463b5804a1a2f24d9faa3b9714dfab1a",
+    "arm64_manifest": "sha256:f497033439bba8edf030436d953923c11a2b843e023c7a81367dda02742912c3",
+    "arm64_id": "sha256:1772d5295d28a1c9819813c28a7392046bf3ff44ff52f9ccaf34f11fcf99b34b",
+    "switch_cst": "2027-01-01T15:48:29+08:00",
+    "status_ready_cst": "15:48:33",
+    "healthy_cst": "15:49:01",
+    "backup": "backups/release-20270101-154638-5a1b6c1",
+    "pg_dump_bytes": 160691644,
+    "rollback_tag": "rollback-20270101-154638-3dd04b6-arm64",
+    "schema_changed": false,
+    "config_changed": [
+      "payment_setting.epay_display_groups"
+    ],
+    "display_group_count": 3,
+    "pricing_changed": false,
+    "plugin_overrides_unchanged": true,
+    "enabled_overrides": 11,
+    "verified": [
+      "Go build and package tests, Epay and invoice on SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20",
+      "Bun types, lint, format, build and 273 tests. Chromium mock admin and wallet at 360, 390 and 1366 px.",
+      "Backup checksums and archive listing. Same database and Redis containers, schema, channels, plugins, models and prior options.",
+      "Live session identity, admin and user routes, wallet info, UI assets, invoice authorization, 20 quotes and below-minimum rejection.",
+      "16 streams with ok status, output and positive quota through 15:50:29 CST. No synthetic paid requests, invoice sends or media jobs."
+    ],
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "276da3bd240f31dd90aad57a8f4e18cbc7b13d68",
+    "commits_after_tracked_target": 110,
+    "backports_added": [],
+    "pending_changes": [],
+    "diff_at_business_commit": {
+      "feature": [
+        21,
+        495,
+        67
+      ],
+      "vs_previous_arm_excluding_docs": [
+        25,
+        1261,
+        69
+      ],
+      "vs_full_merge_base": [
+        427,
+        39195,
+        1524
+      ],
+      "vs_observed_main": [
+        1264,
+        57668,
+        130530
+      ]
+    }
+  },
   "epay_invoice_notice_20270101": {
     "business_commit": "8e28482ca63e25b089042f63926e57da0024eca1",
     "build_run": 53070164831,

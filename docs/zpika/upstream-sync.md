@@ -1,5 +1,16 @@
 # Zpika 上游同步与发布台账
 
+## 2027-01-01 ARM 已上线钱包分组试算和开票提示
+
+生产业务提交 `5a1b6c1c7`，[GitHub Actions 53105834670](https://github.com/spacex-3/new-api-zpika/actions/runs/53105834670) 通过，镜像 `sha-3dd04b6` → `sha-5a1b6c1`。本条记录随后的纯台账提交不改变运行镜像。
+
+- Epay 多选分组按顺序展示。钱包从可用分组取客户适用的倍率，按未舍入的每美元价格计算实际倍率。充值比率两端各保留两位小数。切换仅影响试算。只新增一个展示配置，已选三个分组。同步上线 `8e28482ca` 的可编辑开票提示。最低 10 美元、八个快捷面额、原五档、开票附加费和支付方式不变。
+- 北京时间 15:46:38 备份到项目下 `backups/release-20270101-154638-5a1b6c1`，含 PostgreSQL 自定义归档、Compose、环境文件及校验和。已核对归档目录和校验和。两次确认无入站连接、未完成任务及近 30 分钟待支付订单，15:48:29 切换，15:48:33 本机状态接口可用，15:49:01 健康。回滚时在 Compose 注释新镜像并启用相邻的 `rollback-20270101-154638-3dd04b6-arm64`，执行 `docker compose up -d --no-build --no-deps new-api-vip`，复查健康和业务。旧版忽略新增设置，无需恢复数据库。
+- 数据库和 Redis 容器未更换。表结构、渠道、模型、原有设置和插件指纹一致，11 个热更新插件注册正常，含 cangyuan 1.2.5、doubao 1.4.3、seedance-jimeng 1.0.2。镜像含 `fc22e3ea6` 的即梦插件，保留线上覆盖。
+- 本地 `go build -buildvcs=false`、`go test -count=1 -p 2 ./common ./controller ./middleware ./router ./service ./model ./setting/operation_setting ./setting/config ./i18n` 通过。在 SQLite 3.50.4、MySQL 8.0.46、PostgreSQL 15.20 分别执行 `TEST_MANAGE_USER_DIALECT=sqlite|mysql|postgres go test -count=1 -v ./controller -run '^(TestEpayTiersAndInvoice|TestInvoiceDelivery)$'`。oxlint、oxfmt、`bun check -b`、`bun run build` 和 `bun run test src/features/wallet src/features/system-settings` 273 项通过。Chromium 模拟后台保存、刷新、试算切换和移动开票提示。
+- 线上身份、渠道、任务、日志、充值记录、前端资源和发票权限检查通过，20 个有效报价及最低限额符合预期。截至 15:50:29，切换后 16 条流式消费均有正常结束标记、输出及扣费。未主动发起付费调用、付款、生图、视频或发信。
+- 完整基线 `bd6bb53019fb7e21804b31ab7365c9b2097f4b6c`，目标 `0143253591179419b6a1a374ee8e350018dd6c66`，实查上游 `276da3bd240f31dd90aad57a8f4e18cbc7b13d68` 比目标多 110 个提交。无新增回移，既有映射及待集成清单不变。本次 21 文件 +495/−67，相对前一生产版排除文档 25 文件 +1261/−69，较基线累计 427 文件 +39195/−1524，较实查上游 1264 文件 +57668/−130530。本次风险低，整体同步风险中高，重点核对 controller/topup.go、controller/option.go、付款设置、钱包和翻译。
+
 ## 2027-01-01 易支付开票提示与快捷面额
 
 业务提交 `8e28482ca`，[镜像工作流](https://github.com/spacex-3/new-api-zpika/actions/runs/53070164831) 首次记录时 `queued`。生产应用仍为 `sha-3dd04b6`，11 个已启用的插件覆盖保持不变。未换镜像、未修改表结构或迁移。
