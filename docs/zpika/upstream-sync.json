@@ -1,5 +1,59 @@
 {
   "schema_version": 1,
+  "epay_invoice_notice_20270101": {
+    "business_commit": "8e28482ca63e25b089042f63926e57da0024eca1",
+    "build_run": 53070164831,
+    "build_at_first_check": "queued",
+    "arm_image": "ghcr.io/spacex-3/new-api-zpika:sha-3dd04b6",
+    "deployed": false,
+    "arm_hot_settings": {
+      "presets_usd": [
+        10,
+        100,
+        300,
+        500,
+        1000,
+        2000,
+        10000,
+        20000
+      ],
+      "invoice_notice_saved": true,
+      "invoice_notice_rendered": false,
+      "minimum_usd": 10,
+      "invoice_kind": "ordinary",
+      "fee_bps": 100
+    },
+    "plugins_or_schema_changed": false,
+    "verified": [
+      "Go build and focused packages after retry",
+      "SQLite 3.50.4, MySQL 8.0.46, PostgreSQL 15.20",
+      "Bun types, build, lint, format, 273 tests and Chromium mocked settings and mobile wallet",
+      "Production options readback and quotes only"
+    ],
+    "full_merge_base": "bd6bb53019fb7e21804b31ab7365c9b2097f4b6c",
+    "tracked_target": "0143253591179419b6a1a374ee8e350018dd6c66",
+    "observed_main": "276da3bd240f31dd90aad57a8f4e18cbc7b13d68",
+    "commits_after_tracked_target": 110,
+    "backports_added": [],
+    "pending_changes": [],
+    "diff_at_business_commit": {
+      "feature": [
+        19,
+        96,
+        2
+      ],
+      "vs_full_merge_base": [
+        425,
+        38704,
+        1524
+      ],
+      "vs_observed_main": [
+        1262,
+        57178,
+        130531
+      ]
+    }
+  },
   "arm_deployment_20261231_234734": {
     "service": "new-api-vip",
     "compose_project": "newapi-vip",

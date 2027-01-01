@@ -1,5 +1,14 @@
 # Zpika 上游同步与发布台账
 
+## 2027-01-01 易支付开票提示与快捷面额
+
+业务提交 `8e28482ca`，[镜像工作流](https://github.com/spacex-3/new-api-zpika/actions/runs/53070164831) 首次记录时 `queued`。生产应用仍为 `sha-3dd04b6`，11 个已启用的插件覆盖保持不变。未换镜像、未修改表结构或迁移。
+
+- 站点已通过原有设置接口将八个快捷面额中的 30 美元换为 300 美元。手动 30 美元报价 4.80 元，300 美元报价 36 元。最低 10 美元、五档倍率、普通发票 1% 和旧固定档位不变。开票提示已独立预存，待首次更新镜像后可见。无付款或发信。
+- 新版在支付网关 Epay 下支持编辑开票提示，最多 500 字符，留空隐藏。启用开票且客户勾选后显示纯文本，不参与支付签名、订单或费率，不自动核实是否联系过客服。沿用原有设置接口和表单，复用 Textarea、Alert。旧版回滚时忽略新选项。
+- 本地 Go 构建和相关包测试通过。首次 controller 全包测试中用户余额日志用例清理临时目录失败，单独两次及全包重跑通过。分别运行 `TEST_MANAGE_USER_DIALECT=sqlite|mysql|postgres go test -count=1 -v ./controller -run '^(TestEpayTiersAndInvoice|TestInvoiceDelivery)$'`，SQLite 3.50.4、MySQL 8.0.46、PostgreSQL 15.20 通过。oxlint、oxfmt、`bun check -b`、`bun run build`、`bun run test src/features/wallet src/features/system-settings` 273 项通过。Chromium 模拟后台保存、重载、清空以及手机端勾选和隐藏。
+- 完整上游基线 `bd6bb5301`、目标 `014325359` 不变，比较点 `276da3bd2` 在目标之后 110 个提交。无新增回移，待合并清单不变。本次 19 文件 +96/−2，业务提交相对完整基线 425 文件 +38704/−1524，相对比较点 1262 文件 +57178/−130531。本次合并难度低，重点核对支付设置、充值信息和付款确认弹窗。整体同步风险中高。
+
 ## 2026-12-31 ARM 已部署 3dd04b6d5
 
 北京时间 23:47:34 将项目 `newapi-vip` 的应用 `new-api-vip` 从 `sha-a319ce1` 切换至 `sha-3dd04b6`。已核实 [构建 52550300334](https://github.com/spacex-3/new-api-zpika/actions/runs/52550300334) 成功及 ARM64、摘要、镜像提交。仓库另有独立即梦插件提交 `fc22e3ea6`，线上已热更新，不依赖本次镜像。
