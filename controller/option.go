@@ -201,6 +201,21 @@ func UpdateOption(c *gin.Context) {
 		option.Value = fmt.Sprintf("%v", option.Value)
 	}
 	switch option.Key {
+	case "payment_setting.epay_display_groups":
+		var groups []string
+		if common.UnmarshalJsonStr(option.Value.(string), &groups) != nil || groups == nil {
+			common.ApiErrorT(c, "Invalid parameters")
+			return
+		}
+		seen := make(map[string]bool, len(groups))
+		for _, name := range groups {
+			if name == "" || name == "auto" || seen[name] || !ratio_setting.ContainsGroupRatio(name) {
+				common.ApiErrorT(c, "Invalid parameters")
+				return
+			}
+			seen[name] = true
+		}
+		option.Value = common.GetJsonString(groups)
 	case "payment_setting.epay_invoice_notice":
 		notice := strings.TrimSpace(option.Value.(string))
 		if utf8.RuneCountInString(notice) > 500 || strings.ContainsRune(notice, 0) {

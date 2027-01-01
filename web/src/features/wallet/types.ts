@@ -121,6 +121,7 @@ export interface WaffoPayMethod {
  */
 export interface TopupInfo {
   epay_bands?: EpayBand[]
+  epay_display_groups?: Array<{ name: string; ratio: number }>
   epay_presets?: number[]
   epay_invoice?: boolean
   epay_invoice_notice?: string

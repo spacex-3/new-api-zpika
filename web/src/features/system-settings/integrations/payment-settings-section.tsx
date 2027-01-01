@@ -71,6 +71,7 @@ import { safeNumberFieldProps } from '../utils/numeric-field'
 import { AmountDiscountVisualEditor } from './amount-discount-visual-editor'
 import { AmountOptionsVisualEditor } from './amount-options-visual-editor'
 import { CreemProductsVisualEditor } from './creem-products-visual-editor'
+import { EpayGroupPicker } from './epay-group-picker'
 import { PaymentMethodsVisualEditor } from './payment-methods-visual-editor'
 import {
   formatJsonForEditor,
@@ -116,6 +117,7 @@ const paymentSchema = z.object({
   EpayTiered: z.boolean(),
   EpayTiers: z.string(),
   EpayPresets: z.string(),
+  EpayDisplayGroups: z.array(z.string()),
   EpayInvoice: z.boolean(),
   EpayInvoiceNotice: z.string().trim().max(500),
   EpayInvoiceKind: invoiceKind,
@@ -219,6 +221,7 @@ type PaymentComplianceDefaults = {
 }
 
 type PaymentSettingsSectionProps = {
+  groupRatios: string
   defaultValues: PaymentBaseFormValues
   waffoDefaultValues: WaffoSettingsValues
   waffoPancakeDefaultValues: WaffoPancakeSettingsValues
@@ -237,6 +240,7 @@ function parseWaffoPayMethods(value: string): PayMethod[] {
 }
 
 export function PaymentSettingsSection({
+  groupRatios,
   defaultValues,
   waffoDefaultValues,
   waffoPancakeDefaultValues,
@@ -547,6 +551,15 @@ export function PaymentSettingsSection({
       updates.push({
         key: 'payment_setting.epay_usd_presets',
         value: values.EpayPresets,
+      })
+    }
+    if (
+      JSON.stringify(values.EpayDisplayGroups) !==
+      JSON.stringify(initialRef.current.EpayDisplayGroups)
+    ) {
+      updates.push({
+        key: 'payment_setting.epay_display_groups',
+        value: JSON.stringify(values.EpayDisplayGroups),
       })
     }
     if (values.EpayTiered !== initialRef.current.EpayTiered) {
@@ -1290,6 +1303,21 @@ export function PaymentSettingsSection({
                           )}
                         </FormDescription>
                       </FormItem>
+                    )}
+                  />
+                )}
+                {currentFormValues.EpayTiered && (
+                  <FormField
+                    control={form.control}
+                    name='EpayDisplayGroups'
+                    render={({ field }) => (
+                      <EpayGroupPicker
+                        ratios={groupRatios}
+                        tiers={currentFormValues.EpayTiers}
+                        price={Number(currentFormValues.Price)}
+                        selected={field.value}
+                        onChange={field.onChange}
+                      />
                     )}
                   />
                 )}

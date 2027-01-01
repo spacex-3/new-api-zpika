@@ -5,7 +5,31 @@ import (
 	"slices"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 )
+
+type epayDisplayGroup struct {
+	Name  string  `json:"name"`
+	Ratio float64 `json:"ratio"`
+}
+
+// The wallet selector is informational. Resolve the same per-user overrides
+// as /user/self/groups and never expose groups that the customer cannot use.
+func epayDisplayGroups(userGroup string, names []string) []epayDisplayGroup {
+	if len(names) == 0 {
+		return nil
+	}
+	allowed := service.GetUserUsableGroups(userGroup)
+	groups := make([]epayDisplayGroup, 0, len(names))
+	for _, name := range names {
+		if _, ok := allowed[name]; !ok || name == "auto" || !ratio_setting.ContainsGroupRatio(name) {
+			continue
+		}
+		groups = append(groups, epayDisplayGroup{Name: name, Ratio: service.GetUserGroupRatio(userGroup, name)})
+	}
+	return groups
+}
 
 // Bands are inclusive whole USD amounts credited to the wallet. The unit
 // price, group ratio and invoice fee only affect the final charge.

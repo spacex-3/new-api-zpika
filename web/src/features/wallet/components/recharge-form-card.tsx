@@ -16,25 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  ChevronDown,
-  Gift,
-  ExternalLink,
-  Loader2,
-  Receipt,
-  WalletCards,
-} from 'lucide-react'
+import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,7 +34,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -67,6 +54,7 @@ import type {
   WaffoPayMethod,
 } from '../types'
 import { CreemProductsSection } from './creem-products-section'
+import { EpayDiscounts } from './epay-discounts'
 
 interface RechargeFormCardProps {
   topupInfo: TopupInfo | null
@@ -129,8 +117,7 @@ export function RechargeFormCard({
   onWaffoMethodSelect,
   enableWaffoPancakeTopup,
 }: RechargeFormCardProps) {
-  const { t, i18n } = useTranslation()
-  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const { t } = useTranslation()
   const [localAmount, setLocalAmount] = useState(topupAmount.toString())
 
   useEffect(() => {
@@ -336,45 +323,12 @@ export function RechargeFormCard({
               )}
 
               {tiered && bands && bands.length > 0 && (
-                <Collapsible
-                  defaultOpen
-                  className='rounded-xl border px-3 sm:px-4'
-                >
-                  <CollapsibleTrigger className='group flex w-full items-center justify-between py-3 text-sm font-medium'>
-                    {t('Top-up discounts')}
-                    <ChevronDown className='text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-180' />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className='pb-3'>
-                    <ul className='space-y-1 text-sm tabular-nums'>
-                      {bands.map((band, index) => (
-                        <li
-                          key={band.min}
-                          aria-current={band === currentBand}
-                          className='grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded-md px-2 py-1.5 text-xs aria-current:bg-emerald-500/10 aria-current:font-semibold sm:grid-cols-[1fr_1fr_1fr] sm:gap-8 sm:text-sm'
-                        >
-                          <span>
-                            {index === bands.length - 1
-                              ? t('${{amount}} and above', {
-                                  amount: formatNumber(band.min, locale),
-                                })
-                              : `$${formatNumber(band.min, locale)} – $${formatNumber(band.max, locale)}`}
-                          </span>
-                          <span className='text-right sm:text-center'>
-                            ×{formatCurrency(band.rate)}
-                          </span>
-                          <span className='text-end text-green-600'>
-                            {getDiscountLabel(band.rate, t)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className='text-muted-foreground mt-2 text-xs leading-relaxed'>
-                      {t(
-                        'The discount applies to the full USD top-up. A higher tier may cost less. Invoice fees are extra.'
-                      )}
-                    </p>
-                  </CollapsibleContent>
-                </Collapsible>
+                <EpayDiscounts
+                  bands={bands}
+                  current={currentBand}
+                  groups={topupInfo?.epay_display_groups}
+                  price={topupInfo?.epay_price}
+                />
               )}
               <div className='space-y-2.5 sm:space-y-3'>
                 <Label

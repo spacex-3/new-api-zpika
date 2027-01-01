@@ -12,7 +12,9 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"github.com/shopspring/decimal"
@@ -88,6 +90,26 @@ func TestEpayTiersAndInvoice(t *testing.T) {
 	assert.Contains(t, info, `"epay_presets":[10,30,100,500,1000,2000,10000,20000]`)
 	assert.Equal(t, int64(7), getMinTopup())
 	require.NoError(t, db.AutoMigrate(&model.Option{}))
+	beforeGroups, beforeAllowed, beforeOverride := ratio_setting.GroupRatio2JSONString(), setting.UserUsableGroups2JSONString(), ratio_setting.GroupGroupRatio2JSONString()
+	t.Cleanup(func() {
+		require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(beforeGroups))
+		require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(beforeAllowed))
+		require.NoError(t, ratio_setting.UpdateGroupGroupRatioByJSONString(beforeOverride))
+	})
+	require.NoError(t, ratio_setting.UpdateGroupRatioByJSONString(`{"demo":2,"second":1,"hidden":3}`))
+	require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(`{"demo":"Demo","second":"Second"}`))
+	setGroups := func(groups string) string {
+		return request(UpdateOption, common.GetJsonString(map[string]string{"key": "payment_setting.epay_display_groups", "value": groups}))
+	}
+	assert.NotContains(t, info, "epay_display_groups")
+	require.Contains(t, setGroups(`["demo","hidden","second"]`), `"success":true`)
+	assert.Contains(t, request(GetTopUpInfo, ""), `"epay_display_groups":[{"name":"demo","ratio":2},{"name":"second","ratio":1}]`)
+	require.NoError(t, ratio_setting.UpdateGroupGroupRatioByJSONString(`{"default":{"demo":1.5}}`))
+	assert.Contains(t, request(GetTopUpInfo, ""), `"name":"demo","ratio":1.5`)
+	assert.Contains(t, setGroups(`["auto"]`), `"success":false`)
+	assert.Contains(t, setGroups(`["missing"]`), `"success":false`)
+	require.Contains(t, setGroups(`[]`), `"success":true`)
+	assert.NotContains(t, request(GetTopUpInfo, ""), "epay_display_groups")
 	const noticeKey = "payment_setting.epay_invoice_notice"
 	setNotice := func(text string) string {
 		return request(UpdateOption, common.GetJsonString(map[string]string{"key": noticeKey, "value": text}))

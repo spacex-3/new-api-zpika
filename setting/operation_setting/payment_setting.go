@@ -17,12 +17,13 @@ type PaymentSetting struct {
 	EpayInvoiceNotice string           `json:"epay_invoice_notice"`
 	EpayInvoiceTerms  EpayInvoiceTerms `json:"epay_invoice_terms"`
 	// Separate keys prevent legacy RMB thresholds from being treated as USD.
-	EpayPresets    []int64         `json:"epay_usd_presets"`
-	EpayTiered     bool            `json:"epay_usd_tiered"`
-	EpayTiers      map[int]float64 `json:"epay_usd_tiers"`
-	EpayInvoice    bool            `json:"epay_invoice"`
-	AmountOptions  []int           `json:"amount_options"`
-	AmountDiscount map[int]float64 `json:"amount_discount"` // 充值金额对应的折扣，例如 100 元 0.9 表示 100 元充值享受 9 折优惠
+	EpayPresets       []int64         `json:"epay_usd_presets"`
+	EpayDisplayGroups []string        `json:"epay_display_groups"`
+	EpayTiered        bool            `json:"epay_usd_tiered"`
+	EpayTiers         map[int]float64 `json:"epay_usd_tiers"`
+	EpayInvoice       bool            `json:"epay_invoice"`
+	AmountOptions     []int           `json:"amount_options"`
+	AmountDiscount    map[int]float64 `json:"amount_discount"` // 充值金额对应的折扣，例如 100 元 0.9 表示 100 元充值享受 9 折优惠
 
 	ComplianceConfirmed    bool   `json:"compliance_confirmed"`
 	ComplianceTermsVersion string `json:"compliance_terms_version"`
@@ -35,11 +36,12 @@ const CurrentComplianceTermsVersion = "v1"
 
 // 默认配置
 var paymentSetting = PaymentSetting{
-	EpayInvoiceTerms: EpayInvoiceTerms{Kind: "ordinary", FeeBPS: 100},
-	EpayTiers:        map[int]float64{7: 0.16, 72: 0.14, 250: 0.12, 9091: 0.11, 20000: 0.10},
-	EpayPresets:      []int64{10, 30, 100, 500, 1000, 2000, 10000, 20000},
-	AmountOptions:    []int{10, 20, 50, 100, 200, 500},
-	AmountDiscount:   map[int]float64{},
+	EpayDisplayGroups: []string{},
+	EpayInvoiceTerms:  EpayInvoiceTerms{Kind: "ordinary", FeeBPS: 100},
+	EpayTiers:         map[int]float64{7: 0.16, 72: 0.14, 250: 0.12, 9091: 0.11, 20000: 0.10},
+	EpayPresets:       []int64{10, 30, 100, 500, 1000, 2000, 10000, 20000},
+	AmountOptions:     []int{10, 20, 50, 100, 200, 500},
+	AmountDiscount:    map[int]float64{},
 }
 
 func init() {

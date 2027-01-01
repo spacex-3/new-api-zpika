@@ -64,6 +64,11 @@ it('shows collapsible USD tiers, marks the current one and updates the translate
           stripe_min_topup: 1,
           amount_options: [10, 100],
           discount: {},
+          epay_price: 1,
+          epay_display_groups: [
+            { name: 'demo', ratio: 2 },
+            { name: 'standard', ratio: 3 },
+          ],
           epay_bands: [
             { min: 7, max: 71, threshold: 7, rate: 0.16 },
             { min: 72, max: 19999, threshold: 72, rate: 0.14 },
@@ -94,7 +99,10 @@ it('shows collapsible USD tiers, marks the current one and updates the translate
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
   const active = screen.getByRole('listitem', { current: true })
   expect(active).toHaveTextContent('$7 – $71')
-  expect(active).toHaveTextContent('×0.16')
+  expect(active).toHaveTextContent('1.00:6.25')
+  expect(active).toHaveTextContent('0.32×')
+  expect(screen.getByText('1.00:10.00')).toBeVisible()
+  expect(screen.getByText('1.00:7.14')).toBeVisible()
   expect(active).toHaveTextContent('优惠 84%')
   expect(screen.getByRole('button', { name: 'Alipay' })).toBeEnabled()
   fireEvent.click(toggle)

@@ -152,6 +152,7 @@ const BILLING_SECTIONS = [
     titleKey: 'Payment Gateway',
     build: (settings: BillingSettings) => (
       <PaymentSettingsSection
+        groupRatios={settings.GroupRatio}
         defaultValues={{
           PayAddress: settings.PayAddress,
           EpayId: settings.EpayId,
@@ -165,6 +166,7 @@ const BILLING_SECTIONS = [
           EpayTiered: settings['payment_setting.epay_usd_tiered'],
           EpayTiers: settings['payment_setting.epay_usd_tiers'],
           EpayPresets: settings['payment_setting.epay_usd_presets'],
+          EpayDisplayGroups: settings['payment_setting.epay_display_groups'],
           EpayInvoice: settings['payment_setting.epay_invoice'],
           EpayInvoiceNotice: settings['payment_setting.epay_invoice_notice'],
           ...invoiceFormDefaults(

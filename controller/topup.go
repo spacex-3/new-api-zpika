@@ -141,7 +141,11 @@ func GetTopUpInfo(c *gin.Context) {
 			bands := epayBands(tiers)
 			common.OptionMapRWMutex.RLock()
 			presets := slices.Clone(operation_setting.GetPaymentSetting().EpayPresets)
+			displayGroups := slices.Clone(operation_setting.GetPaymentSetting().EpayDisplayGroups)
 			common.OptionMapRWMutex.RUnlock()
+			if groups := epayDisplayGroups(c.GetString("group"), displayGroups); len(groups) > 0 {
+				data["epay_display_groups"] = groups
+			}
 			options, discounts := epayPresets(bands, presets)
 			data["epay_presets"] = options
 			data["epay_bands"] = bands
