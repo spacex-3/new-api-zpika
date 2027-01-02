@@ -3151,5 +3151,13 @@ func TestSeedanceAdaptiveSubmit(t *testing.T) {
 		assert.Contains(t, rejected.Message, "ratio")
 		assert.NotContains(t, rejected.Message, "private")
 		assert.NotContains(t, rejected.Message, "127.0.0.1")
+		c.Set("task_request", map[string]any{"payload": map[string]any{"ratio": "2:7", "prompt": "lake"}})
+		rejected = a.ValidateRequestAndSetAction(c, info)
+		require.NotNil(t, rejected)
+		assert.Equal(t, http.StatusBadRequest, rejected.StatusCode)
+		assert.Contains(t, rejected.Message, "Invalid ratio")
+		assert.NotContains(t, rejected.Message, key)
+		assert.NotContains(t, rejected.Message, "buildSubmitRequest")
+		assert.NotContains(t, rejected.Message, ".js")
 	}
 }

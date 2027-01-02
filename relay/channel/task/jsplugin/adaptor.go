@@ -233,6 +233,12 @@ func (a *TaskAdaptor) ValidateRequestAndSetAction(c *gin.Context, info *relaycom
 		// channel base URL or one of the plugin's allowed hosts, which an
 		// installed plugin may point at private hosts.
 		taskErr := service.TaskErrorWrapper(err, "plugin_request_invalid", http.StatusBadRequest, append(common.UpstreamAddresses(c), a.plugin.Meta.AllowedHosts...)...)
+		if a.plugin.Meta.Key == "maitoken-sdj" || a.plugin.Meta.Key == "seedance-jimeng" {
+			if hook, ok := errors.AsType[*pluginruntime.HookError](err); ok && hook.Hook == "buildSubmitRequest" {
+				// Omit the internal plugin key, version and JS stack from the public response.
+				taskErr.Message = common.MaskSensitiveInfo(common.PublicErrorText(hook.Message), common.UpstreamAddresses(c)...)
+			}
+		}
 		taskErr.LocalError = true
 		return taskErr
 	}
