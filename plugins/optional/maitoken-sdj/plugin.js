@@ -70,7 +70,7 @@ export const meta = {
     en: "SDJ video generation, editing and extension through MAI Token",
     zh: "通过 MAI Token 调用 SDJ 视频生成、编辑与延长",
   },
-  version: "1.0.1",
+  version: "1.0.2",
   author: { name: "QuantumNous" },
   baseUrl: "https://api-direct.mai-token.com",
   models: MODELS,
@@ -352,7 +352,7 @@ function normalizedPayload(body, model) {
     const resolution = dimensions ? dimensions[0] : size;
     if (payload.resolution !== undefined && trimmed(payload.resolution).toLowerCase() !== resolution) throw new Error("size conflicts with resolution");
     payload.resolution = resolution;
-    if (dimensions && payload.ratio === undefined) payload.ratio = dimensions[1];
+    if (dimensions && (payload.ratio === undefined || payload.ratio === "adaptive")) payload.ratio = dimensions[1];
     delete payload.size;
   }
   payload.resolution = validateResolution(payload.resolution, model);
@@ -363,9 +363,6 @@ function normalizedPayload(body, model) {
     throw new Error("duration must be an integer between 4 and " + maximum + "; automatic duration (-1) is not supported");
   }
   payload.duration = duration;
-  if (payload.ratio !== undefined && !["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"].includes(payload.ratio)) {
-    throw new Error("ratio must be a fixed aspect ratio; adaptive is not supported");
-  }
   if (payload.generate_audio !== undefined && typeof payload.generate_audio !== "boolean") throw new Error("generate_audio must be a boolean");
   if (payload.mode !== undefined) {
     if (payload.mode !== "video_edit") throw new Error("mode must be video_edit when provided");
@@ -384,8 +381,11 @@ function normalizedPayload(body, model) {
   if ((model === "sdj-2.0-mini" || SDJ_MODELS[model] === "sdj-2.0-mini") && videoCount && duration < 5) {
     throw new Error("Mini with reference video requires duration of at least 5 seconds");
   }
-  if (payload.content.some(function (item) { return item.role === "first_frame" || item.role === "last_frame"; }) && payload.ratio === undefined) {
-    throw new Error("first/last frames require an explicit fixed ratio");
+  // Keep adaptive images eligible until the selected channel can read the
+  // first image header. Decoders run on every candidate and must do no I/O.
+  if (payload.ratio === "adaptive" && !payload.content.some(function (item) { return item.type === "image_url"; })) {
+    if (mode === "edit" || mode === "extend") delete payload.ratio;
+    else if (!videoCount) payload.ratio = "16:9";
   }
   for (const key of ["prompt", "mode", "contract_version", "reference_image_urls", "reference_videos", "reference_audios",
     "video_urls", "image_urls", "references", "first_image_url", "last_image_url"]) delete payload[key];
@@ -425,11 +425,23 @@ function submittedPayload(ctx) {
 }
 
 export function buildSubmitRequest(ctx) {
+  // Report a client error before reservation instead of filtering out both
+  // active channels and returning a misleading "no available channel".
+  const payload = submittedPayload(ctx);
+  if (payload.ratio === "adaptive") {
+    throw new Error("Cannot determine the image ratio. Set ratio to 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9.");
+  }
+  if (payload.ratio !== undefined && !["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"].includes(payload.ratio)) {
+    throw new Error("Invalid ratio. Use 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9.");
+  }
+  if (payload.ratio === undefined && payload.content.some(function (item) { return item.role === "first_frame"; })) {
+    throw new Error("Set ratio for first/last frames, e.g. 16:9 or 9:16.");
+  }
   return {
     url: trimmed(ctx.baseUrl).replace(/\/+$/, "") + "/v1/videos",
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + ctx.apiKey },
-    body: submittedPayload(ctx),
+    body: payload,
     action: ctx.action,
   };
 }

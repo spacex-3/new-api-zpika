@@ -1667,7 +1667,11 @@ func (a *TaskAdaptor) buildSubmit(c *gin.Context, info *relaycommon.RelayInfo) (
 	if info.HasChannelMeta() {
 		fetchContext = pluginruntime.WithFetcher(fetchContext, a.hookFetcher(info.ChannelBaseUrl, info.ChannelSetting.Proxy))
 	}
-	descriptor, err := a.requestDescriptor(fetchContext, "buildSubmitRequest", a.submitContext(c, info))
+	driver := a.submitContext(c, info)
+	if err := resolveSeedanceRatio(fetchContext, a.plugin.Meta.Key, driver, seedanceImageHeader); err != nil {
+		return nil, err
+	}
+	descriptor, err := a.requestDescriptor(fetchContext, "buildSubmitRequest", driver)
 	if err != nil {
 		reason := "hook_failed"
 		var invalid *pluginruntime.ResultError

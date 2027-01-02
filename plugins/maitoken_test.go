@@ -10,6 +10,51 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestSeedanceAdaptiveRatio(t *testing.T) {
+	const model = "doubao-seedance-2-5-260628"
+	for _, key := range []string{"maitoken-sdj", "seedance-jimeng"} {
+		t.Run(key, func(t *testing.T) {
+			source, err := os.ReadFile("optional/" + key + "/plugin.js")
+			require.NoError(t, err)
+			plugin, err := jsplugin.NewRegistry().RegisterFactory(string(source), jsplugin.Options{Key: key})
+			require.NoError(t, err)
+			for _, tc := range []struct {
+				name           string
+				params         map[string]any
+				ratio, problem string
+			}{
+				{"text", map[string]any{"ratio": "adaptive"}, "16:9", ""},
+				{"explicit size", map[string]any{"ratio": "adaptive", "size": "720x1280"}, "9:16", ""},
+				{"fixed frame", map[string]any{"first_frame": "https://media.example/first", "ratio": "3:4"}, "3:4", ""},
+				{"unresolved", map[string]any{"first_frame": "https://media.example/first", "last_frame": "https://media.example/last", "aspect_ratio": "adaptive"}, "", "Cannot determine"},
+				{"bad ratio", map[string]any{"ratio": "2:7"}, "", "Invalid ratio"},
+				{"missing ratio", map[string]any{"first_frame": "https://media.example/first"}, "", "Set ratio"},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					ctx := map[string]any{"model": model, "body": map[string]any{"kind": "json", "value": map[string]any{"model": model, "prompt": "lake", "metadata": tc.params}}}
+					decoded, err := plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "decodeRequest"}, ctx)
+					require.NoError(t, err)
+					native, err := plugin.Engine.CallPath(t.Context(), "native", []string{"createArkTask"}, ctx)
+					require.NoError(t, err)
+					assert.Equal(t, decoded, native)
+					driver := map[string]any{"model": model, "requestBody": decoded.(map[string]any)["requestBody"]}
+					desc, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", driver)
+					if tc.problem != "" {
+						require.ErrorContains(t, err, tc.problem)
+						return
+					}
+					require.NoError(t, err)
+					assert.Equal(t, tc.ratio, desc.(map[string]any)["body"].(map[string]any)["ratio"])
+					facts, err := plugin.Engine.Call(t.Context(), "extractUsage", driver)
+					require.NoError(t, err)
+					assert.EqualValues(t, 108000, facts.(map[string]any)["tokens"])
+					assert.Equal(t, "none", facts.(map[string]any)["video_input"])
+				})
+			}
+		})
+	}
+}
+
 func TestMAITokenSDJStandaloneContracts(t *testing.T) {
 	testOutputSecondsVideoPlugin(t, "maitoken-sdj", "https://api-direct.mai-token.com", []string{"sdj-2.0", "sdj-2.0-fast", "sdj-2.0-mini", "sdj-2.5"})
 }
@@ -115,11 +160,17 @@ func testOutputSecondsVideoPlugin(t *testing.T, key, baseURL string, upstreamMod
 		})
 	}
 	t.Run("reject unsafe and unsupported requests", func(t *testing.T) {
+		if key == "seedance-select" {
+			_, err := decode(flagship, map[string]any{"prompt": "test", "ratio": "adaptive"})
+			require.Error(t, err)
+			_, err = decode(flagship, map[string]any{"prompt": "test", "first_image_url": "https://media.example/first.png"})
+			require.Error(t, err)
+		}
 		for _, patch := range []map[string]any{
 			{"duration": -1}, {"duration": 31}, {"duration": 1e100}, {"duration": true}, {"duration": 4.5},
 			{"extra": map[string]any{"duration": -10}}, {"metadata": map[string]any{"frames": 999999999}},
-			{"metadata": map[string]any{"resolution": "4k"}}, {"ratio": "adaptive"},
-			{"first_image_url": "https://media.example/first.png"}, {"draft_task_id": "task_unowned"},
+			{"metadata": map[string]any{"resolution": "4k"}},
+			{"last_image_url": "https://media.example/last.png"}, {"draft_task_id": "task_unowned"},
 			{"seconds": "7", "duration": 5}, {"omni_reference_task_type": "edit"},
 		} {
 			body := map[string]any{"prompt": "test"}
