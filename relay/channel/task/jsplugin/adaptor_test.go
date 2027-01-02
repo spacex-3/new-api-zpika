@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"image"
 	"io"
 	"math"
 	"mime"
@@ -3091,71 +3090,23 @@ export function buildContentRequest(ctx) {
 	}
 }
 
-func TestSeedanceAdaptiveSubmit(t *testing.T) {
+func TestSeedanceSubmitErrorRedaction(t *testing.T) {
 	const model = "doubao-seedance-2-5-260628"
 	for _, key := range []string{"seedance-jimeng", "maitoken-sdj"} {
 		source, err := os.ReadFile("../../../../plugins/optional/" + key + "/plugin.js")
 		require.NoError(t, err)
 		plugin, err := pluginruntime.NewRegistry().RegisterFactory(string(source), pluginruntime.Options{Key: key})
 		require.NoError(t, err)
-		for _, tc := range []struct {
-			name  string
-			w, h  int
-			ratio string
-		}{
-			{"portrait", 720, 1280, "9:16"}, {"near portrait", 765, 1024, "3:4"}, {"square", 1024, 1024, "1:1"}, {"landscape", 1280, 720, "16:9"}, {"ultrawide", 2100, 900, "21:9"}, {"landscape 4:3", 800, 600, "4:3"},
-		} {
-			t.Run(key+tc.name, func(t *testing.T) {
-				body := map[string]any{"prompt": "lake", "model": model, "metadata": map[string]any{"ratio": "adaptive", "content": []any{
-					map[string]any{"type": "image_url", "role": "last_frame", "image_url": map[string]any{"url": "https://media.example/end"}},
-					map[string]any{"type": "image_url", "role": "first_frame", "image_url": map[string]any{"url": "https://media.example/start"}},
-				}}}
-				decoded, err := plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "decodeRequest"}, map[string]any{"model": model, "body": map[string]any{"kind": "json", "value": body}})
-				require.NoError(t, err)
-				original := decoded.(map[string]any)["requestBody"].(map[string]any)
-				driver := map[string]any{"model": model, "requestBody": original}
-				var urls []string
-				err = resolveSeedanceRatio(t.Context(), key, driver, func(ctx context.Context, raw string) (image.Config, error) {
-					urls = append(urls, raw)
-					return image.Config{Width: tc.w, Height: tc.h}, nil
-				})
-				require.NoError(t, err)
-				assert.Equal(t, []string{"https://media.example/start", "https://media.example/end"}, urls)
-				assert.Equal(t, "adaptive", original["payload"].(map[string]any)["ratio"])
-				descriptor, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", driver)
-				require.NoError(t, err)
-				submitted := descriptor.(map[string]any)["body"].(map[string]any)
-				assert.Equal(t, tc.ratio, submitted["ratio"])
-				assert.Len(t, submitted["content"], 3)
-				require.NoError(t, resolveSeedanceRatio(t.Context(), key, driver, nil))
-				driver["requestBody"] = original
-				require.NoError(t, resolveSeedanceRatio(t.Context(), "other", driver, nil))
-				err = resolveSeedanceRatio(t.Context(), key, driver, func(ctx context.Context, raw string) (image.Config, error) {
-					if strings.HasSuffix(raw, "/start") {
-						return image.Config{Width: 1000, Height: 1000}, nil
-					}
-					return image.Config{Width: 500, Height: 500}, nil
-				})
-				require.ErrorContains(t, err, "same pixel dimensions")
-			})
-		}
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", nil)
-		c.Set("task_request", map[string]any{"payload": map[string]any{"ratio": "adaptive", "content": []any{map[string]any{"type": "image_url", "image_url": map[string]any{"url": "http://127.0.0.1/test?access=private"}}}}})
 		info := &relaycommon.RelayInfo{ChannelMeta: &relaycommon.ChannelMeta{ChannelBaseUrl: "https://provider.example"}, TaskRelayInfo: &relaycommon.TaskRelayInfo{}, OriginModelName: model}
 		a := New(plugin)
 		a.Init(info)
+		c.Set("task_request", map[string]any{"payload": map[string]any{"duration": 100, "prompt": "lake"}})
 		rejected := a.ValidateRequestAndSetAction(c, info)
 		require.NotNil(t, rejected)
 		assert.Equal(t, http.StatusBadRequest, rejected.StatusCode)
-		assert.Contains(t, rejected.Message, "ratio")
-		assert.NotContains(t, rejected.Message, "private")
-		assert.NotContains(t, rejected.Message, "127.0.0.1")
-		c.Set("task_request", map[string]any{"payload": map[string]any{"ratio": "2:7", "prompt": "lake"}})
-		rejected = a.ValidateRequestAndSetAction(c, info)
-		require.NotNil(t, rejected)
-		assert.Equal(t, http.StatusBadRequest, rejected.StatusCode)
-		assert.Contains(t, rejected.Message, "Invalid ratio")
+		assert.Contains(t, rejected.Message, "duration")
 		assert.NotContains(t, rejected.Message, key)
 		assert.NotContains(t, rejected.Message, "buildSubmitRequest")
 		assert.NotContains(t, rejected.Message, ".js")

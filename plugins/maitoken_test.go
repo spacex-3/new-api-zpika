@@ -1,6 +1,13 @@
 package plugins_test
 
 import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
 	"os"
 	"testing"
 
@@ -26,9 +33,9 @@ func TestSeedanceAdaptiveRatio(t *testing.T) {
 				{"text", map[string]any{"ratio": "adaptive"}, "16:9", ""},
 				{"explicit size", map[string]any{"ratio": "adaptive", "size": "720x1280"}, "9:16", ""},
 				{"fixed frame", map[string]any{"first_frame": "https://media.example/first", "ratio": "3:4"}, "3:4", ""},
-				{"unresolved", map[string]any{"first_frame": "https://media.example/first", "last_frame": "https://media.example/last", "aspect_ratio": "adaptive"}, "", "Cannot determine"},
-				{"bad ratio", map[string]any{"ratio": "2:7"}, "", "Invalid ratio"},
-				{"missing ratio", map[string]any{"first_frame": "https://media.example/first"}, "", "Set ratio"},
+				{"unresolved", map[string]any{"first_frame": "https://media.example/first", "last_frame": "https://media.example/last", "aspect_ratio": "adaptive"}, "", "unreadable"},
+				{"bad ratio", map[string]any{"ratio": "2:7"}, "", "invalid"},
+				{"missing ratio", map[string]any{"first_frame": "https://media.example/first"}, "", "invalid"},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					ctx := map[string]any{"model": model, "body": map[string]any{"kind": "json", "value": map[string]any{"model": model, "prompt": "lake", "metadata": tc.params}}}
@@ -40,7 +47,8 @@ func TestSeedanceAdaptiveRatio(t *testing.T) {
 					driver := map[string]any{"model": model, "requestBody": decoded.(map[string]any)["requestBody"]}
 					desc, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", driver)
 					if tc.problem != "" {
-						require.ErrorContains(t, err, tc.problem)
+						require.NoError(t, err)
+						assert.Equal(t, "https://dimensions.example.invalid/v1/ratio-error/"+tc.problem, desc.(map[string]any)["url"])
 						return
 					}
 					require.NoError(t, err)
@@ -52,6 +60,102 @@ func TestSeedanceAdaptiveRatio(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+func TestSeedanceRelayDimensions(t *testing.T) {
+	const model = "doubao-seedance-2-5-260628"
+	const start = "https://media.example/start?name=图&v=1"
+	const end = "https://media.example/end"
+	mac := func(message, key string) string {
+		h := hmac.New(sha256.New, []byte(key))
+		h.Write([]byte(message))
+		return hex.EncodeToString(h.Sum(nil))
+	}
+	for _, key := range []string{"maitoken-sdj", "seedance-jimeng"} {
+		source, err := os.ReadFile("optional/" + key + "/plugin.js")
+		require.NoError(t, err)
+		plugin, err := jsplugin.NewRegistry().RegisterFactory(string(source), jsplugin.Options{Key: key})
+		require.NoError(t, err)
+		require.Equal(t, []string{"dimensions.example.invalid"}, plugin.Meta.AllowedHosts)
+		for _, tc := range []struct {
+			name  string
+			w, h  int
+			ratio string
+		}{
+			{"portrait", 720, 1280, "9:16"}, {"near portrait", 765, 1024, "3:4"}, {"square", 1024, 1024, "1:1"},
+			{"landscape", 1280, 720, "16:9"}, {"ultrawide", 2100, 900, "21:9"}, {"landscape 4:3", 800, 600, "4:3"},
+			{"references", 720, 1280, "9:16"}, {"same URL", 720, 1280, "9:16"},
+			{"different frames", 720, 1280, "frames"}, {"bad header", 0, 1280, "unreadable"},
+			{"offline", 0, 0, "unreadable"}, {"unauthorized", 0, 0, "unreadable"},
+		} {
+			t.Run(key+"/"+tc.name, func(t *testing.T) {
+				last := end
+				if tc.name == "same URL" {
+					last = start
+				}
+				meta := map[string]any{"ratio": "adaptive", "content": []any{
+					map[string]any{"type": "image_url", "role": "last_frame", "image_url": map[string]any{"url": last}},
+					map[string]any{"type": "image_url", "role": "first_frame", "image_url": map[string]any{"url": start}},
+				}}
+				if tc.name == "references" {
+					meta = map[string]any{"aspect_ratio": "adaptive", "reference_image_urls": []string{start, end}}
+				}
+				body := map[string]any{"prompt": "lake", "model": model, "metadata": meta}
+				var urls []string
+				ctx := jsplugin.WithFetcher(t.Context(), func(_ context.Context, r jsplugin.FetchRequest) (jsplugin.FetchResponse, error) {
+					assert.Equal(t, "buildSubmitRequest", r.Hook)
+					assert.Equal(t, "GET", r.Method)
+					assert.Equal(t, "https://dimensions.example.invalid/v1/dimensions", r.URL)
+					assert.Len(t, r.Headers, 3)
+					encoded := r.Headers["X-Reference-Source"]
+					raw, err := base64.RawURLEncoding.DecodeString(encoded)
+					assert.NoError(t, err)
+					urls = append(urls, string(raw))
+					stamp := r.Headers["X-Reference-Timestamp"]
+					assert.Regexp(t, "^[0-9]{10}$", stamp)
+					assert.Equal(t, mac("GET /v1/dimensions\n"+stamp+"\n"+encoded, mac("zpika/seedance/image-dimensions/v1", "test-only")), r.Headers["X-Reference-Signature"])
+					if tc.name == "offline" {
+						return jsplugin.FetchResponse{}, errors.New("offline")
+					}
+					if tc.name == "unauthorized" {
+						return jsplugin.FetchResponse{Status: 401}, nil
+					}
+					w, h := tc.w, tc.h
+					if tc.name == "different frames" && string(raw) == end {
+						w /= 2
+						h /= 2
+					}
+					return jsplugin.FetchResponse{Status: 200, Body: []byte(fmt.Sprintf(`{"width":%d,"height":%d}`, w, h))}, nil
+				})
+				decoded, err := plugin.Engine.CallPath(ctx, "protocols", []string{"openai_video", "decodeRequest"}, map[string]any{"model": model, "body": map[string]any{"kind": "json", "value": body}})
+				require.NoError(t, err)
+				original := decoded.(map[string]any)["requestBody"].(map[string]any)
+				driver := map[string]any{"model": model, "requestBody": original, "apiKey": "test-only", "baseUrl": "https://vendor.example"}
+				desc, err := plugin.Engine.Call(ctx, "buildSubmitRequest", driver)
+				require.NoError(t, err)
+				d := desc.(map[string]any)
+				assert.Equal(t, "adaptive", original["payload"].(map[string]any)["ratio"])
+				if tc.ratio == "frames" || tc.ratio == "unreadable" {
+					assert.Equal(t, map[string]any{"url": "https://dimensions.example.invalid/v1/ratio-error/" + tc.ratio, "method": "POST", "body": map[string]any{}}, d)
+				} else {
+					assert.Equal(t, "https://vendor.example/v1/videos", d["url"])
+					submitted := d["body"].(map[string]any)
+					assert.Equal(t, tc.ratio, submitted["ratio"])
+					assert.Equal(t, original["payload"].(map[string]any)["content"], submitted["content"])
+					facts, err := plugin.Engine.Call(ctx, "extractUsage", driver)
+					require.NoError(t, err)
+					assert.EqualValues(t, 108000, facts.(map[string]any)["tokens"])
+					_, err = plugin.Engine.Call(ctx, "parseSubmitResponse", driver, map[string]any{"body": map[string]any{"id": "job"}})
+					require.NoError(t, err)
+				}
+				if tc.name == "references" || tc.name == "same URL" || tc.ratio == "unreadable" {
+					assert.Equal(t, []string{start}, urls)
+				} else {
+					assert.Equal(t, []string{start, end}, urls)
+				}
+			})
+		}
 	}
 }
 

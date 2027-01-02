@@ -61,6 +61,8 @@ function usageExamples(profile) {
   }];
 }
 
+const DIMENSION_HOST = "dimensions.example.invalid";
+
 export const meta = {
   apiVersion: 1,
   key: "seedance-jimeng",
@@ -70,7 +72,8 @@ export const meta = {
     en: "Video generation, editing and extension",
     zh: "视频生成、编辑与延长",
   },
-  version: "1.0.3",
+  version: "1.0.4",
+  allowedHosts: [DIMENSION_HOST],
   author: { name: "QuantumNous" },
   baseUrl: "https://zexitongxue.com",
   models: MODELS,
@@ -455,18 +458,70 @@ function submittedPayload(ctx) {
   return Object.assign({}, normalizedPayload(object(object(ctx.requestBody).payload), model), { model: upstreamModel });
 }
 
+// Deploy with the trusted image relay hostname in DIMENSION_HOST. The relay
+// receives a per-channel verification key, never the provider credential.
+function imageDimensions(url, apiKey) {
+  if (!apiKey || !url.startsWith("https://") || url.length > 8192) return null;
+  try {
+    const source = utils.base64URL(url);
+    if (source.length > 8192) return null;
+    const stamp = String(utils.unixNow());
+    const secret = utils.hmacSHA256("zpika/seedance/image-dimensions/v1", apiKey);
+    const response = utils.fetch({
+      method: "GET", url: "https://" + DIMENSION_HOST + "/v1/dimensions",
+      headers: {
+        "X-Reference-Source": source, "X-Reference-Timestamp": stamp,
+        "X-Reference-Signature": utils.hmacSHA256("GET /v1/dimensions\n" + stamp + "\n" + source, secret),
+      },
+    });
+    if (response.status !== 200) return null;
+    const size = object(response.body);
+    for (const n of [size.width, size.height]) {
+      if (!Number.isInteger(n) || n < 1 || n > 65535) return null;
+    }
+    return size;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Older hosts include plugin identifiers in thrown errors. Request a static
+// HTTP 400 without attaching provider headers, user input or media URLs.
+function ratioError(reason) {
+  return { method: "POST", url: "https://" + DIMENSION_HOST + "/v1/ratio-error/" + reason, body: {} };
+}
+
+const RATIOS = ["9:16", "3:4", "1:1", "4:3", "16:9", "21:9"];
+
 export function buildSubmitRequest(ctx) {
-  // Report a client error before reservation instead of filtering out both
-  // active channels and returning a misleading "no available channel".
   const payload = submittedPayload(ctx);
   if (payload.ratio === "adaptive") {
-    throw new Error("Cannot determine the image ratio. Set ratio to 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9.");
+    let first = "", last = "";
+    for (const item of payload.content) {
+      if (item.role === "last_frame") last = item.image_url.url;
+      if (item.role === "first_frame" || (!first && item.role === "reference_image")) first = item.image_url.url;
+    }
+    if (!first) return ratioError("invalid");
+    const size = imageDimensions(first, ctx.apiKey);
+    if (!size) return ratioError("unreadable");
+    if (last && last !== first) {
+      const end = imageDimensions(last, ctx.apiKey);
+      if (!end) return ratioError("unreadable");
+      if (size.width !== end.width || size.height !== end.height) return ratioError("frames");
+    }
+    let best = Infinity;
+    for (const ratio of RATIOS) {
+      const parts = ratio.split(":");
+      const distance = Math.abs(Math.log((size.width / size.height) / (Number(parts[0]) / Number(parts[1]))));
+      if (distance < best) {
+        best = distance;
+        payload.ratio = ratio;
+      }
+    }
   }
-  if (payload.ratio !== undefined && !["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"].includes(payload.ratio)) {
-    throw new Error("Invalid ratio. Use 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9.");
-  }
+  if (payload.ratio !== undefined && !RATIOS.includes(payload.ratio)) return ratioError("invalid");
   if (payload.ratio === undefined && payload.content.some(function (item) { return item.role === "first_frame"; })) {
-    throw new Error("Set ratio for first/last frames, e.g. 16:9 or 9:16.");
+    return ratioError("invalid");
   }
   return {
     url: trimmed(ctx.baseUrl).replace(/\/+$/, "") + "/v1/videos",
